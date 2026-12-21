@@ -326,7 +326,7 @@ function checkLayout(label) {
     await click($('restart')); ok(!$('restartConfirm').hidden, 'asks'); ok(/can\u2019t be undone/.test(txt('restartAsk')), 'says so');
     await click($('restartNo')); ok(run().done.feed, 'kept');
     await click($('restart')); await click($('restartYes'));
-    eq(Object.keys(run().done).length, 0, 'started again'); ok(/started again/.test(txt('msg')), txt('msg'));
+    eq(Object.keys(run().done).length, 0, 'started again'); await sleep(60); ok(/started again/.test(txt('msg')), 'message kept after the Menu closes: ' + txt('msg'));
     await open(412, 915, fresh({ done: { casino: 1, kitchen: 2 }, best: { casino: { ms: 60000, hints: 1 } }, stats: { easy: { escapes: 3, hints: 4 } } }));
     await menu('more'); ok(/2 of 18 rooms escaped/.test(txt('progNote')), txt('progNote'));
     await click($('progReset')); ok(!$('progConfirm').hidden, 'asks');
@@ -368,7 +368,6 @@ function checkLayout(label) {
       await playRoom('casino', 5);
       checkLayout('carrying');
       await click($('hintBtn')); checkLayout('hint'); await click($('hintOk'));
-      await turnTo(2); await tapProp('pokertable'); checkLayout('poker'); await click(act('close'));
       await click($('notesBtn')); checkLayout('notes'); await click($('notesClose'));
       await click($('pauseBtn')); checkLayout('paused'); await click($('resume'));
       // one room of each puzzle kind open in the panel

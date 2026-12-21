@@ -112,8 +112,10 @@ function fitVal(b) {
   while (b.scrollWidth > b.clientWidth + 0.5 && px > 8) b.style.fontSize = (px -= 0.5) + 'px';
 }
 const fitAll = () => { fitMsg(); for (const b of document.querySelectorAll('#bar b, #wallName b, #wallName small')) fitVal(b); };
+let shownNote = null; // the note on screen now, so closing the Menu does not wipe it
 function message() {
-  if (note) return setMsg(note, noteTone);
+  if (note) { shownNote = [note, noteTone]; return setMsg(note, noteTone); }
+  shownNote = null;
   const run = RUN();
   if (run.escaped) return setMsg(`Escaped in ${E.fmtTime(run.elapsed)}`, 'good');
   if (paused) return setMsg('Paused: the clock is stopped');
@@ -210,7 +212,6 @@ function notesList() {
   const r = R(), run = RUN(), out = [];
   for (const id of run.seen) { const p = E.prop(r, id), v = E.view(r, p, run.done); if (v.look) out.push([r.walls[p.on], v.look]); }
   for (const id of run.items) if (r.items[id].text) out.push([r.items[id].name, r.items[id].text]);
-  if (run.done && r.steps.some(s => s.kind === 'solve' && s.puzzle.clues && run.done[(s.needs?.steps || [])[0]])) {}
   return out;
 }
 function openNotes() {
@@ -282,7 +283,8 @@ const glyphBtn = g => `<svg viewBox="-10 -10 20 20">${A.GLY[g] ? A.GLY[g]('#3a1f
 const cardSvg = c => `<svg viewBox="0 0 10 14">${c ? A.cardFace(c, 0, 0, 10, 14) : A.cardBack(0, 0, 10, 14)}</svg>`;
 const wheels = (v, show, lbl = () => '') => `<div class="row">${v.map((x, k) => `<div class="wheel"><button data-act="up" data-k="${k}" aria-label="Next on wheel ${k + 1}">&#9650;</button><b class="val" aria-label="Wheel ${k + 1}">${show(x, k)}</b><button data-act="dn" data-k="${k}" aria-label="Back on wheel ${k + 1}">&#9660;</button>${lbl(k) ? `<span class="lbl">${lbl(k)}</span>` : ''}</div>`).join('')}</div>`;
 function renderPz() {
-  const s = E.step(R(), openStep), pz = s.puzzle, st = RUN().pz[openStep], run = RUN();
+  const s = E.step(R(), openStep); if (!s) { openStep = null; $('panel').hidden = true; return; }
+  const pz = s.puzzle, st = RUN().pz[openStep], run = RUN();
   const assist = run.assist[openStep] ? (E.moves(pz, st) || [])[0] : -1;
   let h = '';
   switch (pz.type) {
@@ -359,7 +361,8 @@ function renderPz() {
 let spinAnim = false;
 function pzAct(b) {
   if (solving) return;
-  const s = E.step(R(), openStep), pz = s.puzzle, st = RUN().pz[openStep], act = b.dataset.act, k = +b.dataset.k, i = +b.dataset.i;
+  const s = E.step(R(), openStep); if (!s) return;
+  const pz = s.puzzle, st = RUN().pz[openStep], act = b.dataset.act, k = +b.dataset.k, i = +b.dataset.i;
   pzFb = ''; pzTone = '';
   let auto = false;
   const bumpW = d => {
@@ -433,7 +436,9 @@ function solved(s) {
   pzFb = s.puzzle.type === 'bj' ? 'You win the hand!' : s.puzzle.type === 'poker' ? `${E.POKER[E.pokerRank(RUN().pz[s.id].hand)][0].toUpperCase() + E.POKER[E.pokerRank(RUN().pz[s.id].hand)].slice(1)}: you win!` : 'Solved!';
   pzTone = 'good';
   renderPz(); renderScene();
-  const go = () => { solving = false; openStep = null; $('panel').hidden = true; doStep(s); };
+  const run0 = RUN(), room0 = S.room;
+  // a restart or a change of room in the pause before this lands must not apply it to the new run
+  const go = () => { solving = false; if (RUN() !== run0 || S.room !== room0 || run0.done[s.id]) return; openStep = null; $('panel').hidden = true; doStep(s); };
   if (fast || RM.matches) go(); else setTimeout(go, 750);
 }
 
@@ -615,17 +620,18 @@ $('doneNext').onclick = () => { const n = nextRoom(R()); if (n) goRoom(n); };
 $('doneRooms').onclick = () => openMenu('play');
 $('menuBtn').onclick = () => openMenu('play');
 $('menuClose').onclick = () => $('menu').close();
-$('menu').addEventListener('close', () => { syncClock(); render(); });
+$('menu').addEventListener('close', () => { syncClock(); if (shownNote && !note) [note, noteTone] = shownNote; render(); });
 $('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
 $('roomList').addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (b && !b.disabled) { $('menu').close(); goRoom(b.dataset.room); } });
 $('restart').onclick = () => { confirmBox('restart', true, `Start ${R().name} again? What you carry, the clues you found and the clock all go back to the start. This can\u2019t be undone.`); $('restartYes').focus(); };
 $('restartNo').onclick = () => confirmBox('restart', false);
-$('restartYes').onclick = () => { S.runs[S.room] = E.freshRun(); runFrom = null; confirmBox('restart', false); save(); $('menu').close(); note = `${R().name}: started again`; render(); };
+$('restartYes').onclick = () => { closeCovers(); solving = false; S.runs[S.room] = E.freshRun(); runFrom = null; confirmBox('restart', false); save(); $('menu').close(); note = `${R().name}: started again`; render(); };
 $('optTwinkle').onclick = () => { S.twinkle = !S.twinkle; save(); renderMenu(); render(); };
 document.querySelectorAll('.themeopt').forEach(b => b.addEventListener('click', () => { S.theme = b.dataset.theme; save(); applyTheme(); renderMenu(); }));
 $('progReset').onclick = () => { confirmBox('prog', true, 'Reset all progress? Every escape, best time, hint count and room in progress is cleared. This can\u2019t be undone.'); $('progYes').focus(); };
 $('progNo').onclick = () => confirmBox('prog', false);
 $('progYes').onclick = () => {
+  closeCovers(); solving = false;
   S.runs = {}; S.best = {}; S.done = {}; for (const lv of E.ORDER) S.stats[lv] = blankStats();
   S.room = E.ROOMS[0].id; runFrom = null; paused = false;
   save(); confirmBox('prog', false); renderMenu(); render();
