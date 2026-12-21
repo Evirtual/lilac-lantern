@@ -70,7 +70,7 @@ var RoomData = (() => {
   { id: 'shed', level: 'easy', name: 'The Garden Shed', wall: '#3a2b1b', floor: '#2a2a1f', walls: ['Door', 'Potting bench', 'Tool corner'],
     props: [
       door('#4f6b3f'),
-      { id: 'fuse', art: 'fusebox', on: 0, x: 72, y: 22, w: 18, h: 22, say: 'A fuse box with five switches.' },
+      { id: 'fuse', art: 'fusebox', on: 0, x: 72, y: 22, w: 18, h: 22, n: 5, say: 'A fuse box with five switches.' },
       { id: 'lamp', art: 'lamp', on: 0, x: 8, y: 6, w: 16, h: 18, lit: false, after: { step: 'fuse', lit: true } },
       { id: 'pots', art: 'pots', on: 1, x: 8, y: 46, w: 84, h: 20, blooms: [1, 0, 1, 1, 0], look: 'Five flower pots on the bench, left to right. Some are in bloom.' },
       { id: 'sign', art: 'paper', on: 1, x: 40, y: 12, w: 20, h: 22, look: 'A note pinned above the bench: "For the light: switch up where it blooms."' },
@@ -337,7 +337,7 @@ var RoomData = (() => {
     props: [
       door('#5a7a6a', { kind: 'glass', say: 'The door has a 3 by 3 number panel.' }),
       { id: 'stained', art: 'stained', on: 1, x: 22, y: 4, w: 56, h: 34, pattern: [1, 1, 0, 1, 0, 0, 1, 0], look: 'Eight panes of stained glass, left to right. Some are coloured, some are clear.' },
-      { id: 'sprink', art: 'fusebox', on: 1, x: 40, y: 46, w: 20, h: 20, say: 'Eight switches for the sprinklers.' },
+      { id: 'sprink', art: 'fusebox', on: 1, x: 40, y: 46, w: 20, h: 20, n: 8, say: 'Eight switches for the sprinklers.' },
       { id: 'sign', art: 'paper', on: 1, x: 6, y: 44, w: 16, h: 20, look: 'A gardener\u2019s note: "Water only under the coloured glass."' },
       { id: 'bells', art: 'flowers', on: 2, x: 8, y: 30, w: 84, h: 36, toys: [{ c: 'pink', n: 6 }, { c: 'white', n: 3 }, { c: 'blue', n: 5 }, { c: 'yellow', n: 4 }, { c: 'purple', n: 8 }, { c: 'red', n: 7 }], showAfter: 'sprink',
         look: 'Bell flowers in six colours, each with a different number of petals. A label: "Ring them from fewest petals to most."' },
@@ -361,7 +361,7 @@ var RoomData = (() => {
       { id: 'gclock', art: 'grandclock', on: 1, x: 36, y: 6, w: 28, h: 60, time: [11, 40], look: 'The grand clock stopped at the height of the party.' },
       { id: 'invite', art: 'paper', on: 1, x: 72, y: 20, w: 18, h: 22, look: 'An invitation: "The last waltz begins 2 hours 45 minutes after the grand clock stopped. The doors open for it."' },
       { id: 'cards', art: 'pokertable', on: 2, x: 12, y: 46, w: 76, h: 26, say: 'A card table. Its deck is missing.' },
-      { id: 'stand', art: 'musicstand', on: 3, x: 40, y: 22, w: 20, h: 44, order: null, say: 'A music stand with letter tiles.' },
+      { id: 'stand', art: 'musicstand', on: 3, x: 40, y: 22, w: 20, h: 44, order: null, tiles: 6, say: 'A music stand with letter tiles.' },
       { id: 'harp', art: 'harp', on: 3, x: 70, y: 22, w: 22, h: 44 },
     ],
     items: { deck: it('Deck of cards', 'card'), key: it('Clock key', 'key') },

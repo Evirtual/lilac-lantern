@@ -344,6 +344,19 @@ function checkLayout(label) {
     }
   });
 
+  await t('motion: lamps flicker, glows breathe, flames dance, bulbs chase, dust drifts; reduced motion stops all of it', async () => {
+    await open(412, 915, fresh({ done: Object.fromEntries(E().ROOMS.map(x => [x.id, 1])) }));
+    L().fast = false; // the tests switch motion off to run quickly; this one needs it on
+    const seen = {};
+    for (const r of E().ROOMS) for (let w = 0; w < r.walls.length; w++) {
+      L().S.runs[r.id] = E().freshRun(); L().go(r.id); L().run.wall = w; L().go(r.id);
+      for (const cls of ['flick', 'glow', 'flame', 'bulb', 'mote']) for (const el of $('scene').querySelectorAll('.' + cls)) { seen[cls] = (seen[cls] || 0) + 1; if (!el.getAnimations().length) ok(false, `${r.id} wall ${w}: a .${cls} is not moving`); }
+    }
+    for (const cls of ['flick', 'glow', 'flame', 'bulb', 'mote']) ok(seen[cls] > 0, `some .${cls} is drawn somewhere (${seen[cls] || 0})`);
+    const rm = [...W.document.styleSheets].flatMap(x => { try { return [...x.cssRules]; } catch { return []; } }).filter(x => x.media && /reduce/.test(x.media.mediaText)).map(x => x.cssText).join(' ');
+    ok(/\*\s*\{[^}]*animation:[^;]*none[^;]*!important/.test(rm), 'reduced motion turns every animation off: ' + rm.slice(0, 120));
+  });
+
   await t('reload: the room, its wall, what you carry, solved steps and puzzle progress are kept', async () => {
     await open(412, 915);
     await playRoom('casino', 3);
