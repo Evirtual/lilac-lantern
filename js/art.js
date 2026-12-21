@@ -111,6 +111,8 @@ const Art = (() => {
     + rg('doorLight', [[0, '#fffbe8'], [1, '#ffd27a']], 0.5, 0.5, 0.7)
     + `<filter id="dropS" x="-15%" y="-15%" width="135%" height="140%"><feDropShadow dx="0.5" dy="1.1" stdDeviation="0.75" flood-color="#000" flood-opacity="0.55"/></filter>`
     + `<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>`;
+  // a word drawn on a thing, sized so it stays inside maxW: bold capitals run about 0.8 em wide
+  const fitT = (cx, cy, maxW, maxH, fill, txt, ls = 1) => { const n = [...txt].length || 1; return T(cx, cy, Math.min(maxH, (maxW - (n - 1) * ls) / (n * 0.8)), fill, txt, `letter-spacing="${ls}"`); };
   const glareOn = (x, y, w, h, rx = 0) => R(x, y, w, h, 'url(#glare)', rx, 'pointer-events="none"');
   // glows are kept aside and drawn over the whole scene, so they cast no shadow and light what is around them
   const light = svg => { LIGHTS.push(svg); return ''; };
@@ -143,7 +145,7 @@ const Art = (() => {
       const ct = p.content;
       if (ct === 'stars') { const pts = [[.2, .3], [.5, .22], [.8, .35], [.33, .7], [.66, .72], [.15, .62], [.86, .7], [.5, .5]]; s += pts.slice(0, p.n).map(([a, b]) => glyph('star', ix + iw * a, iy + ih * b, Math.min(iw, ih) * 0.2, '#f6e9b8')).join(''); }
       if (ct === 'ships') { s += R(ix, iy + ih * 0.62, iw, ih * 0.38, '#2a5a7a'); const xs = spread(p.n, ix, iw); s += xs.map((sx, i) => { const sy = iy + ih * (i % 2 ? 0.66 : 0.56), k = iw / p.n * 0.36; return P(`M${f(sx - k)} ${f(sy)}H${f(sx + k)}L${f(sx + k * 0.7)} ${f(sy + k * 0.5)}H${f(sx - k * 0.7)}Z`, '#e8d9b0') + P(`M${f(sx)} ${f(sy - k * 1.6)}V${f(sy)}H${f(sx + k * 0.8)}Z`, '#fff'); }).join(''); }
-      if (ct === 'letters') s += T(x + w / 2, y + h / 2, Math.min(h * 0.38, w / Math.max(3, p.letters.length) * 1.3), '#3a2a1a', p.letters, 'letter-spacing="1"');
+      if (ct === 'letters') s += fitT(x + w / 2, y + h / 2, iw - 3, h * 0.38, '#3a2a1a', p.letters);
       if (ct === 'glyphkey' || ct === 'map') {
         const pairs = ct === 'map' ? p.map : p.key, cols = pairs.length > 4 ? 2 : 1, rows = Math.ceil(pairs.length / cols);
         s += pairs.map(([g, v], i) => { const cx = ix + iw * ((Math.floor(i / rows)) + 0.5) / cols, cy = iy + ih * (i % rows + 0.5) / rows, sz = Math.min(ih / rows * 0.75, iw / cols * 0.3); return glyph(g, cx - sz * 0.7, cy, sz, '#6b3a8a') + T(cx + sz * 0.7, cy, sz * 0.95, '#3a2a1a', v); }).join('');
@@ -210,7 +212,7 @@ const Art = (() => {
     gears: p => [[0.35, 0.4, 0.3], [0.72, 0.7, 0.22]].map(([a, b, r]) => G(p.x + p.w * a, p.y + p.h * b, p.w * r / 10, ICON.gear())).join(''),
     gridpanel: (p, st) => { const n = st.size || 4, v = st.v || [], cw = p.w / n; let s = R(p.x - 1.5, p.y - 1.5, p.w + 3, p.h + 3, brass, 1.5) + R(p.x, p.y, p.w, p.h, '#2a2620'); for (let i = 0; i < n * n; i++) { const x = p.x + cw * (i % n), y = p.y + cw * Math.floor(i / n); s += R(x + 0.5, y + 0.5, cw - 1, cw - 1, '#efe3c8', 0.8) + (v[i] ? T(x + cw / 2, y + cw / 2, cw * 0.55, (st.given || [])[i] ? '#3a2a1a' : '#6b3a8a', v[i]) : ''); } return s; },
     portholes: p => spread(p.n, p.x, p.w).map(cx => C(cx, p.y + p.h / 2, p.h / 2, brass) + C(cx, p.y + p.h / 2, p.h / 2 - 1.8, '#2a5a7a') + P(`M${f(cx - p.h * 0.3)} ${f(p.y + p.h * 0.6)}q${f(p.h * 0.15)} ${f(-p.h * 0.1)} ${f(p.h * 0.3)} 0t${f(p.h * 0.3)} 0`, 'none', 'stroke="#bfe3ff" stroke-width="0.6"')).join(''),
-    logbook: p => R(p.x, p.y, p.w, p.h, '#5a3a22', 1.5) + R(p.x + 1.5, p.y + 1.5, p.w / 2 - 2, p.h - 3, '#f5efe4') + R(p.x + p.w / 2 + 0.5, p.y + 1.5, p.w / 2 - 2, p.h - 3, '#f5efe4') + (p.letters ? T(p.x + p.w / 2, p.y + p.h / 2, Math.min(p.h * 0.36, p.w / p.letters.length * 1.2), '#2a1a14', p.letters, 'letter-spacing="0.6"') : [0.3, 0.5, 0.7].map(k => L(p.x + 4, p.y + p.h * k, p.x + p.w - 4, p.y + p.h * k, '#ccc', 0.5)).join('')),
+    logbook: p => R(p.x, p.y, p.w, p.h, '#5a3a22', 1.5) + R(p.x + 1.5, p.y + 1.5, p.w / 2 - 2, p.h - 3, '#f5efe4') + R(p.x + p.w / 2 + 0.5, p.y + 1.5, p.w / 2 - 2, p.h - 3, '#f5efe4') + (p.letters ? fitT(p.x + p.w / 2, p.y + p.h / 2, p.w - 6, p.h * 0.36, '#2a1a14', p.letters, 0.6) : [0.3, 0.5, 0.7].map(k => L(p.x + 4, p.y + p.h * k, p.x + p.w - 4, p.y + p.h * k, '#ccc', 0.5)).join('')),
     ropes: p => spread(p.n, p.x, p.w).map(cx => R(cx - 0.8, p.y, 1.6, 3, '#8a6038') + [0.8, 0.6, 0.4].map(k => `<ellipse cx="${f(cx)}" cy="${f(p.y + p.h * 0.55)}" rx="${f(p.w / p.n * 0.38 * k)}" ry="${f(p.h * 0.38 * k)}" fill="none" stroke="#c8a870" stroke-width="1.2"/>`).join('')).join(''),
     shells: p => R(p.x, p.y + p.h - 1.5, p.w, 1.5, wood) + spread(p.n, p.x, p.w).map((cx, i) => P(`M${f(cx - p.h * 0.4)} ${f(p.y + p.h - 1.5)}Q${f(cx)} ${f(p.y)} ${f(cx + p.h * 0.4)} ${f(p.y + p.h - 1.5)}Z`, ['#f2d0c0', '#efe3c8', '#f2b5a0'][i % 3]) + L(cx, p.y + p.h * 0.3, cx, p.y + p.h - 1.5, '#c09080', 0.4)).join(''),
     compass(p) { const cx = p.x + p.w / 2, cy = p.y + p.h / 2, r = p.w / 2; let s = C(cx, cy, r, brass) + C(cx, cy, r - 2, '#efe3c8') + P(`M${cx} ${cy - r * 0.8}L${cx + r * 0.12} ${cy}L${cx} ${cy + r * 0.8}L${cx - r * 0.12} ${cy}Z`, '#c9b080') + P(`M${cx - r * 0.8} ${cy}L${cx} ${cy - r * 0.12}L${cx + r * 0.8} ${cy}L${cx} ${cy + r * 0.12}Z`, '#c9b080'); if (p.key) s += p.key.map(([g, l], i) => { const a = i / p.key.length * Math.PI * 2, gx = cx + Math.sin(a) * r * 0.62, gy = cy - Math.cos(a) * r * 0.62; return glyph(g, gx - r * 0.07, gy, r * 0.17, '#4a2a6a') + T(gx + r * 0.1, gy, r * 0.17, '#3a2a1a', l); }).join('') + P(`M${cx} ${cy - r * 0.35}L${cx + 1.2} ${cy}L${cx} ${cy + r * 0.35}L${cx - 1.2} ${cy}Z`, '#e0574c'); return s; },
@@ -233,7 +235,7 @@ const Art = (() => {
     sky: p => [...Array(p.n)].map((_, i) => glyph('star', p.x + 6 + (p.w - 12) * (i + 0.5) / p.n, p.y + p.h * (i % 2 ? 0.62 : 0.35), 5.2, '#f6e9b8')).join(''),
     lanterns: p => P(`M${p.x} ${p.y + 2}Q${p.x + p.w / 2} ${p.y + p.h * 0.45} ${p.x + p.w} ${p.y + 2}`, 'none', 'stroke="#aaa" stroke-width="0.6"') + spread(6, p.x + 4, p.w - 8).map((cx, i) => { const cy = p.y + 2 + Math.sin(Math.PI * (i + 0.5) / 6) * p.h * 0.22 + p.h * 0.2, k = p.h * 0.32; return (p.lit ? C(cx, cy + k * 0.5, k * 0.9, '#ffd27a33') : '') + `<ellipse cx="${f(cx)}" cy="${f(cy + k * 0.5)}" rx="${f(k * 0.45)}" ry="${f(k * 0.6)}" fill="${p.lit ? ['#ffb86a', '#ff8fb8', '#ffd27a'][i % 3] : '#4a4058'}"/>` + (p.lit && p.order ? glyph(p.order[i], cx, cy + k * 0.5, k * 0.6, '#5a2a1a') : ''); }).join(''),
     chimes: p => R(p.x, p.y, p.w, 2, woodD, 1) + p.glyphs.map((g, i) => { const cx = p.x + p.w * (i + 0.5) / p.glyphs.length; return L(cx, p.y + 2, cx, p.y + 4, '#aaa', 0.4) + R(cx - 2.2, p.y + 4, 4.4, p.h - 6 - i * 0.8, '#c0c6cc', 1.5) + glyph(g, cx, p.y + 9, 3.6, '#4a2a6a'); }).join(''),
-    chimney: p => { let s = R(p.x, p.y, p.w, p.h, '#8a3a2a'); for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) s += R(p.x + c * p.w / 4 + (r % 2 ? p.w / 8 : 0) - (r % 2 && c === 3 ? p.w / 8 : 0), p.y + r * p.h / 8, p.w / 4 - 0.6, p.h / 8 - 0.6, '#a84a3a', 0.4); s += R(p.x - 2, p.y - 3, p.w + 4, 4, '#6a2a1a'); if (p.letters) s += R(p.x + 3, p.y + p.h * 0.36, p.w - 6, p.h * 0.22, '#1c141888', 1.5) + T(p.x + p.w / 2, p.y + p.h * 0.47, p.h * 0.15, '#ffd27a', p.letters, 'letter-spacing="1"'); return s; },
+    chimney: p => { let s = R(p.x, p.y, p.w, p.h, '#8a3a2a'); for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) s += R(p.x + c * p.w / 4 + (r % 2 ? p.w / 8 : 0) - (r % 2 && c === 3 ? p.w / 8 : 0), p.y + r * p.h / 8, p.w / 4 - 0.6, p.h / 8 - 0.6, '#a84a3a', 0.4); s += R(p.x - 2, p.y - 3, p.w + 4, 4, '#6a2a1a'); if (p.letters) s += R(p.x + 3, p.y + p.h * 0.36, p.w - 6, p.h * 0.22, '#1c141888', 1.5) + fitT(p.x + p.w / 2, p.y + p.h * 0.47, p.w - 8, p.h * 0.15, '#ffd27a', p.letters); return s; },
   };
   function hands(cx, cy, r, [h, m]) {
     const am = m / 60 * Math.PI * 2, ah = ((h % 12) + m / 60) / 12 * Math.PI * 2;
@@ -345,7 +347,7 @@ const Art = (() => {
       s += `<g class="find" data-take="${s2.id}">${C(s2.at[0], s2.at[1], 6.5, 'transparent', 'class="hit"')}<g class="tw" filter="url(#dropS)">${icon(item.icon, s2.at[0], s2.at[1], 5.5)}</g></g>`;
     }
     // dust in the light, only where it can't be mistaken for part of a clue
-    const clear = (x, y) => props.every(p => x < p.x - 4 || x > p.x + p.w + 4 || y < p.y - 12 || y > p.y + p.h + 4);
+    const clear = (x, y) => room.props.filter(p => p.on === k).every(p => x < p.x - 4 || x > p.x + p.w + 4 || y < p.y - 12 || y > p.y + p.h + 4);
     const spots = []; for (let n = 0; n < 40 && spots.length < 6; n++) { const x = 10 + rnd() * 80, y = 18 + rnd() * 44; if (clear(x, y)) spots.push([x, y]); }
     s += spots.map(([x, y], i) => C(x, y, 0.3, '#ffe0a8', `class="mote" style="animation-delay:${f(-i * 1.7 - rnd() * 3)}s;animation-duration:${f(9 + rnd() * 6)}s" pointer-events="none"`)).join('');
     return s + R(0, 0, 100, 100, 'url(#vign)', 0, 'pointer-events="none"');

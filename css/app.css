@@ -142,7 +142,9 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .board .cell{background:var(--deep);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);font:700 clamp(18px,5vw,26px)/1 Rubik;color:var(--acc2)}
 .board .cell.given{color:var(--ink);background:var(--side)}
 .board .cell.pick{box-shadow:inset 0 0 0 2px var(--gold2)}
-.board.s4 .cell:nth-child(4n+2){margin-right:3px}.board.s4 .cell:nth-child(n+5):nth-child(-n+8){margin-bottom:3px}
+/* the mini-Sudoku's 2x2 boxes: alternate boxes tinted, with a wider gap between boxes */
+.board.s4 .cell.bx{background:color-mix(in srgb,var(--acc) 16%,var(--deep))}.board.s4 .cell.bx.given{background:color-mix(in srgb,var(--acc) 22%,var(--side))}
+.board.s4 .cell:nth-child(4n+2){margin-right:5px}.board.s4 .cell:nth-child(4n+3){margin-left:5px}.board.s4 .cell:nth-child(n+5):nth-child(-n+8){margin-bottom:5px}.board.s4 .cell:nth-child(n+9):nth-child(-n+12){margin-top:5px}
 .digs{display:flex;justify-content:center;gap:5px;margin-top:10px;flex-wrap:wrap}
 .digs button{width:42px;height:42px;border-radius:10px;background:var(--side);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);font:700 17px/1 Rubik}
 .tiles{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
@@ -154,8 +156,8 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .sw.up::after{bottom:32px;background:var(--acc)}
 .sw small{position:absolute;bottom:-16px;left:0;right:0;font:600 10px Rubik;color:var(--dim)}
 .swrow{margin-bottom:16px}
-.pans{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:0 auto 10px;max-width:280px;height:70px;position:relative}
-.pans .beam{position:absolute;left:10%;right:10%;top:18px;height:4px;border-radius:2px;background:var(--gold);transition:transform .3s}
+.pans{display:block;margin:0 auto 6px;width:min(100%,280px);height:auto;overflow:visible}
+.pans .mv{transition:transform .35s ease-out}
 .pan{width:44%;min-height:40px;border-radius:0 0 40px 40px;background:var(--side2);border-top:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font:700 15px Rubik;color:var(--ink);transition:transform .3s}
 .st{min-width:44px;height:44px;padding:0 8px;border-radius:22px;background:#8a929c;color:#1c1f24;font:800 16px/1 Rubik;box-shadow:0 3px 0 #555c66}
 .st.on{background:var(--gold);box-shadow:0 0 0 3px var(--gold2)}
@@ -163,6 +165,8 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .reel{display:flex;flex-direction:column;align-items:center;gap:5px}
 .reel .face{width:clamp(56px,16vw,74px);height:clamp(60px,17vw,78px);border-radius:12px;background:#f5efe4;display:grid;place-items:center;border:3px solid #8a2a4a}
 .reel .face svg{width:70%;height:70%}
+.reel .face b{font:800 30px Bungee,Rubik;color:#8a2a4a;opacity:.55}
+.reel button:disabled,.scr button:disabled:not(.open){opacity:.4}
 .reel .face.spin svg{animation:spin .35s ease-out}
 @keyframes spin{from{transform:translateY(-60%);opacity:0}}
 .reel button{width:100%;height:34px;border-radius:9px;background:var(--side);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);font:600 12px Rubik}

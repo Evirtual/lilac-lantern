@@ -292,9 +292,9 @@ function renderPz() {
     case 'logic': h = `<ul class="clues">${pz.clues.map(c => `<li>${esc(E.clueText(c))}</li>`).join('')}</ul>` + wheels(st.v, x => x) + '<button class="wide try" data-act="try">Try it</button>'; break;
     case 'word': h = `<p class="lead">${pz.answer.length} letter wheels.</p>` + wheels(st.v, x => E.ALPHA[x]) + '<button class="wide try" data-act="try">Try it</button>'; break;
     case 'clock': h = '<p class="lead">Set the hours and minutes.</p>' + wheels(st.v, (x, k) => (k ? String(x).padStart(2, '0') : x), k => (k ? 'min' : 'hour')) + '<button class="wide try" data-act="try">Set it</button>'; break;
-    case 'switches': h = `<p class="lead">Each switch up or down.</p><div class="row swrow">${st.v.map((x, i) => `<button class="sw${x ? ' up' : ''}" data-act="sw" data-i="${i}" aria-pressed="${!!x}" aria-label="Switch ${i + 1}, ${x ? 'up' : 'down'}"><small>${i + 1}</small></button>`).join('')}</div><button class="wide try" data-act="try">Try it</button>`; break;
+    case 'switches': h = `<p class="lead">Each switch up or down.</p><div class="row swrow"${even(st.v.length, 7)}>${st.v.map((x, i) => `<button class="sw${x ? ' up' : ''}" data-act="sw" data-i="${i}" aria-pressed="${!!x}" aria-label="Switch ${i + 1}, ${x ? 'up' : 'down'}"><small>${i + 1}</small></button>`).join('')}</div><button class="wide try" data-act="try">Try it</button>`; break;
     case 'seq': {
-      h = `<p class="lead">Play them in the right order: ${pz.answer.length} in all.</p><div class="seqbar">${pz.answer.map((_, i) => `<i class="${i < st.v.length ? 'on' : ''}"></i>`).join('')}</div><div class="row">`
+      h = `<p class="lead">Play them in the right order: ${pz.answer.length} in all.</p><div class="seqbar">${pz.answer.map((_, i) => `<i class="${i < st.v.length ? 'on' : ''}"></i>`).join('')}</div><div class="row"${even(pz.buttons.length, 5)}>`
         + pz.buttons.map((b, i) => A.GLY[b] ? `<button class="sq" data-act="seq" data-k="${i}" aria-label="${b}" style="background:#efe3c8">${glyphBtn(b)}</button>`
           : `<button class="sq col" data-act="seq" data-k="${i}" aria-label="${b}" style="background:${A.col(b)}">${b}</button>`).join('') + '</div>';
       break;
@@ -314,15 +314,15 @@ function renderPz() {
     case 'anagram': h = `<p class="lead riddle">\u201c${esc(pz.riddle)}\u201d</p><p class="lead">Tap two tiles to swap them.</p><div class="tiles">${st.t.map((c, i) => `<button class="${st.pick === i ? 'pick' : ''}" data-act="ag" data-i="${i}" aria-label="Tile ${c}">${c}</button>`).join('')}</div>`; break;
     case 'weights': {
       const sum = st.v.reduce((a, i) => a + pz.stones[i], 0), tilt = Math.max(-1, Math.min(1, (sum - pz.target) / pz.target));
-      h = `<div class="pans"><div class="beam" style="transform:rotate(${(tilt * 8).toFixed(1)}deg)"></div><div class="pan" style="transform:translateY(${(-tilt * 10).toFixed(1)}px)">${pz.target}</div><div class="pan" style="transform:translateY(${(tilt * 10).toFixed(1)}px)">${sum}</div></div>`
-        + `<p class="lead">Put stones on the right pan to match ${pz.target} exactly.</p><div class="row">${pz.stones.map((w, i) => `<button class="st${st.v.includes(i) ? ' on' : ''}" data-act="st" data-i="${i}" aria-pressed="${st.v.includes(i)}">${w}</button>`).join('')}</div>`;
+      h = balance(pz.target, sum, tilt)
+        + `<p class="lead">Put stones on the right pan to match ${pz.target} exactly.</p><div class="row"${even(pz.stones.length, 6)}>${pz.stones.map((w, i) => `<button class="st${st.v.includes(i) ? ' on' : ''}" data-act="st" data-i="${i}" aria-pressed="${st.v.includes(i)}">${w}</button>`).join('')}</div>`;
       break;
     }
     case 'magic': case 'sudoku': {
       const n = pz.size, nums = pz.type === 'magic' ? pz.nums : [...Array(n)].map((_, i) => i + 1);
       h = `<p class="lead">${pz.type === 'magic' ? `Use ${nums[0]} to ${nums[nums.length - 1]} once each. Every row, column and diagonal adds up to ${pz.target}.` : `Each row, column and 2\u00d72 box holds 1 to ${n} once.`}</p>`
-        + `<div class="board s${n}" style="grid-template-columns:repeat(${n},1fr);width:min(100%,${n * 62}px)">` + st.v.map((v, i) => `<button class="cell${pz.grid[i] ? ' given' : ''}${st.pick === i ? ' pick' : ''}" data-act="cell" data-i="${i}" ${pz.grid[i] ? 'disabled' : ''} aria-label="Square ${i + 1}: ${v || 'empty'}">${v || ''}</button>`).join('') + '</div>'
-        + `<div class="digs">${nums.map(d => `<button data-act="dig" data-d="${d}">${d}</button>`).join('')}<button data-act="dig" data-d="0" aria-label="Clear">&#x232B;</button></div>`;
+        + `<div class="board s${n}" style="grid-template-columns:repeat(${n},1fr);width:min(100%,${n * 62}px)">` + st.v.map((v, i) => `<button class="cell${pz.type === 'sudoku' && ((Math.floor(i / n / 2) + Math.floor(i % n / 2)) % 2) ? ' bx' : ''}${pz.grid[i] ? ' given' : ''}${st.pick === i ? ' pick' : ''}" data-act="cell" data-i="${i}" ${pz.grid[i] ? 'disabled' : ''} aria-label="Square ${i + 1}: ${v || 'empty'}">${v || ''}</button>`).join('') + '</div>'
+        + `<div class="digs"${even(nums.length + 1, 6)}>${nums.map(d => `<button data-act="dig" data-d="${d}">${d}</button>`).join('')}<button data-act="dig" data-d="0" aria-label="Clear">&#x232B;</button></div>`;
       break;
     }
     case 'slot': {
@@ -359,6 +359,16 @@ function renderPz() {
   $('pzFb').textContent = pzFb; $('pzFb').className = 'fb ' + pzTone;
 }
 let spinAnim = false;
+// a row of n buttons that would wrap past max per line is split into even lines (4 + 4, not 7 + 1)
+const even = (n, max) => n > max ? ` style="display:grid;grid-template-columns:repeat(${Math.ceil(n / Math.ceil(n / max))},max-content);justify-content:center"` : '';
+// a balance: a post, a beam that tips towards the heavier side, and two pans that hang level from its ends
+function balance(left, right, tilt) {
+  const a = tilt * 14 * Math.PI / 180, ex = 70 * Math.cos(a), ey = 70 * Math.sin(a);
+  const pan = (x, y, label) => `<g class="mv" style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)"><path d="M0 0L-24 34M0 0L24 34" stroke="#c9a85a" stroke-width="1.2" fill="none"/><path d="M-30 34H30Q28 52 0 54Q-28 52 -30 34Z" fill="var(--side2)" stroke="#d6a94a" stroke-width="2"/><text x="0" y="45" text-anchor="middle" dominant-baseline="central" font-family="Rubik,system-ui" font-weight="700" font-size="14" fill="var(--ink)">${label}</text></g>`;
+  return `<svg class="pans" viewBox="0 0 200 96" aria-label="Left pan ${left}, right pan ${right}" role="img"><path d="M88 94H112L104 86H96Z" fill="#a27628"/><rect x="98" y="22" width="4" height="66" rx="2" fill="#d6a94a"/>`
+    + `<g class="mv" style="transform-origin:100px 22px;transform:rotate(${(tilt * 14).toFixed(1)}deg)"><rect x="26" y="20" width="148" height="4" rx="2" fill="#e2bb62"/></g><circle cx="100" cy="22" r="5" fill="#f2d48a"/>`
+    + pan(100 - ex, 22 - ey, left) + pan(100 + ex, 22 + ey, right) + '</svg>';
+}
 function pzAct(b) {
   if (solving) return;
   const s = E.step(R(), openStep); if (!s) return;
@@ -555,7 +565,7 @@ function renderMenu() {
   const rows = E.ORDER.map(lv => {
     const ids = E.LEVELS[lv].rooms, e = ids.filter(id => S.done[id]).length, all = e === ids.length;
     te += e; tn += ids.length; th += S.stats[lv].hints;
-    return `<tr><td>${E.LEVELS[lv].name}</td><td>${e} / ${ids.length}</td><td>${all ? E.fmtTime(ids.reduce((a, id) => a + S.best[id].ms, 0)) : '\u2014'}</td><td>${S.stats[lv].hints}</td></tr>`;
+    return `<tr><td>${E.LEVELS[lv].name}</td><td>${e} / ${ids.length}</td><td>${all && ids.every(id => S.best[id]) ? E.fmtTime(ids.reduce((a, id) => a + S.best[id].ms, 0)) : '\u2014'}</td><td>${S.stats[lv].hints}</td></tr>`;
   });
   $('statsTable').innerHTML = '<tr><th>Level</th><th>Escaped</th><th>Best total</th><th>Hints</th></tr>' + rows.join('') + `<tr class="tot"><td>All</td><td>${te} / ${tn}</td><td></td><td>${th}</td></tr>`;
   $('progNote').textContent = `${te} of ${tn} rooms escaped so far. Resetting locks every room but the first of each level again and clears times, hints and rooms in progress. Your colours stay.`;
@@ -666,7 +676,7 @@ if (TEST) window.__ll = {
   get room() { return R(); }, get run() { return RUN(); }, get openStep() { return openStep; }, get paused() { return paused; },
   // fast: no motion and no waiting, so a test never waits on the clock
   set fast(v) { fast = v; document.documentElement.classList.toggle('fast', !!v); },
-  go: goRoom,
+  go: goRoom, propState,
 };
 try { if ('serviceWorker' in navigator && !TEST && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 })();

@@ -297,6 +297,53 @@ function checkLayout(label) {
     await menu('stats'); ok(/All18 \/ 18/.test(txt('statsTable').replace(/\s/g, ' ').replace(/ /g, '').replace('All18/18', 'All18 / 18')), txt('statsTable')); await closeMenu();
   });
 
+  await t('drawing: in every room, at the start, halfway and near the end, words stay on their things, nothing leaves the room, dust keeps off clues', async () => {
+    await open(412, 915);
+    const Ex = E(), bad = [];
+    for (const r of Ex.ROOMS) {
+      const plan = Ex.plan(r);
+      for (const stage of [0, Math.floor(plan.length / 2), plan.length - 1]) {
+        await open(412, 915, fresh({ room: r.id, done: Object.fromEntries(Ex.ROOMS.filter(x => x.level === r.level && Ex.ROOMS.indexOf(x) < Ex.ROOMS.indexOf(r)).map(x => [x.id, 1])) }));
+        if (room().id !== r.id) { bad.push(r.id + ' did not open'); continue; }
+        for (const id of plan.slice(0, stage)) Ex.apply(r, run(), Ex.step(r, id));
+        // each open() loads a new page: take its scene and drawing code afresh
+        const sc = $('scene'), A = L().A;
+        for (let k = 0; k < r.walls.length; k++) {
+          sc.innerHTML = A.wall(r, k, run(), L().propState);
+          for (const g of sc.querySelectorAll('.prop')) {
+            const p = Ex.prop(r, g.dataset.prop), where = `${r.id} wall ${k} step ${stage} ${p.id}`;
+            for (const tx of g.querySelectorAll('text')) { const b = tx.getBBox(); if (tx.textContent && (b.x < p.x - 0.5 || b.x + b.width > p.x + p.w + 0.5)) bad.push(`${where}: "${tx.textContent}" is ${b.width.toFixed(1)} wide on a thing ${p.w} wide`); }
+            const art = g.querySelector('[id^="w"]');
+            if (art && !art.querySelector('svg')) { const b = art.getBBox(); if (b.x < -1 || b.y < -1 || b.x + b.width > 101 || b.y + b.height > 101) bad.push(`${where}: drawn out of the room (${[b.x, b.y, b.x + b.width, b.y + b.height].map(v => v.toFixed(0))})`); }
+          }
+          for (const m of sc.querySelectorAll('.mote')) { const x = +m.getAttribute('cx'), y = +m.getAttribute('cy'); for (const p of r.props) if (p.on === k && x > p.x - 3 && x < p.x + p.w + 3 && y > p.y - 10 && y < p.y + p.h + 3) bad.push(`${r.id} wall ${k}: dust over ${p.id}`); }
+        }
+      }
+    }
+    ok(!bad.length, bad.slice(0, 6).join('; ') + (bad.length > 6 ? ` and ${bad.length - 6} more` : ''));
+  });
+
+  await t('puzzle panels on a small phone: rows split evenly, Sudoku boxes show, Hold waits for a spin, the balance stays in its card', async () => {
+    const all = Object.fromEntries(E().ROOMS.map(x => [x.id, 1]));
+    const rows = sel => { const ys = [...q('#panel').querySelectorAll(sel)].map(b => Math.round(b.getBoundingClientRect().top)); const m = new Map(); ys.forEach(y => m.set(y, (m.get(y) || 0) + 1)); return [...m.values()]; };
+    const goTo = async (id, n, prop) => { await open(355, 640, fresh({ room: id, done: all })); const r = room(); for (const sid of E().plan(r).slice(0, n)) E().apply(r, run(), E().step(r, sid)); await turnTo(E().prop(r, prop).on); await tapProp(prop); ok(pzOpen(), prop + ' opens'); };
+    await goTo('conservatory', 0, 'sprink'); eq(rows('.sw').join(), '4,4', '8 switches in two rows of 4');
+    await goTo('conservatory', 1, 'bells'); eq(rows('.sq').join(), '3,3', '6 bells in two rows of 3');
+    await goTo('conservatory', 3, 'door'); eq(rows('.digs button').join(), '5,5', '9 numbers and clear in two rows of 5');
+    await goTo('clockwork', 0, 'panel'); eq(q('#panel').querySelectorAll('.cell.bx').length, 8, 'two of the four 2x2 boxes are tinted');
+    const c = [...q('#panel').querySelectorAll('.cell')].map(b => b.getBoundingClientRect());
+    ok(c[2].left - c[1].right > c[1].left - c[0].right + 4, 'a wider gap between boxes than between squares');
+    await goTo('casino', 2, 'slot'); ok([...q('#panel').querySelectorAll('[data-act=hold]')].every(b => b.disabled), 'nothing to hold before a spin');
+    await click(act('spin')); ok([...q('#panel').querySelectorAll('[data-act=hold]')].every(b => !b.disabled), 'Hold works after a spin');
+    await goTo('toyroom', 4, 'seesaw');
+    for (const tilt of ['none', 'all']) {
+      if (tilt === 'all') for (const b of q('#panel').querySelectorAll('[data-act=st]')) await click(b);
+      await sleep(400);
+      const card = q('#panel .card').getBoundingClientRect(), title = $('pzTitle').getBoundingClientRect();
+      for (const g of q('#panel').querySelectorAll('.pans .mv')) { const b = g.getBoundingClientRect(); ok(b.left >= card.left && b.right <= card.right && b.top >= title.bottom - 2, `balance (${tilt} stones) stays in its card, under the title`); }
+    }
+  });
+
   await t('reload: the room, its wall, what you carry, solved steps and puzzle progress are kept', async () => {
     await open(412, 915);
     await playRoom('casino', 3);
@@ -317,6 +364,9 @@ function checkLayout(label) {
     eq(run().wall, 0, 'bad wall ignored'); eq(run().elapsed, 0, 'bad clock ignored');
     await open(412, 915, fresh({ room: 'kitchen' }));
     eq(room().id, 'casino', 'a locked room in a save is not entered');
+    // every easy room escaped, but one best time damaged: the Menu still opens, and the total it can't add up shows a dash
+    await open(412, 915, fresh({ done: { casino: 1, kitchen: 1, shed: 1 }, best: { casino: { ms: 60000, hints: 0 }, kitchen: { ms: 'x' } } }));
+    await menu('stats'); ok($('menu').open, 'Menu opens'); ok(/Easy\s*3 \/ 3\s*\u2014/.test(txt('statsTable')), txt('statsTable')); await closeMenu();
   });
 
   await t('Start this room again and Reset all progress both ask first', async () => {
