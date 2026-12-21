@@ -52,7 +52,7 @@ const svgClick = async el => { ok(el, 'nothing to tap in the scene'); el.dispatc
 const tapProp = id => svgClick(q(`#scene [data-prop="${id}"] .hit`));
 const tapFind = id => svgClick(q(`#scene [data-take="${id}"] .hit`));
 async function turnTo(k) { for (let n = 0; run().wall !== k && n < 5; n++) await click($('turnR')); eq(run().wall, k, 'turned to wall'); }
-const act = (a, k) => q(`#panel [data-act="${a}"]` + (k == null ? '' : `[data-${typeof k === 'string' && k[0] === 'd' ? 'd' : (['tile', 'lt', 'ag', 'sw', 'st', 'cell', 'scr', 'pk'].includes(a) ? 'i' : 'k')}="${String(k).replace(/^d/, '')}"]`));
+const act = (a, k) => q(`#panel [data-act="${a}"]` + (k == null ? '' : `[data-${typeof k === 'string' && k[0] === 'd' ? 'd' : (['tile', 'lt', 'ag', 'sw', 'st', 'cell', 'scr', 'pk', 'pc'].includes(a) ? 'i' : 'k')}="${String(k).replace(/^d/, '')}"]`));
 const pzOpen = () => !$('panel').hidden;
 const key = async (k) => { W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); await sleep(4); };
 const menu = async tab => { $('menuBtn').click(); await sleep(15); if (tab) { q('#mt-' + tab).click(); await sleep(10); } };
@@ -70,6 +70,9 @@ async function solvePanel(s) {
     case 'seq': for (const k of pz.answer) await click(act('seq', k)); break;
     case 'slide': case 'lights': for (let n = 0; pzOpen() && n < 200; n++) { const m = E().moves(pz, st()); await click(act(pz.type === 'slide' ? 'tile' : 'lt', m[0])); } break;
     case 'anagram': for (let i = 0; i < pz.answer.length && pzOpen(); i++) if (st().t[i] !== pz.answer[i]) { const j = st().t.findIndex((c, x) => x > i && c === pz.answer[i]); await click(act('ag', i)); await click(act('ag', j)); } break;
+    case 'jigsaw': case 'shelf': for (let n = 0; pzOpen() && n < 20; n++) { const goal = pz.type === 'jigsaw' ? st().t.map((_, i) => i) : pz.answer, i = st().t.findIndex((x, k) => x !== goal[k]); if (i < 0) break; const j = st().t.indexOf(goal[i]); await click(act('pc', i)); await click(act('pc', j)); } break;
+    case 'rings': for (let n = 0; pzOpen() && n < 40; n++) { const m = E().moves(pz, st()); await svgClick(q(`#panel .ring[data-k="${m[0]}"]`)); } break;
+    case 'sym': await setWheels(pz.answer.map(g => pz.syms.indexOf(g))); await click(act('try')); break;
     case 'weights': for (const i of E().weightSolutions(pz)[0]) await click(act('st', i)); break;
     case 'magic': case 'sudoku': { const sol = E().gridSolutions(pz)[0]; for (let i = 0; i < sol.length && pzOpen(); i++) if (!pz.grid[i]) { await click(act('cell', i)); await click(act('dig', 'd' + sol[i])); } break; }
     case 'slot': for (let n = 0; pzOpen() && n < 20; n++) { await click(act('spin')); if (!pzOpen()) break; st().face.forEach((f, k) => { if (f === pz.target && !st().hold.includes(k)) act('hold', k).click(); }); await sleep(4); } break;
@@ -237,12 +240,41 @@ function checkLayout(label) {
     eq(+q('#pzBody .glow').dataset.i, m, 'the glowing tile is the next move');
   });
 
+  await t('hands-on puzzles: drag a photo piece onto another and they swap; a tap turns a dial ring; full hints make the next move glow', async () => {
+    await open(412, 915, fresh({ room: 'kitchen', done: { casino: 1 } }));
+    await playRoom('kitchen', E().plan(E().room('kitchen')).indexOf('photo'));
+    await turnTo(1); await tapProp('fridge'); ok(pzOpen(), 'photo open'); eq(qa('#pzBody .piece').length, 6, 'six pieces');
+    const t0 = run().pz.photo.t.slice(), i = t0.findIndex((x, k) => x !== k), j = t0.indexOf(i);
+    const at = el => { const r = rect(el); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1, isPrimary: true }; };
+    const a = q(`#pzBody .piece[data-i="${i}"]`), b = q(`#pzBody .piece[data-i="${j}"]`), pa = at(a), pb = at(b);
+    a.dispatchEvent(new W.PointerEvent('pointerdown', pa));
+    W.dispatchEvent(new W.PointerEvent('pointermove', { ...pa, clientX: (pa.clientX + pb.clientX) / 2, clientY: (pa.clientY + pb.clientY) / 2 }));
+    ok(a.classList.contains('dragging'), 'the piece follows the finger');
+    W.dispatchEvent(new W.PointerEvent('pointermove', pb)); ok(b.classList.contains('over'), 'the piece under it lights up');
+    W.dispatchEvent(new W.PointerEvent('pointerup', pb)); await sleep(10);
+    eq(run().pz.photo.t[i], i, 'dropped piece is home'); eq(run().pz.photo.t[j], t0[i], 'the other piece took its place');
+    // a tap with no move is a tap: it picks, it doesn't swap
+    const k = run().pz.photo.t.findIndex((x, n) => x !== n);
+    if (k >= 0) { await click(act('pc', k)); ok(q(`#pzBody .piece[data-i="${k}"]`).classList.contains('pick'), 'tap picks'); await click(act('pc', k)); }
+    await click($('hintBtn')); await click($('hintOk')); await click($('hintBtn')); ok(/glows/.test(txt('hintText')), txt('hintText')); await click($('hintOk'));
+    eq(qa('#pzBody .glow').length, 1, 'one place glows');
+    eq(+q('#pzBody .glow').dataset.i, E().moves(E().step(room(), 'photo').puzzle, run().pz.photo)[0], 'the glowing place is the next to fill');
+    await solvePanel(E().step(room(), 'photo')); ok(run().done.photo, 'photo whole');
+    await open(412, 915, fresh({ room: 'music', done: Object.fromEntries(E().ROOMS.map(x => [x.id, 1])) }));
+    await playRoom('music', E().plan(E().room('music')).indexOf('out'));
+    await turnTo(0); await tapProp('door'); ok(pzOpen(), 'dial open'); eq(qa('#pzBody .ring').length, 3, 'three rings');
+    const r0 = run().pz.out.r.slice(); await svgClick(q('#pzBody .ring[data-k="1"]'));
+    eq(run().pz.out.r[1], (r0[1] + 1) % 8, 'a tap turns the ring one step'); eq(run().pz.out.r[0], r0[0], 'other rings stay');
+    const sz = rect(q('#pzBody .rings')); ok(sz.width >= 240 && Math.abs(sz.width - sz.height) < 2, 'a big round dial: ' + sz.width);
+    await solvePanel(E().step(room(), 'out')); ok(run().escaped, 'out');
+  });
+
   await t('wrong answers are refused and say so; the right one opens; a closed puzzle keeps where you got to', async () => {
     await open(412, 915, fresh({ room: 'kitchen', done: { casino: 1 } }));
-    await playRoom('kitchen', 3);
+    await playRoom('kitchen', E().plan(E().room('kitchen')).indexOf('pantry'));
     await turnTo(2); await tapProp('pantry'); ok(pzOpen(), 'pantry');
     await click(act('up', 0)); await click(act('try'));
-    eq(txt('pzFb'), 'Not that word.', 'refused'); ok(!run().done.pantry, 'not open');
+    eq(txt('pzFb'), 'Not those pictures.', 'refused'); ok(!run().done.pantry, 'not open');
     await click(act('close')); ok(!pzOpen(), 'closed');
     await tapProp('pantry'); eq(run().pz.pantry.v[0], 1, 'kept the wheel');
     await click(act('dn', 0));
@@ -483,9 +515,9 @@ function checkLayout(label) {
         if (s.puzzle.type === 'slot') { await click(act('spin')); checkLayout('slot spun'); }
         await click(act('close'));
       }
-      eq(seen.size, 16, 'kinds of puzzle checked');
+      eq(seen.size, 17, 'kinds of puzzle checked');
       await open(w, h, fresh({ room: 'vault', done: Object.fromEntries(E().ROOMS.map(x => [x.id, 1])) }));
-      await playRoom('vault', 4); await turnTo(0); await tapProp('door'); checkLayout('five-digit logic lock'); await click(act('close'));
+      await playRoom('vault', 4); await turnTo(0); await tapProp('door'); checkLayout('four-ring vault dial'); await click(act('close'));
       await open(w, h);
       await playRoom('casino');
       checkLayout('escaped');

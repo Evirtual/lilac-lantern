@@ -62,6 +62,8 @@ const Art = (() => {
     oil: () => P('M-6 -2H5V8H-6Z', '#c8972e') + P('M5 0L9 -5', 'none', 'stroke="#c8972e" stroke-width="2"') + R(-3, -5, 5, 3, '#8a6038'),
     needle: () => P('M0 -9L2 0L0 9L-2 0Z', '#e0574c') + P('M0 0L2 0L0 9L-2 0Z', '#d6dde8'),
     torch: () => R(-2.5, -2, 5, 11, '#555c66', 1) + P('M-4 -2H4L5 -7H-5Z', '#8a929c') + C(0, -8, 3, '#fff3b0'),
+    knob: () => C(0, 0, 8, '#c8972e') + C(0, 0, 5.5, '#a87a2a') + R(-1.4, -8, 2.8, 6, '#f2d27a', 1) + C(0, 0, 2, '#f2d27a'),
+    photo: () => R(-9, -7, 8, 7, '#bfe3ff', 0.5, 'transform="rotate(-8)"') + R(0, -6, 9, 7, '#7cc47a', 0.5, 'transform="rotate(6)"') + R(-6, 1, 9, 7, '#e0574c', 0.5, 'transform="rotate(4)"'),
     match: () => R(-7, -4, 14, 9, '#e0574c', 1) + R(-5, -2, 10, 5, '#f2cf4a') + L(-3, -9, 2, -3, '#a87a4a', 1.4) + C(-3, -9, 1.6, '#e0574c'),
   };
   const icon = (name, x = 0, y = 0, s = 20) => G(x, y, s / 20, (ICON[name] || ICON.note)());
@@ -81,6 +83,49 @@ const Art = (() => {
     rose: () => R(0, 0, 90, 90, '#3a1f2e') + P('M45 88V50', 'none', 'stroke="#3f8a4a" stroke-width="4"') + P('M45 70C35 62 28 66 26 72C34 74 40 72 45 70Z', '#58b868') + P('M45 62C55 54 62 58 64 64C56 66 50 64 45 62Z', '#58b868') + C(45, 36, 20, '#d23b5a') + C(40, 32, 11, '#e85a78') + C(50, 38, 9, '#b82a48') + P('M38 30C44 24 52 28 50 36C46 32 42 32 38 30Z', '#f08aa0'),
     island: () => R(0, 0, 90, 90, '#2a6a8a') + P('M10 60C20 40 60 38 78 56C70 70 30 72 10 60Z', '#e8d39a') + P('M30 52C36 40 54 40 58 50C50 56 38 56 30 52Z', '#58b868') + P('M44 42V24', 'none', 'stroke="#8a6038" stroke-width="2.5"') + P('M44 24C36 20 30 24 28 28M44 24C52 18 60 22 62 26M44 24C40 16 44 12 48 12', 'none', 'stroke="#3f8a4a" stroke-width="3" stroke-linecap="round"') + P('M8 80C14 78 18 82 24 80M60 78C66 76 70 80 76 78', 'none', 'stroke="#bfe3ff" stroke-width="1.5"') + glyph('star', 74, 16, 9, '#f2cf4a'),
     lantern: () => R(0, 0, 90, 90, '#151a33') + C(45, 48, 30, '#f2a54a33') + R(41, 8, 8, 8, '#8a6038') + P('M30 20H60L64 30V66L60 76H30L26 66V30Z', '#c9a0e6') + P('M34 28H56V68H34Z', '#ffd27a') + C(45, 50, 8, '#fff3b0') + R(28, 76, 34, 5, '#8a6038', 2) + glyph('heart', 45, 48, 9, '#e85a78'),
+    // torn photos (jigsaw): each has something different in every piece, so every piece has one home
+    picnic: () => R(0, 0, 90, 90, '#bfe3ff') + C(74, 16, 9, '#f6e9b8') + P('M0 46C25 38 60 42 90 36V90H0Z', '#7cc47a') + P('M0 60C30 54 60 58 90 52V90H0Z', '#58a868')
+      + P('M6 58H84L90 84H0Z', '#e0574c') + [12, 30, 48, 66].map(x => P(`M${x} 58H${x + 9}L${x + 10} 84H${x - 1}Z`, '#f5efe4')).join('') + P('M6 58H84L90 84H0Z', 'none', 'stroke="#a83a30" stroke-width="1"')
+      + ['cherry', 'leaf', 'drop', 'sun'].map((g, i) => C(15 + i * 20, 70, 8.5, '#fffaf0', 'stroke="#6b3a8a" stroke-width="1"') + glyph(g, 15 + i * 20, 70, 11, '#6b3a8a')).join('')
+      + P('M14 24c4-6 10-6 14 0c4-6 10-6 14 0', 'none', 'stroke="#3a3a4a" stroke-width="1.4"') + P('M60 30c3-4 7-4 10 0', 'none', 'stroke="#3a3a4a" stroke-width="1.2"'),
+    candle: () => R(0, 0, 90, 90, '#2a1f3a') + C(45, 30, 26, '#f2a54a33') + C(45, 30, 14, '#f2a54a44') + P('M45 14C38 24 39 34 45 38C51 34 52 24 45 14Z', '#f2a54a') + P('M45 22C42 28 42 33 45 35C48 33 48 28 45 22Z', '#fff3c8')
+      + R(36, 38, 18, 40, '#f5efe4', 2) + R(36, 38, 5, 40, '#ffffff', 1) + P('M40 38c0 6 3 8 3 12s-3 4-3 0', '#e8dcc8') + R(22, 76, 46, 6, "#c8972e", 3) + R(18, 80, 54, 5, '#8a6038', 2)
+      + glyph('star', 14, 14, 7, '#f6e9b8') + glyph('star', 76, 20, 6, '#f6e9b8') + glyph('moon', 76, 56, 10, '#c9a0e6') + glyph('heart', 14, 56, 9, '#d23b5a'),
+    ship: () => R(0, 0, 90, 90, '#f2b5a0') + R(0, 0, 90, 30, '#e88a6a') + C(68, 34, 11, '#fff3c8') + P('M0 52C20 48 40 54 60 50S80 48 90 50V90H0Z', '#2a5a7a') + P('M0 66C20 62 45 68 65 64S85 62 90 64V90H0Z', '#1d4a6a')
+      + P('M18 56H64L56 68H26Z', '#6b3a2a') + R(39, 18, 2.4, 38, '#3a2a1a') + P('M41 20L62 50H41Z', '#f5efe4') + P('M39 24L22 50H39Z', '#e8dcc8') + P('M41 18L52 22L41 26Z', '#e0574c')
+      + R(76, 30, 8, 24, '#f5efe4') + R(76, 36, 8, 4, '#e0574c') + R(76, 46, 8, 4, '#e0574c') + R(75, 26, 10, 4, '#3a2a1a') + P('M6 78q4-3 8 0q4 3 8 0', 'none', 'stroke="#bfe3ff" stroke-width="1.2"') + P('M50 82q4-3 8 0q4 3 8 0', 'none', 'stroke="#bfe3ff" stroke-width="1.2"')
+      + [[10, 12], [22, 20], [56, 8]].map(([x, y]) => P(`M${x} ${y}q2 -2 4 0q2 -2 4 0`, 'none', 'stroke="#3a2a1a" stroke-width=".9"')).join(''),
+    dancers: () => R(0, 0, 90, 90, '#3a1f4a') + C(45, 8, 6, '#f6e9b8') + [14, 30, 60, 76].map(x => L(x, 0, x, 8, '#f6e9b8', 0.6) + C(x, 10, 2.2, '#f6e9b8')).join('') + P('M0 76H90V90H0Z', '#6b4a2a') + [0, 1, 2, 3, 4, 5].map(i => L(i * 18, 76, i * 18 + 9, 90, '#5a3a20', 0.8)).join('')
+      + C(34, 28, 6, '#f2c9a0') + P('M28 26c2-6 10-6 12 0', '#4a2a1a') + P('M30 35H38L44 58H24Z', '#2a2a3a') + L(31, 58, 28, 76, '#2a2a3a', 3) + L(37, 58, 40, 76, '#2a2a3a', 3) + L(38, 38, 50, 32, '#2a2a3a', 2.4)
+      + C(56, 26, 5.5, '#f2c9a0') + P('M50 22c2-6 12-6 12 2c-2-3-8-4-12-2Z', '#c9a04a') + P('M52 33H60L72 72H40Z', '#d23b5a') + P('M44 60L72 72H40Z', '#b02a48') + L(52, 36, 48, 32, '#f2c9a0', 2) + L(60, 36, 70, 42, '#f2c9a0', 2)
+      + glyph('heart', 80, 50, 8, '#ec86b8') + glyph('star', 10, 46, 7, '#f6e9b8'),
+    // dials (rings): a horizon splits every ring, so each ring has one right way up
+    lyre: () => R(0, 0, 90, 45, '#3a5a9a') + R(0, 45, 90, 45, '#6b3a8a') + glyph('star', 20, 18, 8, '#f6e9b8') + glyph('moon', 72, 20, 10, '#f6e9b8')
+      + P('M30 72C18 50 24 24 36 20C32 34 34 52 40 66Z', "#c8972e") + P('M60 72C72 50 66 24 54 20C58 34 56 52 50 66Z', "#c8972e") + R(30, 66, 30, 8, '#8a6038', 2) + R(32, 28, 26, 4, '#8a6038', 2)
+      + [38, 43, 48, 53].map(x => L(x, 32, x, 66, '#fff3c8', 0.8)).join('') + C(45, 80, 3, '#f2c94c'),
+    clockface: () => R(0, 0, 90, 45, '#e8a64a') + R(0, 45, 90, 45, '#5a3a20') + C(45, 45, 30, '#f5efe4', 'stroke="#c8972e" stroke-width="3"') + [...Array(12)].map((_, i) => C(45 + 24 * Math.sin(i * Math.PI / 6), 45 - 24 * Math.cos(i * Math.PI / 6), i % 3 ? 1.2 : 2.4, '#3a2a1a')).join('')
+      + L(45, 45, 45, 26, '#3a2a1a', 3) + L(45, 45, 58, 52, '#3a2a1a', 2) + L(45, 45, 32, 68, '#e0574c', 1) + C(45, 45, 3, '#c8972e') + C(12, 12, 5, '#c8972e') + C(78, 78, 6, '#c8972e'),
+    compass: () => R(0, 0, 90, 45, '#2a6a8a') + R(0, 45, 90, 45, '#e8d39a') + C(45, 45, 30, '#efe3c8', 'stroke="#8a6038" stroke-width="2"') + P('M45 15L50 45L45 75L40 45Z', '#6b3a2a') + P('M15 45L45 40L75 45L45 50Z', '#8a6a4a')
+      + P('M45 15L50 45H40Z', '#e0574c') + T(45, 9, 8, '#fff', 'N') + C(45, 45, 3, "#c8972e") + P('M70 70c4-6 10-6 14 0', '#58b868') + glyph('fish', 14, 16, 9, '#bfe3ff'),
+    vault: () => R(0, 0, 90, 45, '#4a5a6a') + R(0, 45, 90, 45, '#2a3a4a') + C(45, 45, 32, '#9aa4ac', 'stroke="#6a727c" stroke-width="3"') + C(45, 45, 22, '#c0c6cc') + glyph('crown', 45, 26, 14, '#c8972e')
+      + C(45, 48, 5, '#2a2f36') + P('M42 50L48 50L47 62H43Z', '#2a2f36') + glyph('diamond', 24, 62, 9, '#4a8fe0') + glyph('heart', 66, 62, 9, '#d23b5a') + [...Array(8)].map((_, i) => C(45 + 29 * Math.sin(i * Math.PI / 4), 45 - 29 * Math.cos(i * Math.PI / 4), 1.6, '#6a727c')).join(''),
+  };
+  // one piece of a torn photo, cut from a 90 x 90 picture into cols x rows
+  const pieceSvg = (name, k, cols, rows) => {
+    const w = 90 / cols, h = 90 / rows, ox = (k % cols) * w, oy = Math.floor(k / cols) * h;
+    return `<svg viewBox="${f(ox)} ${f(oy)} ${f(w)} ${f(h)}" preserveAspectRatio="none">${(PIC[name] || PIC.moon)()}</svg>`;
+  };
+  // a dial of rings: ring 0 is the outside; each is the picture turned a(k) x 45 degrees
+  const ringsSvg = (name, turns, glow = -1) => {
+    const n = turns.length, rr = k => 45 * (n - k) / n, art = (PIC[name] || PIC.moon)();
+    let defs = '', g = '';
+    turns.forEach((t, k) => {
+      const ro = rr(k), ri = k < n - 1 ? rr(k + 1) : 0;
+      defs += `<clipPath id="rg${k}"><path d="M${45 - ro} 45a${ro} ${ro} 0 1 0 ${ro * 2} 0a${ro} ${ro} 0 1 0 ${-ro * 2} 0Z${ri ? `M${45 - ri} 45a${ri} ${ri} 0 1 1 ${ri * 2} 0a${ri} ${ri} 0 1 1 ${-ri * 2} 0Z` : ''}" clip-rule="evenodd" fill-rule="evenodd"/></clipPath>`;
+      g += `<g class="ring${glow === k ? ' glow' : ''}" data-act="ring" data-k="${k}" role="button" aria-label="Ring ${k + 1}" tabindex="0" clip-path="url(#rg${k})"><g class="spin" data-k="${k}" style="transform:rotate(${t * 45}deg)">${art}</g></g>`
+        + C(45, 45, ro, 'none', `stroke="${glow === k ? '#ffd27a' : '#2a1f3a'}" stroke-width="${glow === k ? 1.6 : 0.8}" pointer-events="none"`);
+    });
+    return `<svg class="rings" viewBox="-1 -1 92 92"><defs>${defs}</defs>${g}${C(45, 45, 2.2, "#c8972e", 'pointer-events="none"')}</svg>`;
   };
   const picSvg = (name, tile, n) => {
     const s = 90 / n, ox = (tile - 1) % n * s, oy = Math.floor((tile - 1) / n) * s;
@@ -363,6 +408,6 @@ const Art = (() => {
     return { viewBox: box.map(f).join(' '), svg: `<defs>${DEFS}</defs>` + lit(p, art, 'cu') + takeLights() };
   }
 
-  return { wall, closeUp, glyph, icon, iconSvg, cardFace, cardBack, picSvg, PIC, COL, col, GLY, ICON };
+  return { wall, closeUp, glyph, icon, iconSvg, cardFace, cardBack, picSvg, pieceSvg, ringsSvg, PIC, COL, col, GLY, ICON };
 })();
 if (typeof module !== 'undefined' && module) module.exports = Art;

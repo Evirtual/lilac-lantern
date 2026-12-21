@@ -158,6 +158,23 @@ test('every puzzle has exactly one answer, the one stored, and is not solved bef
         assert.deepEqual(wins, [pz.hits], name + ': exactly one way to win');
         break;
       }
+      case 'jigsaw': {
+        const t = E.jigsawStart(pz);
+        assert.ok(t.filter((x, i) => x !== i).length >= pz.cols * pz.rows - 1, name + ': at most one piece starts at home');
+        assert.ok(pz.cols * pz.rows >= 6 && E.PIC_NAMES.includes(pz.pic), name + ': a real picture in 6 or more pieces');
+        const u = E.jigsawSolve(t).reduce((v, [i, j]) => E.swap(v, i, j), t);
+        assert.ok(E.check(pz, { t: u }), name + ': swapping finishes it');
+        break;
+      }
+      case 'rings': {
+        assert.ok(pz.start.every(x => Number.isInteger(x) && x > 0 && x < E.RING_STEPS), name + ': every ring starts turned');
+        assert.ok(E.PIC_NAMES.includes(pz.pic), name + ': a real picture');
+        const m = E.moves(pz, E.init(pz)), u = m.reduce((r, k) => E.ringTurn(r, k), E.init(pz).r);
+        assert.ok(E.check(pz, { r: u }), name + ': the turns the hint gives line it up');
+        break;
+      }
+      case 'shelf': assert.deepEqual(pz.answer.slice().sort(), pz.start.slice().sort(), name); assert.ok(pz.answer.some((x, i) => x !== pz.start[i]), name); assert.ok(pz.answer.every((x, i) => x !== pz.start[i]), name + ': nothing starts in its place'); assert.ok(E.check(pz, { t: pz.answer.slice() }), name); break;
+      case 'sym': assert.ok(pz.answer.every(g => pz.syms.includes(g)) && new Set(pz.syms).size === pz.syms.length, name); assert.ok(!E.check(pz, E.init(pz)), name); assert.ok(E.check(pz, { v: pz.answer.map(g => pz.syms.indexOf(g)) }), name); break;
       default: assert.fail(name + ': unknown type');
     }
     const [nudge, full] = E.hintFor(r, s);
@@ -173,7 +190,7 @@ test('no puzzle is used twice: every puzzle in all 18 rooms is different', () =>
     const k = sig(s.puzzle);
     assert.ok(!seen.has(k), `${r.id}.${s.id} repeats ${seen.get(k)}`);
     seen.set(k, `${r.id}.${s.id}`);
-    const a = s.puzzle.type + ':' + JSON.stringify(s.puzzle.answer ?? s.puzzle.grid ?? s.puzzle.scramble ?? s.puzzle.seed ?? s.puzzle.hand ?? s.puzzle.player ?? s.puzzle.stones);
+    const a = s.puzzle.type + ':' + JSON.stringify(s.puzzle.answer ?? s.puzzle.pic ?? s.puzzle.grid ?? s.puzzle.scramble ?? s.puzzle.seed ?? s.puzzle.hand ?? s.puzzle.player ?? s.puzzle.stones);
     assert.ok(!answers.has(a), `${r.id}.${s.id}: same answer as ${answers.get(a)}`);
     answers.set(a, `${r.id}.${s.id}`);
   }
@@ -186,6 +203,14 @@ test('no puzzle is used twice: every puzzle in all 18 rooms is different', () =>
   // and the whole game uses many kinds
   const types = new Set(E.ROOMS.flatMap(r => solves(r).map(s => s.puzzle.type)));
   assert.ok(types.size >= 14, `${types.size} kinds of puzzle`);
+});
+
+test('puzzles need few words: no letter-code, word-guess or riddle puzzles, and short texts', () => {
+  for (const r of E.ROOMS) {
+    for (const s of solves(r)) assert.ok(!['logic', 'word', 'anagram'].includes(s.puzzle.type), `${r.id}.${s.id}: ${s.puzzle.type} asks for English words or long clues`);
+    for (const p of r.props) for (const t of [p.look, p.say, p.after?.look]) if (t) assert.ok(t.split(/\s+/).length <= 14, `${r.id}.${p.id}: "${t}" is long`);
+    for (const [k, it] of Object.entries(r.items)) if (it.text) assert.ok(it.text.split(/\s+/).length <= 12, `${r.id} item ${k}: long`);
+  }
 });
 
 test('cards: blackjack totals, dealer draws to 17, poker hands ranked', () => {

@@ -159,6 +159,32 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .tiles button{width:clamp(36px,10vw,46px);height:clamp(42px,11vw,52px);border-radius:8px;background:#e8d9b0;color:#4a3420;font:800 22px/1 Rubik;box-shadow:0 3px 0 #a88a4a}
 .tiles button.pick{transform:translateY(-4px);box-shadow:0 0 0 3px var(--gold2),0 3px 0 #a88a4a}
 .riddle{font-style:italic;color:var(--ink)!important}
+/* hands-on close-ups: a torn photo, a shelf of things to put in order, a dial of rings */
+[data-drag]{touch-action:none;cursor:grab;transition:transform .18s,box-shadow .18s}
+[data-drag].dragging{transition:none;z-index:5;cursor:grabbing;box-shadow:0 10px 22px #0009,0 0 0 3px var(--gold2)!important}
+[data-drag].over{box-shadow:0 0 0 3px var(--acc2)!important;filter:brightness(1.15)}
+.board.jig{gap:2px;width:min(100%,300px);padding:3px;border-radius:10px;background:#3a2410;box-shadow:0 0 0 3px #c8972e,0 8px 18px #0007}
+.board.jig .piece{border-radius:3px;background:#1d2440;overflow:visible}
+.board.jig .piece svg{border-radius:3px}
+.board.jig .piece.pick{box-shadow:0 0 0 3px var(--gold2),0 0 12px var(--gold);z-index:2;transform:scale(.94)}
+.board.jig.whole{gap:0}.board.jig.whole .piece,.board.jig.whole .piece svg{border-radius:0}
+.shelf{display:flex;justify-content:center;gap:clamp(5px,2vw,10px);flex-wrap:wrap;padding:12px 10px 0;border-bottom:7px solid #8a6038;border-radius:4px;box-shadow:0 6px 0 #5a3a20;margin:4px auto 12px}
+.shelf button{width:clamp(44px,13vw,58px);height:clamp(70px,20vw,90px);border-radius:6px 6px 2px 2px;display:grid;place-items:center;align-content:center;gap:4px;padding:6px 0;position:relative}
+.shelf button svg{width:74%;aspect-ratio:1;height:auto}
+.shelf button b{font:800 20px/1 Rubik;color:#3a1f4a}
+.shelf button.pick{transform:translateY(-8px);box-shadow:0 0 0 3px var(--gold2),0 0 14px var(--gold)}
+.shelf.book .c0{background:#c97a8a}.shelf.book .c1{background:#8ab0d6}.shelf.book .c2{background:#9ac6a0}.shelf.book .c3{background:#e0c27a}.shelf.book .c4{background:#c9a0e6}
+.tip{font-size:13px;color:var(--dim);text-align:center;margin:10px 0 0}
+.shelf.book button{box-shadow:inset 0 6px 0 #0002,inset 0 -6px 0 #0002}
+.shelf.toy button{border-radius:16px 16px 8px 8px;background:#efe3c8;box-shadow:inset 0 -5px 0 #d6c29a}
+.shelf.lantern button{border-radius:14px 14px 6px 6px;background:radial-gradient(circle at 50% 40%,#fff3c8,#f2c06a 70%,#c8862e);box-shadow:0 0 14px #f2a54a66,inset 0 0 0 2px #8a6038}
+.dial{width:min(100%,280px);margin:0 auto 6px;aspect-ratio:1}
+.rings{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 12px #0008)}
+.rings .ring{cursor:pointer;outline:none}
+.rings .spin{transform-origin:45px 45px;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.rings .ring:focus-visible .spin{filter:brightness(1.25)}
+@media (prefers-reduced-motion:reduce){.rings .spin,[data-drag]{transition:none}}
+.wheel .val svg{width:72%;height:72%}.wheel .val:has(svg){background:#efe3c8}
 .sw{width:38px;height:64px;border-radius:10px;background:var(--deep);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);position:relative}
 .sw::after{content:"";position:absolute;left:6px;right:6px;height:24px;border-radius:7px;background:var(--dim);bottom:6px;transition:bottom .15s,background .15s}
 .sw.up::after{bottom:32px;background:var(--acc)}

@@ -276,6 +276,27 @@ const Engine = (() => {
   // the hidden pictures under a scratch card
   const scratchWin = pz => pz.grid.map((s, i) => (s === pz.sym ? i : -1)).filter(i => i >= 0);
 
+  // ---------- hands-on puzzles: no words needed ----------
+  // a torn picture: pieces dealt out of place (seeded); swap two pieces until every one is home
+  function jigsawStart(pz) {
+    const n = pz.cols * pz.rows, R = rng(pz.seed);
+    for (;;) {
+      const t = [...Array(n).keys()];
+      for (let i = n - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+      if (t.filter((x, i) => x === i).length <= 1) return t;
+    }
+  }
+  // the swaps that finish it: each one puts at least one piece home
+  function jigsawSolve(t) {
+    const u = t.slice(), out = [];
+    for (let i = 0; i < u.length; i++) if (u[i] !== i) { const j = u.indexOf(i); out.push([i, j]); [u[i], u[j]] = [u[j], u[i]]; }
+    return out;
+  }
+  const swap = (t, i, j) => { const u = t.slice(); [u[i], u[j]] = [u[j], u[i]]; return u; };
+  // picture rings: each tap turns a ring one eighth; lined up is every ring at 0
+  const RING_STEPS = 8;
+  const ringTurn = (r, i) => r.map((x, k) => (k === i ? (x + 1) % RING_STEPS : x));
+
   const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const shift = (w, k) => [...w].map(ch => ALPHA[(ALPHA.indexOf(ch) + k + 260) % 26]).join('');
   const clockAdd = ([h, m], add) => { let t = ((h % 12) * 60 + m + add) % 720; if (t < 0) t += 720; const hh = Math.floor(t / 60); return [hh === 0 ? 12 : hh, t % 60]; };
@@ -287,7 +308,8 @@ const Engine = (() => {
     if (f.count) return f.count.map(id => String(P(id).n)).join('');
     if (f.written) return P(f.written).code;
     if (f.colors) return P(f.colors).colors.map(c => pz.buttons.indexOf(c));
-    if (f.order) return P(f.order).order.map(g => pz.buttons.indexOf(g));
+    if (f.order) return (P(f.order).order || P(f.order).msg).map(g => pz.buttons.indexOf(g));
+    if (f.symbols) return (P(f.symbols).order || P(f.symbols).msg).slice();
     if (f.rank) return P(f.rank).toys.slice().sort((a, b) => a.n - b.n).map(t => pz.buttons.indexOf(t.c));
     if (f.caesar) return shift(P(f.caesar.text).letters, -P(f.caesar.shift).n);
     if (f.glyph) { const key = new Map(P(f.glyph.key).key); return P(f.glyph.msg).msg.map(g => key.get(g)).join(''); }
@@ -316,6 +338,10 @@ const Engine = (() => {
       case 'scratch': return { open: [], cards: 0 };
       case 'poker': return { hand: pz.hand.slice(), swap: [], drawn: false };
       case 'bj': return { hits: 0, over: false };
+      case 'jigsaw': return { t: jigsawStart(pz), pick: -1 };
+      case 'rings': return { r: pz.start.slice() };
+      case 'shelf': return { t: pz.start.slice(), pick: -1 };
+      case 'sym': return { v: Array(pz.answer.length).fill(0) };
     }
     return {};
   }
@@ -337,6 +363,10 @@ const Engine = (() => {
       case 'scratch': return scratchWin(pz).every(i => s.open.includes(i));
       case 'poker': return s.drawn && pokerRank(s.hand) >= pz.goal;
       case 'bj': return s.over && bjResult(pz, s.hits).win;
+      case 'jigsaw': return s.t.every((x, i) => x === i);
+      case 'rings': return s.r.every(x => x === 0);
+      case 'shelf': return s.t.join() === pz.answer.join();
+      case 'sym': return s.v.length === pz.answer.length && s.v.every((x, i) => pz.syms[x] === pz.answer[i]);
     }
     return false;
   }
@@ -345,6 +375,8 @@ const Engine = (() => {
     switch (pz.type) {
       case 'slide': return slideSolve(s.t, pz.size);
       case 'lights': return lightsSolve(s.on, pz.size);
+      case 'jigsaw': return jigsawSolve(s.t).map(([i]) => i);
+      case 'rings': return s.r.flatMap((x, i) => Array(x ? RING_STEPS - x : 0).fill(i));
     }
     return null;
   }
@@ -357,6 +389,10 @@ const Engine = (() => {
       case 'word': return `the word is ${pz.answer}`;
       case 'seq': return 'press ' + pz.answer.map(i => NAMES[pz.buttons[i]] || pz.buttons[i]).join(', ');
       case 'slide': case 'lights': return 'the next move now glows in the puzzle';
+      case 'jigsaw': return 'the next place to fill now glows: drag the piece that belongs there onto it';
+      case 'rings': return 'the ring to turn now glows: turn it until the picture lines up';
+      case 'shelf': return 'put them in this order: ' + pz.answer.map(i => (pz.labels ? pz.labels[i] + ' ' : '') + (NAMES[pz.buttons[i]] || pz.buttons[i])).join(', ');
+      case 'sym': return 'the symbols are ' + pz.answer.map(g => NAMES[g] || g).join(', ');
       case 'anagram': return `it spells ${pz.answer}`;
       case 'switches': return [...pz.answer].map(x => (x === '1' ? 'up' : 'down')).join(', ');
       case 'clock': return `set it to ${pz.answer[0]}:${String(pz.answer[1]).padStart(2, '0')}`;
@@ -383,7 +419,7 @@ const Engine = (() => {
 
   return {
     ROOMS, ORDER, LEVELS, room, prop, step, view, visible, freshRun, ready, apply, nextStep, plan, wallOf, tap,
-    init, check, moves, tell, hintFor, derive, clueOk, clueText, logicSolutions, slideStart, slideMove, slideSolve, slideGoal,
+    init, check, moves, tell, hintFor, jigsawStart, jigsawSolve, swap, ringTurn, RING_STEPS, PIC_NAMES: ['moon', 'rose', 'island', 'lantern', 'picnic', 'candle', 'ship', 'dancers', 'lyre', 'clockface', 'compass', 'vault'], derive, clueOk, clueText, logicSolutions, slideStart, slideMove, slideSolve, slideGoal,
     lightsPress, lightsStart, lightsSolve, weightSolutions, gridOk, gridSolutions, slotFace, scratchWin,
     bjTotal, bjResult, bjDealer, pokerRank, pokerDraw, POKER, cardName, cRank, cSuit, shift, clockAdd, ALPHA, rng, fmtTime, NAMES,
   };

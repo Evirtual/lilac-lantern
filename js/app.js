@@ -29,6 +29,9 @@ function pzOk(pz, st) {
   }
   if (pz.type === 'slide' && [...st.t].sort((x, y) => x - y).join() !== E.slideGoal(pz.size).slice().sort((x, y) => x - y).join()) return false;
   if ((pz.type === 'combo' || pz.type === 'logic' || pz.type === 'word') && !st.v.every(x => Number.isInteger(x) && x >= 0 && x < (pz.type === 'word' ? 26 : 10))) return false;
+  if (pz.type === 'sym' && !st.v.every(x => Number.isInteger(x) && x >= 0 && x < pz.syms.length)) return false;
+  if ((pz.type === 'jigsaw' || pz.type === 'shelf') && (st.t.slice().sort((x, y) => x - y).join() !== f.t.slice().sort((x, y) => x - y).join() || !Number.isInteger(st.pick) || st.pick >= st.t.length)) return false;
+  if (pz.type === 'rings' && !st.r.every(x => Number.isInteger(x) && x >= 0 && x < E.RING_STEPS)) return false;
   return true;
 }
 // rebuilds a run from what was saved: steps are replayed, so items always match what was done
@@ -311,6 +314,10 @@ function renderPz() {
       h = `<p class="lead">A tap flips a lantern and its neighbours. Light them all.</p><div class="board" style="grid-template-columns:repeat(${n},1fr);width:min(100%,${n * 56}px)">` + st.on.map((v, i) => `<button class="lt${v ? ' on' : ''}${assist === i ? ' glow' : ''}" data-act="lt" data-i="${i}" aria-label="Lantern ${i + 1}, ${v ? 'lit' : 'dark'}"></button>`).join('') + '</div>';
       break;
     }
+    case 'jigsaw': h = `<p class="lead">Swap the pieces to fix the picture.</p><div class="board jig${E.check(pz, st) ? ' whole' : ''}" style="grid-template-columns:repeat(${pz.cols},1fr);grid-template-rows:repeat(${pz.rows},1fr)">` + st.t.map((t, i) => `<button class="piece${st.pick === i ? ' pick' : ''}${assist === i ? ' glow' : ''}" data-act="pc" data-i="${i}" data-drag aria-label="Piece ${t + 1}${t === i ? ', in place' : ''}">${A.pieceSvg(pz.pic, t, pz.cols, pz.rows)}</button>`).join('') + '</div><p class="tip">Drag a piece onto another, or tap two.</p>'; break;
+    case 'shelf': h = `<p class="lead">Swap them into the right order.</p><div class="shelf ${pz.look}">` + st.t.map((b, i) => `<button class="c${b}${st.pick === i ? ' pick' : ''}" data-act="pc" data-i="${i}" data-drag aria-label="${pz.buttons[b]}${pz.labels ? ' ' + pz.labels[b] : ''}">${glyphBtn(pz.buttons[b])}${pz.labels ? `<b>${pz.labels[b]}</b>` : ''}</button>`).join('') + '</div><p class="tip">Drag one onto another, or tap two.</p>'; break;
+    case 'rings': h = `<p class="lead">Tap a ring to turn it. Line up the picture.</p><div class="dial">${A.ringsSvg(pz.pic, st.r, assist)}</div>`; break;
+    case 'sym': h = `<p class="lead">${pz.answer.length} picture wheels.</p>` + wheels(st.v, x => glyphBtn(pz.syms[x])) + '<button class="wide try" data-act="try">Try it</button>'; break;
     case 'anagram': h = `<p class="lead riddle">\u201c${esc(pz.riddle)}\u201d</p><p class="lead">Tap two tiles to swap them.</p><div class="tiles">${st.t.map((c, i) => `<button class="${st.pick === i ? 'pick' : ''}" data-act="ag" data-i="${i}" aria-label="Tile ${c}">${c}</button>`).join('')}</div>`; break;
     case 'weights': {
       const sum = st.v.reduce((a, i) => a + pz.stones[i], 0), tilt = Math.max(-1, Math.min(1, (sum - pz.target) / pz.target));
@@ -356,9 +363,15 @@ function renderPz() {
     }
   }
   $('pzBody').innerHTML = h;
+  if (ringAnim >= 0) {
+    // the ring just tapped swings from where it was to where it is now
+    const g = $('pzBody').querySelector(`.spin[data-k="${ringAnim}"]`), to = st.r[ringAnim] || E.RING_STEPS;
+    if (g && !matchMedia('(prefers-reduced-motion: reduce)').matches) { g.style.transition = 'none'; g.style.transform = `rotate(${(to - 1) * 45}deg)`; g.getBoundingClientRect(); g.style.transition = ''; g.style.transform = `rotate(${to * 45}deg)`; }
+    ringAnim = -1;
+  }
   $('pzFb').textContent = pzFb; $('pzFb').className = 'fb ' + pzTone;
 }
-let spinAnim = false;
+let spinAnim = false, ringAnim = -1;
 // a row of n buttons that would wrap past max per line is split into even lines (4 + 4, not 7 + 1)
 const even = (n, max) => n > max ? ` style="display:grid;grid-template-columns:repeat(${Math.ceil(n / Math.ceil(n / max))},max-content);justify-content:center"` : '';
 // a balance: a post, a beam that tips towards the heavier side, and two pans that hang level from its ends
@@ -377,14 +390,14 @@ function pzAct(b) {
   let auto = false;
   const bumpW = d => {
     if (pz.type === 'clock') { if (k === 0) st.v[0] = (st.v[0] + d + 11) % 12 + 1; else st.v[1] = (st.v[1] + d * 5 + 60) % 60; }
-    else { const m = pz.type === 'word' ? 26 : 10; st.v[k] = (st.v[k] + d + m) % m; }
+    else { const m = pz.type === 'word' ? 26 : pz.type === 'sym' ? pz.syms.length : 10; st.v[k] = (st.v[k] + d + m) % m; }
   };
   switch (act) {
     case 'close': return closePz();
     case 'up': bumpW(1); break;
     case 'dn': bumpW(-1); break;
     case 'sw': st.v[i] ^= 1; break;
-    case 'try': auto = true; if (!E.check(pz, st)) { pzFb = pz.type === 'clock' ? 'Nothing happens at that time.' : pz.type === 'switches' ? 'The switches click, but nothing happens.' : `Not that ${pz.type === 'word' ? 'word' : 'code'}.`; pzTone = 'bad'; } break;
+    case 'try': auto = true; if (!E.check(pz, st)) { pzFb = pz.type === 'clock' ? 'Nothing happens at that time.' : pz.type === 'switches' ? 'The switches click, but nothing happens.' : pz.type === 'sym' ? 'Not those pictures.' : `Not that ${pz.type === 'word' ? 'word' : 'code'}.`; pzTone = 'bad'; } break;
     case 'seq':
       st.v.push(k);
       b.classList.add('hit');
@@ -392,6 +405,9 @@ function pzAct(b) {
       break;
     case 'tile': { const u = E.slideMove(st.t, pz.size, i); if (!u) { pzFb = 'Only a tile next to the gap can slide.'; break; } st.t = u; auto = true; break; }
     case 'lt': st.on = E.lightsPress(st.on, pz.size, i); auto = true; break;
+    case 'pc': if (st.pick < 0) { st.pick = i; break; } if (st.pick !== i) { st.t = E.swap(st.t, st.pick, i); auto = true; } st.pick = -1; break;
+    case 'drop': st.pick = -1; st.t = E.swap(st.t, i, +b.dataset.j); auto = true; break;
+    case 'ring': st.r = E.ringTurn(st.r, k); ringAnim = k; auto = true; break;
     case 'ag': if (st.pick < 0) st.pick = i; else { if (st.pick !== i) { const t = st.t[i]; st.t[i] = st.t[st.pick]; st.t[st.pick] = t; } st.pick = -1; auto = true; } break;
     case 'st': st.v = st.v.includes(i) ? st.v.filter(x => x !== i) : st.v.concat(i); auto = true; break;
     case 'cell': st.pick = st.pick === i ? -1 : i; break;
@@ -463,7 +479,7 @@ function hint() {
   else level = 1;
   run.hint = { step: s.id, level };
   if (fresh) { run.hints++; S.stats[r.level].hints++; bump($('vHints')); }
-  if (level === 2 && s.kind === 'solve' && ['slide', 'lights'].includes(s.puzzle.type)) run.assist[s.id] = true;
+  if (level === 2 && s.kind === 'solve' && ['slide', 'lights', 'jigsaw', 'rings'].includes(s.puzzle.type)) run.assist[s.id] = true;
   save();
   const text = E.hintFor(r, s)[level - 1];
   const keepPz = openStep;
@@ -614,7 +630,36 @@ $('inv').addEventListener('click', e => {
   note = it.text ? `${it.name}: ${it.text}` : `${it.name}. Tap the thing it belongs to.`; noteTone = 'gold';
   render();
 });
-$('panel').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) pzAct(b); });
+$('panel').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && !dragged) pzAct(b); dragged = false; });
+$('panel').addEventListener('keydown', e => { const b = e.target.closest('[data-act]'); if (b && b.tagName !== 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pzAct(b); } });
+let drag = null, dragged = false;
+$('panel').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-drag]'); if (!b || solving) return;
+  drag = { b, x: e.clientX, y: e.clientY, on: false }; dragged = false;
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.on && Math.hypot(dx, dy) < 8) return;
+  if (!drag.on) { drag.on = true; drag.b.classList.add('dragging'); try { drag.b.setPointerCapture(e.pointerId); } catch {} }
+  e.preventDefault();
+  drag.b.style.transform = `translate(${dx}px,${dy}px) scale(1.06)`;
+  const over = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('[data-drag]')).find(x => x && x !== drag.b);
+  drag.b.parentNode.querySelectorAll('.over').forEach(x => x !== over && x.classList.remove('over'));
+  if (over && over.parentNode === drag.b.parentNode) over.classList.add('over');
+}, { passive: false });
+const endDrag = e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.on) return;
+  dragged = true; setTimeout(() => { dragged = false; }, 0);
+  const over = e && document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('[data-drag]')).find(x => x && x !== d.b && x.parentNode === d.b.parentNode);
+  d.b.style.transform = ''; d.b.classList.remove('dragging');
+  if (over) pzAct({ dataset: { act: 'drop', i: d.b.dataset.i, j: over.dataset.i } });
+  else renderPz();
+};
+addEventListener('pointerup', endDrag);
+addEventListener('pointercancel', () => endDrag(null));
 $('turnL').onclick = () => turn(-1);
 $('turnR').onclick = () => turn(1);
 $('hintBtn').onclick = hint;

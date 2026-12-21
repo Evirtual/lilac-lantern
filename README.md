@@ -21,10 +21,12 @@ These are small free-play versions written for this game: nothing is bet.
 
 ## Puzzles
 
-Every room has its own puzzles, never one reused from another room, and no room uses the same kind twice. The kinds:
-combination locks from counted clues, number locks from symbol charts, logic locks with guess-and-feedback clues,
-letter locks from Caesar shifts and symbol alphabets, colour and symbol sequences, sliding pictures, lanterns to light
-(each tap flips its neighbours), switches, clocks set from clues, balance scales, letter-tile riddles, a magic square,
+Every room has its own puzzles, never one reused from another room, and no room uses the same kind twice. Puzzles
+are hands-on and need very few words, so they work for players whose first language isn't English. The kinds: torn
+photos to put back together (drag a piece onto another, or tap two), picture dials whose rings turn until the picture
+lines up, things to put in order on a shelf (books, toys, the lanterns of the last lock), picture-wheel locks,
+combination locks from counted clues, number locks from symbol charts, colour and symbol sequences, sliding pictures,
+lanterns to light (each tap flips its neighbours), switches, clocks set from clues, balance scales, a magic square,
 a 4 by 4 mini-Sudoku, a bell slot machine, scratch cards, poker and 21. Clues sit on other walls, behind things that
 must be opened first, or only appear once something else is done.
 
@@ -58,10 +60,10 @@ npm test
 
 Engine tests with `node:test`: 3, 4, 5 and 6 rooms per level; the casino's games in order; every room well formed (things
 on real walls, every item found once and used); every room escapable with every step used and the way out last; taps on
-locked things say why; every clue in a room works out to its puzzle's answer (counts, colours, symbol charts, ciphers,
-clocks, patterns, the cards seen in a mirror); every puzzle has exactly one answer, the one stored (logic locks, scales,
+locked things say why; every clue in a room works out to its puzzle's answer (counts, colours, symbol charts, the symbols to set,
+clocks, patterns, the cards seen in a mirror); every puzzle has exactly one answer, the one stored (scales,
 magic square and Sudoku by brute force; sliding pictures and lanterns by a solver; 21 won by exactly one number of hits);
-no puzzle repeated anywhere.
+no puzzle repeated anywhere; no puzzle asks for English words, riddles or long clues, and texts stay short.
 
 UI tests run in a browser: `npm run serve`, then open http://127.0.0.1:5195/tests/ui.html. They play the real app in a
 frame through a `?test`-only hook: the welcome card, looking and notes, turning, locks that say why, hints, wrong
