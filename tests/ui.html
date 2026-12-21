@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Lilac Lantern 18 - UI tests</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#111;color:#ddd;margin:16px}
+h1{font-size:18px;margin:0 0 4px}p{margin:0 0 12px;color:#999}
+table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;border-bottom:1px solid #333;vertical-align:top}
+.pass{color:#5ad17a}.fail{color:#ff6b6b;font-weight:600}
+#stage{position:fixed;right:8px;bottom:8px;border:1px solid #444;background:#000;transform-origin:100% 100%}
+#sum{font-weight:700;margin:8px 0}
+</style></head><body>
+<h1>Lilac Lantern 18 &mdash; UI tests</h1>
+<p>Plays the real app in a frame through its <code>?test</code> hook: the first visit, looking, notes, hints, locks that say why,
+wrong answers, every kind of puzzle, all 18 rooms escaped by tapping through them, rooms opening in turn, reload and a damaged save,
+restart and reset with their confirm steps, the Menu, pause, Look, and layout at 355&times;640, 412&times;915 and 1280&times;800.
+Your saved game is put back when the run ends. Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</code>.</p>
+<div id="sum">Running&hellip;</div>
+<table id="out"></table>
+<iframe id="stage" title="app under test"></iframe>
+<script>
+const KEY = 'lilacLantern18';
+const backup = localStorage.getItem(KEY);
+const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
+addEventListener('pagehide', restore);   // leaving mid-run must not leave a test game behind
+const frame = document.getElementById('stage'), out = document.getElementById('out');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let W, errors = [];
+const $ = id => W.document.getElementById(id);
+const q = s => W.document.querySelector(s), qa = s => [...W.document.querySelectorAll(s)];
+const txt = id => $(id).textContent.trim();
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const eq = (a, b, m) => { if (a !== b) throw new Error(`${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
+const fresh = (over = {}) => JSON.stringify({ v: 1, theme: 'lilac', twinkle: false, intro: true, room: 'casino', runs: {}, best: {}, done: {}, stats: {}, ...over });
+
+async function open(w, h, saved = fresh()) {
+  frame.style.width = w + 'px'; frame.style.height = h + 'px';
+  frame.style.transform = `scale(${Math.min(1, 320 / w, 460 / h)})`;
+  // unload the last app first: it saves on the way out, which must not overwrite the state set here
+  if (frame.src) await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; });
+  if (saved !== null) localStorage.setItem(KEY, saved);
+  await new Promise(r => { frame.onload = r; frame.src = `../index.html?test&t=${Date.now()}`; });
+  W = frame.contentWindow; errors = [];
+  W.addEventListener('error', e => errors.push(e.message));
+  W.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
+  await W.document.fonts.ready;
+  W.__ll.fast = true;
+  await sleep(30);
+}
+const L = () => W.__ll, E = () => W.__ll.E, S = () => W.__ll.S, run = () => W.__ll.run, room = () => W.__ll.room;
+const click = async el => { ok(el, 'nothing to click'); ok(!el.disabled, `${el.id || el.textContent.trim().slice(0, 20)} is disabled`); el.click(); await sleep(4); };
+const svgClick = async el => { ok(el, 'nothing to tap in the scene'); el.dispatchEvent(new W.MouseEvent('click', { bubbles: true, cancelable: true })); await sleep(4); };
+const tapProp = id => svgClick(q(`#scene [data-prop="${id}"] .hit`));
+const tapFind = id => svgClick(q(`#scene [data-take="${id}"] .hit`));
+async function turnTo(k) { for (let n = 0; run().wall !== k && n < 5; n++) await click($('turnR')); eq(run().wall, k, 'turned to wall'); }
+const act = (a, k) => q(`#panel [data-act="${a}"]` + (k == null ? '' : `[data-${typeof k === 'string' && k[0] === 'd' ? 'd' : (['tile', 'lt', 'ag', 'sw', 'st', 'cell', 'scr', 'pk'].includes(a) ? 'i' : 'k')}="${String(k).replace(/^d/, '')}"]`));
+const pzOpen = () => !$('panel').hidden;
+const key = async (k) => { W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); await sleep(4); };
+const menu = async tab => { $('menuBtn').click(); await sleep(15); if (tab) { q('#mt-' + tab).click(); await sleep(10); } };
+const closeMenu = async () => { $('menuClose').click(); await sleep(15); };
+
+// works a puzzle that is open in the panel by pressing its buttons, the way a player would
+async function solvePanel(s) {
+  const pz = s.puzzle, st = () => run().pz[s.id];
+  const setWheels = async (target, mod) => { for (let k = 0; k < target.length; k++) { for (let n = 0; st().v[k] !== target[k] && n < 30; n++) await click(act('up', k)); eq(st().v[k], target[k], `wheel ${k}`); } };
+  switch (pz.type) {
+    case 'combo': case 'logic': await setWheels([...pz.answer].map(Number)); await click(act('try')); break;
+    case 'word': await setWheels([...pz.answer].map(c => E().ALPHA.indexOf(c))); await click(act('try')); break;
+    case 'clock': await setWheels(pz.answer); await click(act('try')); break;
+    case 'switches': for (let i = 0; i < pz.answer.length; i++) if (String(st().v[i]) !== pz.answer[i]) await click(act('sw', i)); await click(act('try')); break;
+    case 'seq': for (const k of pz.answer) await click(act('seq', k)); break;
+    case 'slide': case 'lights': for (let n = 0; pzOpen() && n < 200; n++) { const m = E().moves(pz, st()); await click(act(pz.type === 'slide' ? 'tile' : 'lt', m[0])); } break;
+    case 'anagram': for (let i = 0; i < pz.answer.length && pzOpen(); i++) if (st().t[i] !== pz.answer[i]) { const j = st().t.findIndex((c, x) => x > i && c === pz.answer[i]); await click(act('ag', i)); await click(act('ag', j)); } break;
+    case 'weights': for (const i of E().weightSolutions(pz)[0]) await click(act('st', i)); break;
+    case 'magic': case 'sudoku': { const sol = E().gridSolutions(pz)[0]; for (let i = 0; i < sol.length && pzOpen(); i++) if (!pz.grid[i]) { await click(act('cell', i)); await click(act('dig', 'd' + sol[i])); } break; }
+    case 'slot': for (let n = 0; pzOpen() && n < 20; n++) { await click(act('spin')); if (!pzOpen()) break; st().face.forEach((f, k) => { if (f === pz.target && !st().hold.includes(k)) act('hold', k).click(); }); await sleep(4); } break;
+    case 'scratch': for (const i of E().scratchWin(pz)) await click(act('scr', i)); break;
+    case 'poker': for (const i of pz.solution) await click(act('pk', i)); await click(act('draw')); break;
+    case 'bj': for (let h = 0; h < pz.hits; h++) await click(act('hit')); await click(act('stand')); break;
+  }
+  await sleep(10);
+  ok(!pzOpen(), `${s.id}: the panel should close when solved (feedback: ${txt('pzFb')})`);
+  ok(run().done[s.id], `${s.id}: solved`);
+}
+// plays a whole room by its plan: turning to each wall, tapping, picking up and solving
+async function playRoom(id, upTo = Infinity) {
+  const r = E().room(id), plan = E().plan(r);
+  for (const sid of plan.slice(0, upTo)) {
+    const s = E().step(r, sid);
+    await turnTo(E().wallOf(r, s));
+    if (s.kind === 'take') { await tapFind(sid); ok(run().items.includes(s.item), `${id}.${sid}: picked up ${s.item}`); ok(/^Found/.test(txt('msg')), txt('msg')); }
+    else if (s.kind === 'use') { await tapProp(s.prop); ok(run().done[sid], `${id}.${sid}: used`); }
+    else { await tapProp(s.prop); ok(pzOpen(), `${id}.${sid}: tapping ${s.prop} opens the puzzle`); eq(txt('pzTitle'), s.title, 'puzzle title'); await solvePanel(s); }
+  }
+}
+
+const results = [];
+async function t(name, fn) {
+  const row = out.insertRow();
+  try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
+  catch (e) { const at = (e.stack || '').split('\n').filter(l => /ui\.html/.test(l)).slice(0, 3).map(l => (l.match(/:(\d+):\d+\)?$/) || [])[1]).join(' < '); row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')} (line ${at})</td>`; results.push(false); console.error(name, e); }
+}
+
+// ---- layout checks ----
+const rect = el => el.getBoundingClientRect();
+const inside = (a, b, pad = 0.5) => a.left >= b.left - pad && a.right <= b.right + pad && a.top >= b.top - pad && a.bottom <= b.bottom + pad;
+const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+const mid = r => (r.left + r.right) / 2;
+function checkLayout(label) {
+  const d = W.document.documentElement, vw = W.innerWidth, vh = W.innerHeight;
+  ok(d.scrollHeight <= vh && d.scrollWidth <= vw, `${label}: page scrolls (${d.scrollWidth}x${d.scrollHeight} in ${vw}x${vh})`);
+  const view = { left: 0, top: 0, right: vw, bottom: vh };
+  const parts = ['.top', '#bar', '#stage', '#nav', '#msg', '#inv', '#tools'].map(s => [s, rect(q(s))]);
+  for (const [s, r] of parts) ok(inside(r, view), `${label}: ${s} leaves the screen`);
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) ok(!overlap(parts[i][1], parts[j][1]), `${label}: ${parts[i][0]} overlaps ${parts[j][0]}`);
+  const axis = mid(rect(q('.top'))), b = rect($('sceneBox')), st = rect($('stage'));
+  ok(Math.abs(b.width - b.height) < 1, `${label}: room is ${b.width.toFixed(1)}x${b.height.toFixed(1)}, not square`);
+  ok(inside(b, st, 1), `${label}: room leaves its space`);
+  ok(Math.abs(b.width - Math.min(st.width, st.height)) < 1.5, `${label}: room ${b.width.toFixed(0)}px in a ${st.width.toFixed(0)}x${st.height.toFixed(0)} space`);
+  ok(b.width >= Math.min(280, vw - 40), `${label}: room only ${b.width.toFixed(0)}px`);
+  for (const s of ['.brand>span', '#bar', '#sceneBox', '#nav', '#inv', '#tools', '#msg span', '#wallName'])
+    ok(Math.abs(mid(rect(q(s))) - axis) <= 1.5, `${label}: ${s} is ${(mid(rect(q(s))) - axis).toFixed(1)}px off the centre line`);
+  for (const s of ['.brand svg', '.brand b']) for (const btn of ['menuBtn', 'pauseBtn']) ok(!overlap(rect(q(s)), rect($(btn))), `${label}: ${s} runs into #${btn}`);
+  for (const e of qa('#bar b, #bar small, .tool span, #wallName b, #wallName small'))
+    ok(e.scrollWidth <= e.clientWidth + 1 && inside(rect(e), rect(e.closest('#bar div, .tool, #wallName')), 1), `${label}: "${e.textContent}" is cut off`);
+  const m = $('msg').firstElementChild;
+  ok(m.offsetHeight <= $('msg').clientHeight + 1 && m.scrollWidth <= $('msg').clientWidth, `${label}: message "${m.textContent}" is cut off`);
+  ok(parseFloat(W.getComputedStyle(m).fontSize) >= 11, `${label}: message shrunk to ${W.getComputedStyle(m).fontSize}`);
+  for (const e of qa('.tool, .icon, .turn, .slot')) { ok(rect(e).height >= 40, `${label}: ${e.id || e.className} is only ${rect(e).height.toFixed(0)}px tall`); ok(inside(rect(e), view), `${label}: ${e.id || e.className} off screen`); }
+  const sl = qa('.slot').map(rect);
+  ok(new Set(sl.map(r => Math.round(r.top))).size === 1 && sl.every(r => r.width >= 36), `${label}: the six carry slots are not one even row`);
+  for (const c of qa('.cover:not([hidden]) .card')) {
+    ok(inside(rect(c), rect($('mid')), 1), `${label}: a card leaves the middle`);
+    ok(c.scrollHeight <= c.clientHeight + 1, `${label}: card "${c.querySelector('h2').textContent}" has to scroll (${c.scrollHeight} > ${c.clientHeight})`);
+    for (const e of c.querySelectorAll('h2, p, button, .wheel, .board, .cards, .reels, .scr, .tiles, .row')) if (!e.closest('[hidden]') && e.offsetParent) ok(e.scrollWidth <= e.clientWidth + 1 && inside(rect(e), rect(c), 1), `${label}: card part "${e.textContent.trim().slice(0, 30)}" is cut off`);
+    for (const e of c.querySelectorAll('button')) if (e.offsetParent && !e.closest('.board, .scr')) ok(rect(e).height >= 34 && rect(e).width >= 30, `${label}: card button "${e.textContent.trim().slice(0, 12)}" is only ${rect(e).width.toFixed(0)}x${rect(e).height.toFixed(0)}`);
+    for (const e of c.querySelectorAll('.board button, .scr button')) ok(rect(e).width >= 30, `${label}: a puzzle square is only ${rect(e).width.toFixed(0)}px`);
+  }
+}
+
+(async () => {
+  let blocked = location.protocol === 'file:' ? 'it was opened as a file' : '';
+  if (!blocked) {
+    try { await open(412, 915, fresh({ intro: false })); void W.document.body; if (!W.__ll) blocked = 'the app\u2019s ?test hook is missing'; }
+    catch (e) { blocked = 'the browser blocks access to the app frame (' + e.name + ')'; }
+  }
+  if (blocked) {
+    restore();
+    const sum = document.getElementById('sum');
+    sum.className = 'fail';
+    sum.innerHTML = `Not run: ${blocked}. Nothing was tested. Run <code>npm run serve</code> and open
+      <a href="http://127.0.0.1:5195/tests/ui.html">http://127.0.0.1:5195/tests/ui.html</a>.`;
+    document.title = 'UI tests not run';
+    return;
+  }
+
+  await t('first visit: a welcome card made for Lyda; Begin starts the casino with the clock running', async () => {
+    ok(!$('introCover').hidden, 'welcome card shown');
+    ok(/Made for Lyda/i.test(txt('introCover')), 'dedication on the welcome card');
+    const t0 = L().elapsed(); await sleep(300); ok(L().elapsed() - t0 < 5, 'clock waits for Begin');
+    await click($('introGo'));
+    ok($('introCover').hidden, 'card gone'); ok(S().intro, 'remembered');
+    eq(room().id, 'casino', 'first room'); eq(txt('vRoom'), 'Easy 1/4'.replace('4', '3'), 'room in the bar');
+    eq(txt('msg'), 'Win the casino games to win the way out', 'intro message');
+    eq(q('#wallName b').textContent, 'Exit', 'wall name'); eq(q('#wallName small').textContent, 'Wall 1 of 4', 'wall count');
+    const t1 = L().elapsed(); await sleep(400); ok(L().elapsed() - t1 > 200, 'clock runs');
+    eq(qa('.slot.has').length, 0, 'carrying nothing');
+  });
+
+  await t('Menu: tabs Play, Look, Stats, Rules, More; rooms open in turn; dedication and the version line in More; clock stops', async () => {
+    await open(412, 915);
+    await menu();
+    eq(qa('.mtab').map(b => b.textContent).join(), 'Play,Look,Stats,Rules,More', 'tabs');
+    const shown = () => qa('.mpanel').filter(p => !p.hidden).map(p => p.id).join();
+    eq(shown(), 'tab-play', 'opens on Play');
+    eq(qa('#roomList .rm').length, 18, '18 rooms listed');
+    eq(qa('#roomList .rm:not(:disabled)').map(b => b.dataset.room).join(), 'casino,library,observatory,lighthouse', 'only the first room of each level is open');
+    ok(/0 of 3 escaped/.test(txt('roomList')), 'escaped count per level');
+    const t0 = L().elapsed(); await sleep(300); ok(L().elapsed() - t0 < 5, 'clock stopped while the Menu is open');
+    q('#mt-play').dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); eq(shown(), 'tab-look', 'arrow key to Look');
+    q('#mt-rules').click(); eq(qa('#lvlTable tr').length, 5, 'four levels in the table');
+    ok(/Expert6/.test(txt('lvlTable').replace(/\s/g, '')), 'Expert has 6 rooms');
+    q('#mt-more').click(); eq(shown(), 'tab-more', 'More');
+    ok(/made for Lyda/i.test(q('.dedic').textContent), 'dedication');
+    const ver = $('ver'); ok(q('#tab-more').lastElementChild === ver, 'version line is last in More');
+    await sleep(150); ok(/^Version/.test(ver.textContent), 'version text: ' + ver.textContent);
+    await closeMenu();
+  });
+
+  await t('looking: a clue opens close up, is saved in Notes, and walls turn both ways (buttons and arrow keys)', async () => {
+    await open(412, 915);
+    await tapProp('neon');
+    ok(!$('look').hidden, 'close look opens'); ok(/Lucky squares/.test(txt('lookText')), txt('lookText'));
+    ok($('lookSvg').innerHTML.length > 100, 'drawn close up');
+    eq(txt('notesCount'), '1', 'one note');
+    await click($('lookClose'));
+    await click($('notesBtn')); ok(/Lucky squares/.test(txt('notesList')), 'in Notes'); await click($('notesClose'));
+    await click($('turnL')); eq(run().wall, 3, 'left from the first wall is the last'); eq(q('#wallName b').textContent, 'Blackjack table', 'name');
+    await key('ArrowRight'); eq(run().wall, 0, 'arrow key turns');
+    await click($('turnR')); eq(run().wall, 1, 'right');
+    ok(q('#scene [data-prop="slot"]'), 'the slot machine is on this wall'); ok(!q('#scene [data-prop="door"]'), 'the door is not');
+  });
+
+  await t('locks say why: a locked door, a machine with no token; items say what they are', async () => {
+    await open(412, 915);
+    await tapProp('door'); ok(/gold.*silver/i.test(txt('msg')), txt('msg'));
+    await turnTo(1); await tapProp('slot'); ok(/token/.test(txt('msg')), txt('msg')); ok(!pzOpen(), 'no puzzle yet');
+    await tapProp('scratchbox'); ok(/no.*card|none/i.test(txt('msg')), txt('msg'));
+    await turnTo(0); await tapFind('token'); eq(txt('msg'), 'Found: Brass token', 'found'); eq(qa('.slot.has').length, 1, 'carried');
+    ok(!q('#scene [data-take="token"]'), 'gone from the floor');
+    await click(q('.slot.has')); ok(/Brass token: A brass token/.test(txt('msg')), txt('msg'));
+    await turnTo(1); await tapProp('slot'); ok(run().done.feed, 'token used'); eq(qa('.slot.has').length, 0, 'token used up');
+    await tapProp('slot'); ok(pzOpen(), 'now the slot opens'); eq(txt('pzTitle'), 'Bell slot', 'title');
+  });
+
+  await t('hints: a nudge, then the whole answer, each counted once; shown again is not counted again', async () => {
+    await open(412, 915);
+    await click($('hintBtn'));
+    ok(!$('hintCard').hidden, 'hint card'); eq(txt('hintTitle'), 'Hint 1 of 2', 'first');
+    ok(/palm/.test(txt('hintText')), txt('hintText')); eq(txt('vHints'), '1', 'counted');
+    await click($('hintOk')); await click($('hintBtn'));
+    eq(txt('hintTitle'), 'Hint 2 of 2', 'second'); ok(/Exit wall/.test(txt('hintText')), txt('hintText')); eq(txt('vHints'), '2', 'counted');
+    await click($('hintOk')); await click($('hintBtn'));
+    ok(/not counted again/.test(txt('hintSub')), txt('hintSub')); eq(txt('vHints'), '2', 'not counted again');
+    eq(S().stats.easy.hints, 2, 'level hint total');
+    await click($('hintOk'));
+    await turnTo(0); await tapFind('token'); await click($('hintBtn'));
+    eq(txt('hintTitle'), 'Hint 1 of 2', 'a new step starts at the nudge'); eq(txt('vHints'), '3', 'counted');
+  });
+
+  await t('a full hint for a puzzle gives the answer; for a sliding picture the next move glows', async () => {
+    await open(412, 915, fresh({ room: 'library' }));
+    await turnTo(2); await tapProp('pic'); ok(pzOpen(), 'open');
+    await click($('hintBtn')); await click($('hintOk')); await click($('hintBtn'));
+    ok(/next move now glows/.test(txt('hintText')), txt('hintText')); await click($('hintOk'));
+    eq(qa('#pzBody .glow').length, 1, 'one tile glows');
+    const m = E().moves(E().step(room(), 'pic').puzzle, run().pz.pic)[0];
+    eq(+q('#pzBody .glow').dataset.i, m, 'the glowing tile is the next move');
+  });
+
+  await t('wrong answers are refused and say so; the right one opens; a closed puzzle keeps where you got to', async () => {
+    await open(412, 915, fresh({ room: 'kitchen', done: { casino: 1 } }));
+    await playRoom('kitchen', 3);
+    await turnTo(2); await tapProp('pantry'); ok(pzOpen(), 'pantry');
+    await click(act('up', 0)); await click(act('try'));
+    eq(txt('pzFb'), 'Not that word.', 'refused'); ok(!run().done.pantry, 'not open');
+    await click(act('close')); ok(!pzOpen(), 'closed');
+    await tapProp('pantry'); eq(run().pz.pantry.v[0], 1, 'kept the wheel');
+    await click(act('dn', 0));
+    await solvePanel(E().step(room(), 'pantry'));
+    ok(run().items.includes('key'), 'got the key'); ok(/back door key/.test(txt('msg')), txt('msg'));
+  });
+
+  await t('casino games: a lost hand of 21 and a losing draw at poker can be dealt again; a used-up scratch card is replaced', async () => {
+    await open(412, 915);
+    await playRoom('casino', 3);
+    // scratch: spend all four scratches on the wrong squares
+    await turnTo(1); await tapProp('scratchbox');
+    for (const i of [0, 2, 3, 5]) await click(act('scr', i));
+    ok(/No win on this card/.test(txt('pzFb')), txt('pzFb')); ok(act('again'), 'fresh card offered');
+    await click(act('again')); eq(run().pz.scratch.open.length, 0, 'fresh card'); eq(run().pz.scratch.cards, 1, 'counted');
+    await solvePanel(E().step(room(), 'scratch'));
+    // poker: keep all and draw: a loss
+    await turnTo(2); await tapProp('pokertable'); await click(act('draw'));
+    ok(/Not enough to win/.test(txt('pzFb')), txt('pzFb')); await click(act('again')); eq(run().pz.poker.drawn, false, 'dealt again');
+    await solvePanel(E().step(room(), 'poker'));
+    // 21: stand at once and lose to the dealer's 5
+    await turnTo(3); await tapProp('bjtable'); await click(act('stand'));
+    ok(/dealer wins/i.test(txt('pzFb')), txt('pzFb')); await click(act('again'));
+    await click(act('hit')); await click(act('hit')); ok(/Bust/.test(txt('pzFb')), txt('pzFb')); await click(act('again'));
+    await solvePanel(E().step(room(), 'bj'));
+    ok(run().items.includes('gold'), 'gold key won');
+  });
+
+  await t('the casino, escaped by tapping through it: slot, scratch card, poker, 21 and a hidden key', async () => {
+    await open(412, 915);
+    await playRoom('casino');
+    ok(run().escaped, 'escaped'); ok(!$('doneCover').hidden, 'escaped card');
+    eq(txt('doneTitle'), 'Escaped!', 'title'); ok(/The Lucky Lantern Casino/.test(txt('doneLine')), txt('doneLine'));
+    eq(S().done.casino, 1, 'counted'); ok(S().best.casino, 'best time kept');
+    ok(!$('doneNext').hidden, 'next room offered');
+    await click($('doneNext')); eq(room().id, 'kitchen', 'next room'); ok($('doneCover').hidden, 'card gone');
+    await menu(); ok(!q('[data-room="kitchen"]').disabled, 'kitchen now open'); ok(q('[data-room="shed"]').disabled, 'shed still locked');
+    ok(/1 of 3 escaped/.test(txt('roomList')), 'count'); await closeMenu();
+  });
+
+  await t('all 18 rooms can be escaped through the screen, every puzzle solved with its own buttons', async () => {
+    await open(412, 915);
+    for (const lv of E().ORDER) for (const id of E().LEVELS[lv].rooms) {
+      if (room().id !== id) { L().go(id); await sleep(5); }
+      eq(room().id, id, 'in the room');
+      await playRoom(id);
+      ok(run().escaped, `${id}: escaped`);
+    }
+    eq(E().ROOMS.filter(r => S().done[r.id]).length, 18, 'all 18 escaped');
+    eq(txt('doneTitle'), 'All 18 escaped!', 'the last card'); ok(/Well done, Lyda/.test(txt('doneFor')) && !$('doneFor').hidden, 'a word for Lyda at the very end');
+    ok($('doneNext').hidden, 'no next room after the last');
+    await menu('stats'); ok(/All18 \/ 18/.test(txt('statsTable').replace(/\s/g, ' ').replace(/ /g, '').replace('All18/18', 'All18 / 18')), txt('statsTable')); await closeMenu();
+  });
+
+  await t('reload: the room, its wall, what you carry, solved steps and puzzle progress are kept', async () => {
+    await open(412, 915);
+    await playRoom('casino', 3);
+    await turnTo(1); await tapProp('scratchbox'); await click(act('scr', 1)); await click(act('close'));
+    await turnTo(2);
+    const before = JSON.stringify({ done: run().done, items: run().items, wall: run().wall, scr: run().pz.scratch.open });
+    await open(412, 915, null);
+    eq(JSON.stringify({ done: run().done, items: run().items, wall: run().wall, scr: run().pz.scratch.open }), before, 'same after reload');
+    ok(/Room restored/.test(txt('msg')), txt('msg'));
+  });
+
+  await t('a damaged save starts fresh and says so; a save with impossible items is rebuilt from the steps done', async () => {
+    await open(412, 915, '{not json');
+    ok(/could not be read/.test(txt('msg')), txt('msg')); eq(room().id, 'casino', 'fresh start');
+    await open(412, 915, fresh({ runs: { casino: { done: { feed: true, token: true, nonsense: true }, items: ['gold', 'silver'], wall: 9, elapsed: -5 } } }));
+    eq(JSON.stringify(run().items), '[]', 'items come only from steps done (token taken, then used)');
+    ok(run().done.token && run().done.feed && !run().done.nonsense, 'real steps kept');
+    eq(run().wall, 0, 'bad wall ignored'); eq(run().elapsed, 0, 'bad clock ignored');
+    await open(412, 915, fresh({ room: 'kitchen' }));
+    eq(room().id, 'casino', 'a locked room in a save is not entered');
+  });
+
+  await t('Start this room again and Reset all progress both ask first', async () => {
+    await open(412, 915);
+    await playRoom('casino', 2);
+    await menu(); ok(!$('restart').disabled, 'restart offered');
+    await click($('restart')); ok(!$('restartConfirm').hidden, 'asks'); ok(/can\u2019t be undone/.test(txt('restartAsk')), 'says so');
+    await click($('restartNo')); ok(run().done.feed, 'kept');
+    await click($('restart')); await click($('restartYes'));
+    eq(Object.keys(run().done).length, 0, 'started again'); ok(/started again/.test(txt('msg')), txt('msg'));
+    await open(412, 915, fresh({ done: { casino: 1, kitchen: 2 }, best: { casino: { ms: 60000, hints: 1 } }, stats: { easy: { escapes: 3, hints: 4 } } }));
+    await menu('more'); ok(/2 of 18 rooms escaped/.test(txt('progNote')), txt('progNote'));
+    await click($('progReset')); ok(!$('progConfirm').hidden, 'asks');
+    await click($('progYes'));
+    eq(Object.keys(S().done).length, 0, 'cleared'); eq(S().stats.easy.hints, 0, 'hints cleared'); eq(S().theme, 'lilac', 'colours kept');
+    await closeMenu();
+  });
+
+  await t('pause hides the room and stops the clock; Escape closes a puzzle', async () => {
+    await open(412, 915);
+    await click($('pauseBtn')); ok(L().paused, 'paused'); ok(!$('pauseCover').hidden, 'cover'); ok($('scene').classList.contains('hide'), 'room hidden');
+    const t0 = L().elapsed(); await sleep(300); ok(L().elapsed() - t0 < 5, 'clock stopped');
+    ok($('turnL').disabled && $('hintBtn').disabled, 'no turning or hints while paused');
+    await click($('resume')); ok(!L().paused, 'resumed');
+    await playRoom('casino', 2); await turnTo(1); await tapProp('slot'); ok(pzOpen(), 'open'); await key('Escape'); ok(!pzOpen(), 'Escape closes');
+  });
+
+  await t('Look: colours are kept and applied before the page paints; the status bar matches the top of the page; twinkle', async () => {
+    await open(412, 915);
+    eq(W.document.querySelector('meta[name=theme-color]').content, W.getComputedStyle(W.document.documentElement).getPropertyValue('--glow').trim(), 'status bar colour = top of the page (lilac)');
+    await menu('look');
+    q('.themeopt[data-theme="paper"]').click(); await sleep(10);
+    eq(W.document.documentElement.dataset.theme, 'paper', 'paper'); eq(S().theme, 'paper', 'saved');
+    $('optTwinkle').click(); await sleep(5); eq(S().twinkle, true, 'twinkle on'); ok(/On:/.test(txt('optTwinkleNote')), 'says on');
+    await closeMenu();
+    ok(W.document.documentElement.classList.contains('twinkle'), 'twinkle applied');
+    await open(412, 915, null);
+    eq(W.document.documentElement.dataset.theme, 'paper', 'kept after reload');
+    eq(W.document.querySelector('meta[name=theme-color]').content, W.getComputedStyle(W.document.documentElement).getPropertyValue('--glow').trim(), 'status bar colour = top of the page (paper)');
+    const bg = W.getComputedStyle(W.document.body).backgroundImage;
+    ok(/72px/.test(bg), 'the 72px top band');
+  });
+
+  for (const [w, h] of [[355, 640], [412, 915], [1280, 800]]) {
+    await t(`layout ${w}\u00d7${h}: every wall, carried things, puzzles of every kind, hints, notes, paused, escaped, and the Menu`, async () => {
+      await open(w, h);
+      checkLayout('casino');
+      for (let k = 0; k < 4; k++) { await turnTo(k); checkLayout('wall ' + k); }
+      await playRoom('casino', 5);
+      checkLayout('carrying');
+      await click($('hintBtn')); checkLayout('hint'); await click($('hintOk'));
+      await turnTo(2); await tapProp('pokertable'); checkLayout('poker'); await click(act('close'));
+      await click($('notesBtn')); checkLayout('notes'); await click($('notesClose'));
+      await click($('pauseBtn')); checkLayout('paused'); await click($('resume'));
+      // one room of each puzzle kind open in the panel
+      const seen = new Set();
+      for (const r of E().ROOMS) for (const s of r.steps) {
+        if (s.kind !== 'solve' || seen.has(s.puzzle.type)) continue;
+        seen.add(s.puzzle.type);
+        await open(w, h, fresh({ room: r.id, done: Object.fromEntries(E().ROOMS.map(x => [x.id, 1])) }));
+        const idx = E().plan(r).indexOf(s.id);
+        await playRoom(r.id, idx);
+        await turnTo(E().wallOf(r, s)); await tapProp(s.prop); ok(pzOpen(), s.id + ' open');
+        checkLayout(`${r.id} ${s.puzzle.type}`);
+        if (s.puzzle.type === 'slot') { await click(act('spin')); checkLayout('slot spun'); }
+        await click(act('close'));
+      }
+      eq(seen.size, 16, 'kinds of puzzle checked');
+      await open(w, h, fresh({ room: 'vault', done: Object.fromEntries(E().ROOMS.map(x => [x.id, 1])) }));
+      await playRoom('vault', 4); await turnTo(0); await tapProp('door'); checkLayout('five-digit logic lock'); await click(act('close'));
+      await open(w, h);
+      await playRoom('casino');
+      checkLayout('escaped');
+      for (const th of ['midnight', 'paper']) { W.document.documentElement.dataset.theme = th; checkLayout(th); }
+      await menu();
+      const sheet = rect(q('#menu .sheet'));
+      ok(sheet.top >= 0 && sheet.bottom <= W.innerHeight + 1 && sheet.left >= 0 && sheet.right <= W.innerWidth + 1, 'menu sheet fits the screen');
+      ok(new Set(qa('.mtab').map(b => Math.round(rect(b).top))).size === 1 && qa('.mtab').every(b => inside(rect(b), sheet)), 'menu tabs fit on one row');
+      for (const tb of qa('.mtab')) {
+        tb.click(); await sleep(20);
+        for (const b of qa('.mpanel:not([hidden]) .theme, .mpanel:not([hidden]) .opt, .mpanel:not([hidden]) table, .mpanel:not([hidden]) .side, .mpanel:not([hidden]) .rm')) {
+          if (b.closest('[hidden]')) continue;
+          b.scrollIntoView({ block: 'nearest' });
+          ok(inside(rect(b), rect(q('#menu .sheet'))), 'menu item fits: ' + b.textContent.slice(0, 40));
+          ok(b.scrollWidth <= b.clientWidth + 1, 'menu item not cut off: ' + b.textContent.slice(0, 40));
+        }
+      }
+      await closeMenu();
+    });
+  }
+
+  await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; });   // unload the app before putting the saved game back
+  restore();
+  const pass = results.filter(Boolean).length;
+  const sum = document.getElementById('sum');
+  sum.textContent = `${pass} / ${results.length} passed`;
+  sum.className = pass === results.length ? 'pass' : 'fail';
+  document.title = sum.textContent;
+})();
+</script>
+</body></html>
