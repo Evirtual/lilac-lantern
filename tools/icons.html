@@ -14,8 +14,8 @@ function draw(size, maskable) {
   g.fillStyle = bg;
   if (maskable) g.fillRect(0, 0, s, s); else { g.beginPath(); g.roundRect(0, 0, s, s, s * .2); g.fill(); }
   if (!maskable) { g.lineWidth = s * .018; g.strokeStyle = '#c48df088'; g.beginPath(); g.roundRect(s * .03, s * .03, s * .94, s * .94, s * .18); g.stroke(); }
-  const k = maskable ? .72 : 1;
-  g.save(); g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
+  const k = maskable ? .8 : 1;
+  g.save(); g.translate(s / 2, s / 2); g.scale(k * 1.08, k * 1.08); g.translate(-s / 2, -s * .515);
   // warm glow
   const glow = g.createRadialGradient(s * .5, s * .56, 0, s * .5, s * .56, s * .42);
   glow.addColorStop(0, '#ffd27a88'); glow.addColorStop(1, '#ffd27a00');
@@ -34,12 +34,10 @@ function draw(size, maskable) {
   g.fillStyle = '#e0574c'; g.beginPath();
   g.moveTo(s * .5, s * .46); g.bezierCurveTo(s * .56, s * .53, s * .58, s * .6, s * .54, s * .66); g.bezierCurveTo(s * .52, s * .69, s * .48, s * .69, s * .46, s * .66); g.bezierCurveTo(s * .42, s * .6, s * .45, s * .53, s * .5, s * .46); g.fill();
   g.fillStyle = '#fff6d6'; g.beginPath(); g.ellipse(s * .5, s * .63, s * .025, s * .035, 0, 0, Math.PI * 2); g.fill();
-  // base
-  g.fillStyle = '#d6a94a'; g.beginPath(); g.roundRect(s * .28, s * .82, s * .44, s * .06, s * .02); g.fill();
-  // 18 badge
-  g.fillStyle = '#f5c451'; g.beginPath(); g.roundRect(s * .64, s * .12, s * .26, s * .18, s * .05); g.fill();
-  g.fillStyle = '#2a1838'; g.font = `${s * .13}px Bungee`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('18', s * .77, s * .216);
+  // base, with 18 on it: everything sits on the middle line
+  g.fillStyle = '#f5c451'; g.beginPath(); g.roundRect(s * .3, s * .8, s * .4, s * .11, s * .03); g.fill();
+  g.fillStyle = '#2a1838'; g.font = `${s * .085}px Bungee`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('18', s * .5, s * .858);
   g.restore();
   return c;
 }
