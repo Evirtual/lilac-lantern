@@ -1,6 +1,11 @@
 /* the Android navigation bar is painted in the manifest's theme_color, fixed when the app is installed:
    --nav is that colour, the bottom of the page in the default look, and every look fades into it at the bottom */
 :root{--nav:#120b1a}
+/* no word left alone on a line: text wraps "pretty"; buttons, table cells, headings and labels split their lines evenly.
+   Only the wrap style is set, so text kept on one line (white-space:nowrap) stays that way. */
+*{text-wrap-style:pretty}
+button,button *,td,td *,th,th *,h1,h2,h3,label,label *{text-wrap-style:balance}
+.nw{white-space:nowrap}   /* words that wrap together (a key and what it does, a time) */
 /* colours: three looks; everything below reads these. --glow is the colour at the very top of the page,
    and the status bar (theme-color) takes the same value so there is no seam */
 :root,[data-theme=lilac]{color-scheme:dark;--bg:#120b1a;--bg2:#2a1838;--glow:#4a2b63;--deep:#170e22;--rail:#1c1229;--side:#2e1d42;--side2:#3d2858;
