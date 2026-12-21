@@ -250,6 +250,17 @@ dialog::backdrop{background:#000a}
 .bit{position:absolute;width:9px;height:14px;border-radius:2px}
 .bit.star{width:14px;height:14px;border-radius:0;clip-path:polygon(50% 0,61% 38%,100% 38%,69% 61%,80% 100%,50% 76%,20% 100%,31% 61%,0 38%,39% 38%)}
 .fast *{transition:none!important;animation:none!important}
+/* a living room: candles flicker, lamps breathe, dust drifts in the light, the casino's bulbs chase */
+#scene .flick{animation:flick 3.4s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:1}22%{opacity:.82}38%{opacity:.96}61%{opacity:.86}80%{opacity:1}}
+#scene .glow{animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.78}}
+#scene .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flame 1.7s ease-in-out infinite}
+@keyframes flame{30%{transform:scale(.94,1.07) skewX(-3deg)}65%{transform:scale(1.04,.95) skewX(2deg)}}
+#scene .mote{opacity:0;animation:mote 12s linear infinite}
+@keyframes mote{0%{transform:translate(0,0);opacity:0}25%{opacity:.55}75%{opacity:.4}100%{transform:translate(2.5px,-10px);opacity:0}}
+#scene .bulb{animation:bulb 1.3s steps(1) infinite}#scene .bulb.b{animation-delay:-.65s}
+@keyframes bulb{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-height:700px){.wheel button{height:34px}.wheel .val{height:40px;font-size:21px}.clues{font-size:12.5px}.clues li{padding:2px 8px;margin:2px 0}.card{padding:12px 12px 10px}.try{margin-top:8px}.card h2{margin-bottom:6px}#msg{height:38px;font-size:12.5px}#app{--gap:6px}#nav{height:40px}.turn{height:40px}.slot{height:40px}}
 @media (min-width:900px) and (min-height:600px){
