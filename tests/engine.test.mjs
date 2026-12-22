@@ -128,6 +128,14 @@ test('the clues add up: what you find is the answer to its lock', () => {
   assert.notDeepEqual(sd.start, sd.answer, 'the wheels do not start right');
   const at = E.level('attic');
   assert.deepEqual(E.step(at, 'trunk').pz.answer, at.tally, 'the scratches on the rafter open the trunk');
+  const gh = E.level('greenhouse');
+  assert.equal(E.step(gh, 'lock').pz.answer.join(''), gh.code, 'the plant label opens the door lock');
+  assert.equal(gh.items.label.shows, gh.code, 'the label shows the code');
+  const cw = E.level('clockwork'), cp = E.step(cw, 'clock').pz;
+  assert.deepEqual(cp.answer, [cw.time[0], cw.time[1] / 5], 'the card sets the clock (hour, minutes in fives)');
+  assert.equal(cw.items.card.shows, cw.time[0] + ':' + cw.time[1], 'the card shows that time');
+  const lh = E.level('lighthouse');
+  assert.deepEqual(E.step(lh, 'flags').pz.answer, lh.flags, 'the flags in the log open the signal box');
 });
 
 test('taps that cannot work yet say why, and the dark hides things', () => {

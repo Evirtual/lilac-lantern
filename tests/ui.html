@@ -19,7 +19,7 @@ Your saved game is put back when the run ends. Serve the folder (<code>npm run s
 <iframe id="stage" title="app under test"></iframe>
 <script>
 const KEY = 'lilacLantern18';
-const LEVEL_IDS = ['guest', 'musicbox', 'cellar', 'kitchen', 'seachest', 'darkroom', 'study', 'slidebox', 'attic'];   // every built level; the engine tests check this list is complete
+const LEVEL_IDS = ['guest', 'musicbox', 'cellar', 'kitchen', 'seachest', 'darkroom', 'study', 'slidebox', 'attic', 'greenhouse', 'clockwork', 'lighthouse'];   // every built level; the engine tests check this list is complete
 const backup = localStorage.getItem(KEY);
 const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
 addEventListener('pagehide', restore);   // leaving mid-run must not leave a test game behind
@@ -411,13 +411,16 @@ function checkSheet(id, label) {
       ok(new Set(qa('.mtab').map(b => Math.round(rect(b).top))).size === 1 && qa('.mtab').every(b => inside(rect(b), sheet)), 'menu tabs on one row');
       for (const tb of qa('.mtab')) {
         tb.click(); await sleep(20);
-        for (const b of qa('.mpanel:not([hidden]) .opt, .mpanel:not([hidden]) table, .mpanel:not([hidden]) .side')) {
+        for (const b of qa('.mpanel:not([hidden]) .opt, .mpanel:not([hidden]) tr, .mpanel:not([hidden]) .side')) {
           if (b.closest('[hidden]')) continue;
           b.scrollIntoView({ block: 'nearest' });
           ok(inside(rect(b), rect(q('#menu .sheet'))), 'menu item fits: ' + b.textContent.slice(0, 40));
           ok(b.scrollWidth <= b.clientWidth + 1, 'menu item not cut off: ' + b.textContent.slice(0, 40));
         }
       }
+      // the stats table scrolls with the sheet: every row reachable (above), and never wider than the sheet
+      q('#mt-stats').click(); await sleep(20);
+      ok(rect($('statsTable')).width <= rect(q('#menu .sheet')).width, 'stats table fits the sheet across');
       await closeMenu();
     });
   }

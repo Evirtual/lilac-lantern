@@ -813,7 +813,190 @@ const Scenes = (() => {
     },
   };
 
-  const ALL = { guest, musicbox: box, cellar, kitchen, seachest: chest, darkroom, study, slidebox: slide, attic };
+  // ------------------------------------------------------------------ THE GREENHOUSE
+  // glass and white frames over a low brick wall, daylight outside
+  function glasshouse() {
+    let s = R(0, 0, 360, 480, 'url(#gDay)') + C(300, 60, 30, '#fff8dc', 'opacity=".8"') + P('M0 250c60-20 120-10 180-20s120 0 180-10v80H0z', '#7aa45a', 'opacity=".7"');
+    for (let x = 0; x <= 360; x += 72) s += R(x - 3, 0, 6, 300, '#f2f2ec');
+    for (const y of [20, 120, 220]) s += R(0, y - 3, 360, 6, '#f2f2ec');
+    s += R(0, 0, 360, 300, '#fff', 'opacity=".12"') + P('M40 0l40 300h30L70 0z', '#fff', 'opacity=".12"');
+    s += R(0, 290, 360, 90, '#8a4a32') + [0, 1, 2, 3].map(r => [...Array(13)].map((_, k) => R(k * 30 - (r % 2) * 15, 290 + r * 22, 29, 21, '#9a5a3e', 'opacity=".8"')).join('')).join('') + R(0, 290, 360, 6, '#d8d0c0');
+    s += R(0, 380, 360, 100, '#7a7268', 'filter="url(#fStone)"') + [0, 60, 120, 180, 240, 300, 360].map(x => Ln(180 + (x - 180) * .6, 380, x + (x - 180) * .4, 480, '#5a524a', 2)).join('') + R(0, 378, 360, 4, '#0005');
+    return s;
+  }
+  const pot = (x, y, w, h) => P(`M${x} ${y}h${w}l-${w * .1} ${h}H${x + w * .1}z`, '#c0623a') + R(x - 4, y - 8, w + 8, 12, '#d0724a', 'rx="2"') + R(x, y + 4, w, 4, '#0003');
+  const greenhouse = {
+    bench(st) {
+      let s = glasshouse();
+      // hanging pots
+      for (const x of [90, 270]) s += Ln(x, 0, x, 70, '#555', 1.5) + pot(x - 18, 80, 36, 26) + P(`M${x - 16} 78c-10 20-6 40-12 56M${x + 14} 78c10 24 4 40 12 60`, 'none', 'stroke="#4a8a3a" stroke-width="3"') + C(x - 26, 130, 5, '#5aa04a') + C(x + 26, 136, 5, '#5aa04a');
+      // the bench and its seedlings
+      s += shadow(180, 400, 160, 10, .5) + R(30, 258, 300, 20, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(30, 276, 300, 4, '#0006') + [36, 316].map(x => R(x, 278, 12, 120, 'url(#gWood)')).join('') + R(36, 330, 292, 6, 'url(#gWood)');
+      s += R(60, 236, 240, 24, '#5a3a22') + [...Array(12)].map((_, k) => P(`M${72 + k * 20} 238c-4-10-10-12-12-10M${72 + k * 20} 238c4-12 10-14 12-12`, 'none', 'stroke="#5ab44a" stroke-width="3" stroke-linecap="round"')).join('');
+      if (!done(st, 'can')) s += ic('can', 50, 330, 1.6);
+      // the cupboard under the right of the bench
+      s += R(196, 316, 128, 76, '#1a120c');
+      if (done(st, 'cupboard')) { s += P('M196 316l-30 8v66l30 2z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"'); if (!done(st, 'trowel')) s += ic('trowel', 234, 322, 1.1); }
+      else s += R(196, 316, 128, 76, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(204, 324, 112, 60, 'none', 'stroke="#3a2010" stroke-opacity=".5" stroke-width="2"') + C(300, 354, 4, '#3a3a3a') + C(300, 354, 1.5, '#000');
+      return s + vignette(.6);
+    },
+    vine(st) {
+      let s = glasshouse();
+      // the high shelf, with a key on it until the vine knocks it down
+      s += R(196, 86, 130, 8, 'url(#gWoodLt)') + R(204, 94, 4, 16, '#888') + R(314, 94, 4, 16, '#888') + pot(212, 60, 30, 26);
+      if (!done(st, 'vine')) s += ic('benchKey', 262, 56, .8, 70);
+      // the tap
+      s += R(40, 230, 40, 10, '#8a6420', 'rx="3"') + R(70, 232, 26, 8, 'url(#gGold)', 'rx="3"') + R(88, 238, 8, 14, 'url(#gGold)') + R(52, 218, 16, 10, 'url(#gGold)', 'rx="4"') + C(92, 262, 2.5, '#7ac8f0');
+      // the vine in its pot: drooping, or grown up the frame to the shelf
+      s += shadow(170, 394, 56, 8, .5) + pot(122, 316, 96, 76);
+      if (done(st, 'vine')) {
+        s += P('M170 310C150 250 200 220 180 170S220 120 230 92', 'none', 'stroke="#3a7a2a" stroke-width="6" stroke-linecap="round"');
+        [[160, 270], [192, 236], [176, 190], [204, 150], [222, 112]].forEach(([x, y], k) => s += E(x + (k % 2 ? 14 : -14), y, 14, 8, '#5aa04a', `transform="rotate(${k % 2 ? 30 : -30} ${x} ${y})"`));
+        s += C(200, 150, 7, '#e86a8a') + C(222, 112, 6, '#e86a8a');
+        if (!done(st, 'key')) s += ic('benchKey', 172, 384, .8, 10);
+      } else s += P('M170 312c-20-30-50-20-60 10', 'none', 'stroke="#6a7a3a" stroke-width="5" stroke-linecap="round"') + E(116, 322, 12, 6, '#8a8a4a') + E(150, 300, 12, 6, '#8a8a4a', 'transform="rotate(30 150 300)"');
+      // the big planter
+      s += shadow(298, 396, 60, 8, .5) + R(246, 300, 104, 92, 'url(#gWood)', 'filter="url(#fWood)"') + R(250, 296, 96, 14, '#3a2416');
+      if (done(st, 'dig')) { s += E(300, 304, 30, 8, '#1a0e08'); if (!done(st, 'label')) s += R(278, 296, 44, 26, '#8a9098', 'rx="3"') + ic('label', 282, 288, .8); s += ic('trowel', 310, 280, .9, 60); }
+      else s += P('M256 304c14-10 30-4 44-8s30 6 42 2', 'none', 'stroke="#5a3a22" stroke-width="3"');
+      return s + vignette(.6);
+    },
+    door(st) {
+      let s = glasshouse();
+      // the glass door: open onto the garden at the end
+      s += R(116, 66, 148, 316, '#f2f2ec') + R(124, 74, 132, 300, '#cfe6d8', 'opacity=".55"') + R(124, 222, 132, 6, '#f2f2ec') + R(187, 74, 6, 300, '#f2f2ec');
+      if (done(st, 'out')) s += R(124, 74, 132, 300, '#e8f8d8') + glow(190, 220, 260, 'White', 1) + P('M124 74l-46 16v280l46 4z', '#f2f2ec', 'opacity=".9"');
+      // handle and the number lock on its hasp
+      if (!done(st, 'out')) s += R(156, 262, 16, 34, '#8a9098', 'rx="4"') + R(150, 270, 28, 6, '#b8c0c8', 'rx="3"');
+      if (done(st, 'out')) s += '';
+      else if (done(st, 'lock')) s += `<g transform="rotate(30 238 250)">` + R(224, 250, 28, 32, 'url(#gBrassBody)', 'rx="4"') + '</g>';
+      else s += R(214, 236, 48, 10, '#5a5e62', 'rx="3"') + P('M226 250v-8a12 12 0 0 1 24 0v8', 'none', 'stroke="#9aa4ae" stroke-width="4"') + R(220, 248, 36, 38, 'url(#gBrassBody)', 'rx="5"') + [0, 1, 2].map(k => R(225 + k * 9.5, 258, 7, 18, '#2a1a04', 'rx="2"')).join('');
+      // tall plants either side
+      s += pot(30, 320, 60, 60) + P('M60 320c-10-60 10-120-6-200M60 320c20-50 30-100 20-150', 'none', 'stroke="#3a7a2a" stroke-width="5"') + [140, 180, 220, 260].map((y, k) => E(k % 2 ? 80 : 44, y, 16, 7, '#4a9a3a', `transform="rotate(${k % 2 ? -30 : 30} ${k % 2 ? 80 : 44} ${y})"`)).join('');
+      s += pot(280, 330, 54, 50) + C(307, 300, 30, '#4a9a3a') + C(294, 290, 6, '#f2c418') + C(316, 304, 6, '#f2c418') + C(304, 280, 6, '#f2c418');
+      return s + vignette(.6);
+    },
+    lock(st) {
+      return R(0, 0, 360, 480, '#cfe6d8') + R(150, 0, 60, 480, '#f2f2ec') + R(150, 60, 60, 120, '#5a5e62', 'rx="6"') + dial(lockOf(st, 'lock'), st.pz, done(st, 'lock')) + glow(300, 0, 420, 'White', .5) + vignette(.6);
+    },
+  };
+
+  // ------------------------------------------------------------------ THE CLOCKWORK BOX
+  // a walnut box with brass corners on a watchmaker's bench
+  function clockSide(st, w, inner) {
+    const x0 = 180 - w / 2, x1 = 180 + w / 2;
+    let s = R(0, 0, 360, 480, '#1a1410') + R(0, 0, 360, 230, '#2a2420', 'filter="url(#fStone)"') + glow(300, 60, 300, 'Warm', .7)
+      + R(286, 0, 6, 70, '#333') + P('M262 70h54l-8 20h-38z', '#3a5a4a') + E(289, 90, 20, 4, '#fff4c8')
+      + P('M-20 230H380V480H-20z', 'url(#gWood)', 'filter="url(#fWood)"') + R(0, 226, 360, 6, '#0006') + shadow(180, 392, w / 2 + 26, 14, .75);
+    // a loupe and tweezers on the bench
+    s += C(50, 420, 14, '#1a1a1a') + C(50, 420, 9, '#8ab0c8', 'opacity=".5"') + Ln(300, 430, 340, 400, '#b8c0c8', 2);
+    s += R(x0, 186, w, 190, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(x0 + 8, 196, w - 16, 170, 'none', 'stroke="#c99a3e" stroke-opacity=".6" stroke-width="2"')
+      + [[x0, 186], [x1 - 16, 186], [x0, 360], [x1 - 16, 360]].map(([x, y]) => R(x, y, 16, 16, 'url(#gGold)')).join('');
+    s += inner;
+    s += done(st, 'out') && w === 240
+      ? P(`M${x0 - 4} 188L${x0 + 26} 96H${x1 - 26}L${x1 + 4} 188z`, 'url(#gWoodDk)', 'filter="url(#fWood)"') + P(`M${x0 + 4} 184L${x0 + 28} 104H${x1 - 28}L${x1 - 4} 184z`, '#3a0a10') + glow(180, 160, 200, 'Warm', 1) + E(180, 170, 22, 10, 'url(#gGold)') + C(180, 166, 8, '#e8f4ff')
+      : P(`M${x0 - 4} 188L${x0 + 12} 148H${x1 - 12}L${x1 + 4} 188z`, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(x0 - 6, 182, w + 12, 8, 'url(#gGold)');
+    return s + glow(300, 60, 520, 'Warm', .3) + vignette(1.05);
+  }
+  const gearAt = (x, y, r, teeth, col = 'url(#gBrassRim)') => `<g transform="translate(${x} ${y})">` + [...Array(teeth)].map((_, k) => `<rect x="${-r * .14}" y="${-r - r * .22}" width="${r * .28}" height="${r * .4}" fill="#b68a3a" transform="rotate(${k * 360 / teeth})"/>`).join('') + C(0, 0, r, col) + C(0, 0, r * .3, '#3a2410') + '</g>';
+  const clockwork = {
+    front(st) {
+      const v = done(st, 'clock') ? st.L.steps.find(s => s.id === 'clock').pz.answer : (st.run.pz.clock ? st.run.pz.clock.v : [0, 0]);
+      const i = C(180, 276, 52, 'url(#gBrassRim)') + Art.clockFace(180, 276, 44, v[0], v[1]) + (done(st, 'clock') ? glow(180, 276, 60, 'Warm', .6) : '');
+      return clockSide(st, 240, i);
+    },
+    left(st) {
+      let i = C(180, 283, 48, '#1a0e06');
+      if (done(st, 'hatch')) { i += P('M132 283a48 48 0 0 1 0-2l-34-20v46z', 'url(#gBrassRim)') + E(118, 283, 14, 46, 'url(#gBrassRim)'); if (!done(st, 'gear')) i += ic('gear', 150, 254, 1.25); }
+      else i += C(180, 283, 46, 'url(#gBrassRim)') + C(180, 283, 36, 'none', 'stroke="#6a4a14" stroke-width="2"') + C(212, 283, 5, '#6a4a14');
+      return clockSide(st, 160, i);
+    },
+    back(st) {
+      let i = R(108, 222, 144, 126, '#140c08', 'rx="6"') + gearAt(140, 262, 26, 10) + gearAt(210, 300, 32, 12) + gearAt(150, 322, 16, 8);
+      i += done(st, 'fit') ? gearAt(196, 246, 20, 10) : C(196, 246, 4, '#8a9098') + C(196, 246, 22, 'none', 'stroke="#c99a3e" stroke-dasharray="4 5" stroke-opacity=".5"');
+      return clockSide(st, 240, i);
+    },
+    right(st) {
+      let i = '';
+      if (done(st, 'drawer')) {
+        i += R(120, 290, 120, 32, '#0a0604') + P('M110 316h140l10 34H100z', 'url(#gWoodDk)', 'filter="url(#fWood)"') + P('M116 320h128l6 18H110z', '#3a0a10');
+        if (!done(st, 'card')) i += '<g transform="rotate(-4 180 318)">' + R(150, 300, 60, 36, '#f4ead2') + Art.clockFace(180, 318, 14, st.L.time[0], st.L.time[1] / 5) + '</g>';
+      } else i += R(120, 290, 120, 40, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(120, 290, 120, 40, 'none', 'stroke="#c99a3e" stroke-opacity=".6"') + E(180, 310, 8, 5, 'url(#gGold)');
+      return clockSide(st, 160, i);
+    },
+    clockface(st) {
+      const pz = lockOf(st, 'clock'), v = st.pz.v;
+      let s = R(0, 0, 360, 480, 'url(#gWoodDk)', 'filter="url(#fWood)"') + C(180, 200, 150, 'url(#gBrassRim)') + Art.clockFace(180, 200, 134, v[0], v[1]);
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; s += T(180 + 104 * Math.sin(a), 200 - 104 * Math.cos(a), 20, '#3a2410', k || 12, 'font-family="Georgia,serif"'); }
+      // two winding knobs: the short hand and the long hand
+      [[0, 110], [1, 250]].forEach(([k, x]) => s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k ? 'Minute hand' : 'Hour hand'}">` + shadow(x, 418, 40, 8, .5) + C(x, 410, 40, 'url(#gBrassRim)') + C(x, 410, 30, '#2a1c10')
+        + Ln(x, 410, x, k ? 384 : 394, '#f3d68a', k ? 4 : 6) + C(x, 410, 4, '#f3d68a') + C(x, 410, 40, 'transparent') + '</g>');
+      return s + (done(st, 'clock') ? glow(180, 200, 200, 'Warm', .6) : '') + glow(300, 0, 420, 'Warm', .4) + vignette(.85);
+    },
+  };
+
+  // ------------------------------------------------------------------ THE LIGHTHOUSE
+  // the lamp room at the top of the tower: windows onto a night sea; the great lamp lights it
+  function lampRoom(st) {
+    let s = R(0, 0, 360, 480, '#1e2228') + R(0, 40, 360, 180, '#0c1630');
+    s += P('M0 170c40-6 80 4 120-2s80-8 120 0 80 6 120 0v50H0z', '#16264a') + P('M0 190c50-4 90 4 140 0s80-6 120 0 70 4 100 0v30H0z', '#0e1a36');
+    if (done(st, 'light')) s += P('M180 120L-20 60V180z', '#fff6d0', 'opacity=".25" filter="url(#fSoft)"') + P('M180 120L380 70V170z', '#fff6d0', 'opacity=".18" filter="url(#fSoft)"');
+    for (const x of [0, 90, 180, 270, 360]) s += R(x - 5, 40, 10, 180, '#2a2e34');
+    s += R(0, 36, 360, 8, '#3a3e44') + R(0, 216, 360, 8, '#3a3e44');
+    s += R(0, 224, 360, 156, '#5a2a24', 'filter="url(#fStone)"') + R(0, 380, 360, 100, '#3a3e44', 'filter="url(#fStone)"') + R(0, 378, 360, 4, '#0007');
+    return s;
+  }
+  const lit = (st, x, y) => done(st, 'light') ? glow(x, y, 480, 'Warm', 1) + R(0, 0, 360, 480, '#ffd890', 'opacity=".12" style="mix-blend-mode:screen" pointer-events="none"') : '';
+  const lighthouse = {
+    lamp(st) {
+      let s = lampRoom(st);
+      // the great lamp on its pedestal: brass, a ribbed glass lens, a wick
+      s += shadow(180, 392, 70, 8, .6) + R(150, 290, 60, 96, '#2a2e34') + R(140, 286, 80, 10, 'url(#gGold)');
+      s += R(118, 112, 124, 176, 'url(#gGold)', 'rx="20"') + R(126, 120, 108, 160, '#9ab0b8', 'rx="16" opacity=".55"');
+      for (let k = 0; k < 7; k++) s += R(126, 128 + k * 22, 108, 6, '#fff', 'opacity=".22"');
+      s += R(170, 200, 20, 60, '#8a7a5a') + (done(st, 'fill') ? R(150, 230, 60, 30, '#c89a2a', 'opacity=".7"') : '');
+      if (done(st, 'light')) s += P('M180 160c14 14 14 34 0 44-14-10-14-30 0-44z', '#ffe08a') + C(180, 190, 80, 'url(#gGlowCandle)', 'style="mix-blend-mode:screen"') + glow(180, 190, 260, 'White', 1);
+      s += R(112, 104, 136, 12, 'url(#gGold)', 'rx="4"') + P('M130 104l50-30 50 30z', '#3a3e44');
+      if (!done(st, 'oil')) s += ic('oil', 264, 334, 1.3);
+      return s + lit(st, 180, 190) + vignette(1.1);
+    },
+    desk(st) {
+      let s = lampRoom(st);
+      s += shadow(180, 398, 150, 10, .6) + P('M30 262h300l10 28H20z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(24, 290, 312, 100, 'url(#gWood)', 'filter="url(#fWoodV)"');
+      if (done(st, 'drawer')) { s += R(128, 300, 104, 30, '#0e0804') + P('M118 324h124l12 30H106z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + P('M124 328h112l6 16H118z', '#2a1a0e'); if (!done(st, 'lighter')) s += ic('lighter', 160, 300, .8, 80); }
+      else s += R(126, 300, 108, 40, 'url(#gWoodLt)', 'filter="url(#fWood)" rx="2"') + R(126, 300, 108, 40, 'none', 'stroke="#2a160a" stroke-opacity=".6" rx="2"') + E(180, 320, 8, 5, 'url(#gGold)');
+      // the open logbook, a ship in a bottle, a telescope
+      s += P('M44 262l4-26h48v26zM96 262v-26h48l4 26z', '#efe4c8') + Ln(96, 236, 96, 262, '#8a7a5a', 1.5) + st.L.flags.map((k, i) => Art.flag(k, 52 + i * 22 + (i > 1 ? 8 : 0), 242, 14, 10)).join('');
+      s += E(270, 250, 40, 12, '#8ab0a0', 'opacity=".5"') + P('M254 252l14-16 2 16zM272 252h14l-4 4h-8z', '#efe4c8') + R(306, 244, 16, 8, '#5a3a1a', 'rx="2"');
+      s += R(220, 120, 110, 10, 'url(#gGold)', 'rx="5" transform="rotate(-12 275 125)"');
+      return s + lit(st, -40, 160) + vignette(1.1);
+    },
+    log(st) {
+      let s = R(0, 0, 360, 480, 'url(#gWoodLt)', 'filter="url(#fWood)"') + P('M30 80l10-10h140v340H40l-10 10z', '#efe4c8') + P('M330 80l-10-10H180v340h140l10 10z', '#efe4c8') + R(176, 70, 8, 340, '#c8b898') + R(30, 70, 300, 350, '#000', 'filter="url(#fGrain)"');
+      for (let y = 100; y < 400; y += 24) s += Ln(50, y, 166, y, '#9aa4c8', 1, 'opacity=".5"') + Ln(194, y, 310, y, '#9aa4c8', 1, 'opacity=".5"');
+      // the keeper's entry: four flags, inked and coloured in, in a row
+      st.L.flags.forEach((k, i) => { const x = i < 2 ? 56 + i * 58 : 200 + (i - 2) * 58; s += Ln(x, 190, x, 290, '#3a2a1a', 3) + Art.flag(k, x + 2, 194, 48, 34) + T(x + 26, 310, 18, '#3a2a1a', i + 1, 'font-family="Georgia,serif"'); });
+      s += P('M200 340c20-10 40 6 60-4s30 4 50-2', 'none', 'stroke="#3a2a1a" stroke-width="2"');
+      return s + glow(180, 40, 420, 'Warm', .5) + vignette(.85);
+    },
+    hatch(st) {
+      let s = lampRoom(st);
+      // the signal box
+      s += R(228, 176, 96, 110, '#3a3e44', 'rx="8"') + R(236, 184, 80, 94, '#2a2e34', 'rx="4"') + ['red', 'blue', 'check', 'cross'].map((k, i) => Art.flag(k, 244 + (i % 2) * 38, 192 + Math.floor(i / 2) * 40, 26, 18)).join('') + C(310, 270, 3, done(st, 'flags') ? '#4dff88' : '#ff4a4a');
+      // the hatch in the floor, bolted; at the end, open onto the stairs
+      s += P('M100 344h160l12 64H88z', '#1a1a1e') + P('M104 348h152l10 56H94z', '#4a4e54', 'filter="url(#fStone)"');
+      if (done(st, 'out')) s += P('M104 348h152l10 56H94z', '#fff2d0') + glow(180, 380, 200, 'White', 1) + [0, 1, 2].map(k => R(130, 356 + k * 16, 100, 5, '#5a5e64')).join('') + P('M104 348L114 270H246L256 348z', '#4a4e54');
+      else s += R(150, 370, 60, 10, '#8a9098', 'rx="4"') + R(200, 364, 12, 22, '#5a5e64', 'rx="3"');
+      // a coiled rope and a bell
+      s += E(56, 372, 32, 10, 'none', 'stroke="#c8a870" stroke-width="7"') + P('M62 100h24l6 34H56z', 'url(#gGold)') + Ln(74, 40, 74, 100, '#333', 2);
+      return s + lit(st, 180, -40) + vignette(1.1);
+    },
+    signal(st) {
+      return R(0, 0, 360, 480, '#3a3e44') + R(0, 0, 360, 480, '#000', 'filter="url(#fGrain)"') + order(lockOf(st, 'flags'), st.pz, 'flag', done(st, 'flags')) + glow(180, -40, 420, 'Warm', .4) + vignette(.85);
+    },
+  };
+
+  const ALL = { guest, musicbox: box, cellar, kitchen, seachest: chest, darkroom, study, slidebox: slide, attic, greenhouse, clockwork, lighthouse };
   // the picture of a view; missing views draw a plain dark wall so a typo never breaks the screen
   function view(L, id, st) {
     const fn = ALL[L.id] && ALL[L.id][id];

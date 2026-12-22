@@ -45,6 +45,7 @@ const Engine = (() => {
     run.done[s.id] = true;
     if (s.kind === 'take') run.items.push(s.item);
     if (s.kind === 'use' && !s.keep) { run.items = run.items.filter(i => i !== s.item); if (run.held === s.item) run.held = null; }
+    if (s.kind === 'use' && s.make) { run.items.push(s.make); run.held = s.make; }   // e.g. an empty can, filled at a tap
     if (s.kind === 'combine') { run.items = run.items.filter(i => !s.items.includes(i)); run.items.push(s.make); run.held = s.make; }
     if (s.escape) run.escaped = true;
     return s.say || '';

@@ -50,6 +50,22 @@ const Art = (() => {
   // a paper tag on the key: whole, or torn down the middle with a jagged edge
   const tag = (digits, torn) => { const w = torn ? 14 : 30, d = torn ? 'M3 30h12l-2 3 2 3-2 3 2 2-2 3H3z' : 'M1 30h30v14H1z'; return `<g transform="rotate(-12 14 30)"><path d="${d}" fill="#f1e6cc"/><text x="${torn ? 9 : 16}" y="37.5" font-size="${torn ? 8.5 : 8}" text-anchor="middle" dominant-baseline="central" font-family="Rubik,system-ui" font-weight="700" fill="#3a2a40" letter-spacing=".5">${digits}</text></g><path d="M10 26l2 4" stroke="#8a6a3a" stroke-width="1"/>`; };
 const die = (x, y, w, n, col = '#2a2a2a') => { const q = w / 4, P2 = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[n]; return R(x - w / 2, y - w / 2, w, w, '#f6f2ea', `rx="${w / 5}"`) + P2.map(([a, b]) => C(x + a * q, y + b * q, w / 10, col)).join(''); };
+  function flag(k, x, y, w, h) {
+    let s = R(x, y, w, h, '#fff');
+    if (k === 'red') s = R(x, y, w, h, '#c8202a');
+    if (k === 'blue') s = R(x, y, w, h, '#1e4a9a') + R(x + w / 3, y + h / 3, w / 3, h / 3, '#fff');
+    if (k === 'cross') s = R(x, y, w, h, '#f2c418') + R(x + w * .4, y, w * .2, h, '#1e4a9a') + R(x, y + h * .4, w, h * .2, '#1e4a9a');
+    if (k === 'check') { s = R(x, y, w, h, '#fff'); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) s += R(x + i * w / 4, y + j * h / 3, w / 4, h / 3, '#1a1a1a'); }
+    return s + R(x, y, w, h, 'none', 'stroke="#000" stroke-opacity=".35"');
+  }
+  // a clock face with its two hands; h: hour 0-11, m: minute in fives 0-11
+  function clockFace(cx, cy, r, h, m) {
+    let s = C(cx, cy, r, '#f4ecd8') + C(cx, cy, r, 'none', 'stroke="#3a2410" stroke-width="' + r * .04 + '"');
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; s += L(cx + r * .82 * Math.sin(a), cy - r * .82 * Math.cos(a), cx + r * .92 * Math.sin(a), cy - r * .92 * Math.cos(a), '#3a2410', r * .05); }
+    const ha = (h % 12 + m / 12) * Math.PI / 6, ma = m * Math.PI / 6;
+    s += L(cx, cy, cx + r * .5 * Math.sin(ha), cy - r * .5 * Math.cos(ha), '#1a1a1a', r * .09) + L(cx, cy, cx + r * .78 * Math.sin(ma), cy - r * .78 * Math.cos(ma), '#1a1a1a', r * .05) + C(cx, cy, r * .07, '#b68a3a');
+    return s;
+  }
   const ICON = {
     torch: () => `<defs>${metal('iM1')}</defs>` + torchBody('iM1', '#8a98a8'),
     lit: () => `<defs>${metal('iM2')}<radialGradient id="iB"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#ffd86a" stop-opacity="0"/></radialGradient></defs><circle cx="40" cy="10" r="12" fill="url(#iB)"/>` + torchBody('iM2', '#fff8d0'),
@@ -63,6 +79,15 @@ const die = (x, y, w, n, col = '#2a2a2a') => { const q = w / 4, P2 = { 1: [[0, 0
     tinyKey: () => `<g transform="translate(24 24) scale(.8) translate(-24 -24)">${keyShape('#e8c86a', '#7a5a20')}</g>`,
     fuse: () => `<g transform="rotate(-30 24 24)"><rect x="12" y="18" width="24" height="12" rx="3" fill="#bfe3ff" opacity=".6"/><rect x="8" y="17" width="7" height="14" rx="1.5" fill="#c0c6cc"/><rect x="33" y="17" width="7" height="14" rx="1.5" fill="#c0c6cc"/><path d="M15 24h18" stroke="#c46a3a" stroke-width="1.2"/></g>`,
     padKey: () => keyShape('#9aa4ae', '#3a4048'),
+    can: () => `<path d="M12 20h20v18c0 2-2 3-4 3H16c-2 0-4-1-4-3z" fill="#6a8a6a"/><path d="M32 24l10-8" stroke="#6a8a6a" stroke-width="4" stroke-linecap="round"/><ellipse cx="43" cy="15" rx="3" ry="2" fill="#4a6a4a"/><path d="M14 20c0-10 16-10 16 0" fill="none" stroke="#4a6a4a" stroke-width="3"/>`,
+    fullCan: () => `<path d="M12 20h20v18c0 2-2 3-4 3H16c-2 0-4-1-4-3z" fill="#6a8a6a"/><rect x="12" y="20" width="20" height="4" fill="#5ab4e8" opacity=".8"/><path d="M32 24l10-8" stroke="#6a8a6a" stroke-width="4" stroke-linecap="round"/><ellipse cx="43" cy="15" rx="3" ry="2" fill="#4a6a4a"/><circle cx="45" cy="21" r="1.5" fill="#5ab4e8"/><circle cx="43" cy="26" r="1.2" fill="#5ab4e8"/><path d="M14 20c0-10 16-10 16 0" fill="none" stroke="#4a6a4a" stroke-width="3"/>`,
+    benchKey: () => `<g transform="translate(24 24) scale(.75) translate(-24 -24) rotate(-30 24 24)">${keyShape('#5a5e64', '#1a1c20')}</g>`,
+    trowel: () => `<g transform="rotate(-40 24 24)"><path d="M24 22h18c2 0 3 2 1 3l-8 5H24z" fill="#b8c0c8"/><rect x="18" y="24" width="7" height="3" fill="#8a9098"/><rect x="4" y="22" width="15" height="7" rx="3" fill="#a8582a"/></g>`,
+    label: () => `<g transform="rotate(-10 24 24)"><path d="M8 16h30l6 8-6 8H8z" fill="#f4ead2"/><circle cx="38" cy="24" r="2" fill="#8a6a3a"/><text x="22" y="24.5" font-size="11" text-anchor="middle" dominant-baseline="central" font-family="Rubik,system-ui" font-weight="700" fill="#3a5a2a">528</text></g>`,
+    gear: () => `<g transform="translate(24 24)">${[...Array(10)].map((_, k) => `<rect x="-3" y="-17" width="6" height="7" fill="#c99a3e" transform="rotate(${k * 36})"/>`).join('')}<circle r="12" fill="#d6a94a"/><circle r="12" fill="none" stroke="#8a6420" stroke-width="1.5"/><circle r="4" fill="#3a2410"/></g>`,
+    card: () => `<g transform="rotate(-6 24 24)"><rect x="6" y="6" width="36" height="36" rx="3" fill="#f4ead2"/>${clockFace(24, 24, 14, 4, 4)}</g>`,
+    oil: () => `<path d="M12 18h22v20c0 2-1 3-3 3H15c-2 0-3-1-3-3z" fill="#b8302a"/><rect x="12" y="24" width="22" height="8" fill="#f2c418"/><path d="M30 18l6-10h4" fill="none" stroke="#8a9098" stroke-width="3" stroke-linecap="round"/><rect x="16" y="13" width="10" height="5" rx="1" fill="#8a9098"/>`,
+    lighter: () => `<rect x="14" y="18" width="20" height="24" rx="3" fill="url(#gGold)"/><rect x="14" y="18" width="20" height="4" fill="#8a6420"/><rect x="22" y="10" width="10" height="9" rx="1" fill="#c0c6cc"/><circle cx="27" cy="14" r="2.4" fill="#5a5e64"/><path d="M18 26v12" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>`,
     poker: () => `<g transform="rotate(-40 24 24)"><rect x="4" y="22.5" width="36" height="3" rx="1.5" fill="#3a3e44"/><path d="M40 21l5 3-5 3z" fill="#3a3e44"/><path d="M34 24l3-6" stroke="#3a3e44" stroke-width="2.4" stroke-linecap="round"/><rect x="2" y="20" width="10" height="8" rx="3" fill="#b68a3a"/></g>`,
     smallKey: () => `<g transform="translate(24 24) scale(.72) translate(-24 -24) rotate(-20 24 24)">${keyShape('#7a7268', '#2a2622')}</g><circle cx="20" cy="30" r="3" fill="#2a2a2a" opacity=".5"/><circle cx="30" cy="20" r="2" fill="#2a2a2a" opacity=".4"/>`,
     lens: () => `<circle cx="19" cy="19" r="12" fill="#bfe0ee" opacity=".45"/><circle cx="19" cy="19" r="12" fill="none" stroke="#c99a3e" stroke-width="3.5"/><path d="M13 14a8 8 0 0 1 7-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/><path d="M28 28l13 13" stroke="#3a2010" stroke-width="6" stroke-linecap="round"/>`,
@@ -138,6 +163,12 @@ const die = (x, y, w, n, col = '#2a2a2a') => { const q = w / 4, P2 = { 1: [[0, 0
     if (kind === 'spice') {
       pz.answer.forEach((_, i) => { const x = 180 + (i - 1.5) * 30, on = solved || i < st.v.length; s += C(x, 96, 7, on ? '#ffe08a' : '#2a1c10', 'stroke="#000" stroke-opacity=".5"') + (on ? glow(x, 96, 20, 'Warm', .9) : ''); });
       pz.keys.forEach((k, i) => { const x = 72 + i * 72, y = 230; s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k} spice">` + spiceJar(x, y, SPICE[k], solved || st.v.includes(k)) + R(x - 32, y - 70, 64, 140, 'transparent') + '</g>'; });
+      return s;
+    }
+    if (kind === 'flag') {
+      pz.answer.forEach((_, i) => { const x = 180 + (i - 1.5) * 30, on = solved || i < st.v.length; s += C(x, 440, 7, on ? '#ffe08a' : '#2a1c10', 'stroke="#000" stroke-opacity=".5"') + (on ? glow(x, 440, 20, 'Warm', .9) : ''); });
+      pz.keys.forEach((k, i) => { const x = i % 2 ? 196 : 40, y = i < 2 ? 90 : 250, up = solved || st.v.includes(k);
+        s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k} flag">` + R(x, y, 124, 140, '#2a2e34', 'rx="12"') + R(x + 16, y + 10, 4, 124, '#8a9098') + flag(k, x + 20, up ? y + 14 : y + 54, 88, 60) + (up ? C(x + 110, y + 124, 5, '#4dff88') : '') + R(x, y, 124, 140, 'transparent') + '</g>'; });
       return s;
     }
     if (kind === 'book') {
@@ -237,6 +268,6 @@ const die = (x, y, w, n, col = '#2a2a2a') => { const q = w / 4, P2 = { 1: [[0, 0
     <linearGradient id="gDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6ff"/><stop offset=".6" stop-color="#f4f0d8"/><stop offset="1" stop-color="#8ab46a"/></linearGradient>
     <clipPath id="cFloor330"><rect y="330" width="360" height="150"/></clipPath>`;
 
-  return { f, R, P, C, E, L, T, G, shadow, glow, vignette, grain, boards, room, sym, arrow, icon, dial, keypad, order, FLOWER, SPICE, die, DEFS };
+  return { f, R, P, C, E, L, T, G, shadow, glow, vignette, grain, boards, room, sym, arrow, icon, dial, keypad, order, FLOWER, SPICE, die, flag, clockFace, DEFS };
 })();
 globalThis.Art = Art;
