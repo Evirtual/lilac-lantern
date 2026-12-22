@@ -10,6 +10,7 @@
  "js/app.js",
  "js/art.js",
  "js/engine.js",
- "js/rooms.js",
+ "js/levels.js",
+ "js/scenes.js",
  "js/version.js"
 ]

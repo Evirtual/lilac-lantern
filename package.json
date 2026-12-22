@@ -1,7 +1,7 @@
 {
   "name": "lilac-lantern-18",
   "private": true,
-  "description": "Lilac Lantern 18: free-play escape-room PWA. Eighteen rooms over four levels, with walls to turn between, hidden keys, locks, ciphers and casino mini-games. Made for Lyda.",
+  "description": "Lilac Lantern 18: free-play escape game PWA. Three kinds of escape (rooms, puzzle boxes, lights out), each with its own levels: hidden things to search for, items to combine, locks and step-by-step hints.",
   "scripts": {
     "test": "node --test tests/engine.test.mjs",
     "test:ui": "arcade-kit test-ui",

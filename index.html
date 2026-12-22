@@ -3,106 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#4a2b63">
+<meta name="theme-color" content="#2a1838">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lilac Lantern 18">
-<meta name="description" content="Lilac Lantern 18: a free-play escape-room game. Eighteen rooms over four levels, with locks, ciphers, hidden keys and mini-games. Works offline. Made for Lyda.">
+<meta name="description" content="Lilac Lantern 18: a free-play escape game. Search lit rooms, open puzzle boxes and hunt through the dark with a torch. Hidden things, items to combine, locks and step-by-step hints. Works offline.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Lilac Lantern 18</title>
-<script>try{const o=JSON.parse(localStorage.getItem('lilacLantern18')||'{}');if(['lilac','midnight','paper'].includes(o.theme))document.documentElement.dataset.theme=o.theme}catch{}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<svg id="defs" aria-hidden="true" focusable="false"><defs id="defsIn"></defs></svg>
 <div id="app">
   <header class="top">
-    <button class="icon" id="menuBtn" aria-label="Menu: rooms, look, stats and rules" title="Menu: rooms, look, stats and rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>
-    <h1 class="brand" aria-label="Lilac Lantern 18"><span>LILAC LANTERN</span></h1>
-    <button class="icon" id="pauseBtn" aria-label="Pause" title="Pause (P)"></button>
+    <button class="icon" id="backBtn" aria-label="Back" title="Back (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+    <div class="title"><h1 id="tTitle">LILAC LANTERN</h1><small id="tSub">Escape games</small></div>
+    <button class="icon" id="menuBtn" aria-label="Menu: settings, stats and rules" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>
   </header>
 
-  <div id="bar">
-    <div><small>Room</small><b id="vRoom">Easy 1/3</b></div>
-    <div><small>Time</small><b id="vTime">0:00</b></div>
-    <div><small>Hints</small><b id="vHints">0</b></div>
-  </div>
+  <!-- the main screen: pick a kind of escape -->
+  <section class="screen" id="home" aria-label="Kinds of escape">
+    <div id="types"></div>
+  </section>
 
-  <div id="mid">
-    <main id="stage" aria-label="Room">
-      <div id="sceneBox"><svg id="scene" viewBox="0 0 100 100" role="img" aria-label="Room"></svg></div>
+  <!-- one kind's levels -->
+  <section class="screen" id="levels" aria-label="Levels" hidden>
+    <p class="lead" id="lvLead"></p>
+    <div id="lvGrid"></div>
+    <p class="foot" id="lvFoot"></p>
+  </section>
+
+  <!-- playing a level -->
+  <section class="screen" id="play" aria-label="Level" hidden>
+    <main id="stage">
+      <div id="view">
+        <svg id="scene" viewBox="0 0 360 480" role="img" aria-label="Scene"></svg>
+        <button id="zoomOut" aria-label="Step back" title="Step back (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>
+        <div id="cap" role="status" aria-live="polite"></div>
+        <div class="cover" id="pauseCover" hidden><div class="pcard"><h2>Paused</h2><p>The clock is stopped.</p><button class="wide" id="resume">Resume</button></div></div>
+      </div>
     </main>
     <div id="nav">
       <button class="turn" id="turnL" aria-label="Turn left" title="Turn left (Left arrow)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
-      <div id="wallName"><b></b><small></small></div>
+      <div id="where"><b id="viewName"></b><span id="dots"></span></div>
       <button class="turn" id="turnR" aria-label="Turn right" title="Turn right (Right arrow)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
     </div>
-    <div id="msg" role="status" aria-live="polite"><span></span></div>
     <div id="inv" role="group" aria-label="What you carry"></div>
+    <div id="tools">
+      <button class="tool" id="hintBtn" title="Hint (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0012 3z"/></svg>Hint <em id="hintN">0</em></button>
+      <button class="tool" id="pauseBtn" title="Pause (P)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg><span id="clock">0:00</span></button>
+    </div>
+  </section>
+</div>
 
-    <div class="cover" id="panel" hidden role="dialog" aria-labelledby="pzTitle">
-      <div class="card pz">
-        <button class="x" data-act="close" aria-label="Close the puzzle">&times;</button>
-        <h2 id="pzTitle"></h2>
-        <div id="pzBody"></div>
-        <p class="fb" id="pzFb" role="status" aria-live="polite"></p>
-      </div>
-    </div>
-    <div class="cover" id="look" hidden role="dialog" aria-labelledby="lookTitle">
-      <div class="card lk">
-        <button class="x" id="lookClose" aria-label="Close">&times;</button>
-        <h2 id="lookTitle">A closer look</h2>
-        <svg id="lookSvg" viewBox="0 0 10 10" aria-hidden="true"></svg>
-        <p id="lookText"></p>
-        <p class="sub" id="lookSub"></p>
-      </div>
-    </div>
-    <div class="cover" id="hintCard" hidden role="dialog" aria-labelledby="hintTitle">
-      <div class="card">
-        <h2 id="hintTitle">Hint</h2>
-        <p id="hintText"></p>
-        <p class="sub" id="hintSub"></p>
-        <button class="wide" id="hintOk">Got it</button>
-      </div>
-    </div>
-    <div class="cover" id="notesCard" hidden role="dialog" aria-labelledby="notesTitle">
-      <div class="card notes">
-        <button class="x" id="notesClose" aria-label="Close">&times;</button>
-        <h2 id="notesTitle">Notes</h2>
-        <ul id="notesList"></ul>
-      </div>
-    </div>
-    <div class="cover" id="pauseCover" hidden>
-      <div class="card"><h2>Paused</h2><p>The clock is stopped and the room is hidden.</p><button class="wide" id="resume">Resume</button></div>
-    </div>
-    <div class="cover" id="introCover" hidden>
-      <div class="card intro">
-        <svg class="lantern" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5h4M12 2.5v2.5"/><path d="M7.5 7h9l1.5 2.5v8L16.5 20h-9L6 17.5v-8z"/><path d="M12 10.5c1.6 1.6 1.6 3.4 0 5-1.6-1.6-1.6-3.4 0-5z" fill="currentColor"/></svg>
-        <h2>Lilac Lantern 18</h2>
-        <p>Eighteen rooms to escape, in four levels. Turn between the walls, look closely, find what is hidden and open every lock.</p>
-        <p class="for">Made for Lyda</p>
-        <button class="wide" id="introGo">Begin</button>
-      </div>
-    </div>
-    <div class="cover" id="doneCover" hidden>
-      <div class="card done">
-        <h2 id="doneTitle">Escaped!</h2>
-        <p id="doneLine"></p>
-        <p class="best" id="doneBest" hidden>New best time</p>
-        <p class="for" id="doneFor" hidden></p>
-        <div class="grid2" id="doneBtns"><button class="side" id="doneRooms">All rooms</button><button class="side go" id="doneNext">Next room</button></div>
-      </div>
-    </div>
+<!-- hints: a nudge, then where, then the answer -->
+<div class="sheetwrap" id="hints" hidden role="dialog" aria-modal="true" aria-labelledby="hTitle">
+  <div class="bsheet">
+    <h2 id="hTitle">Hint</h2>
+    <div id="tiers"></div>
+    <p class="note" id="hNote"></p>
+    <button class="wide" id="hintOk">Back to the room</button>
   </div>
+</div>
 
-  <div id="tools">
-    <button class="tool" id="notesBtn" title="Notes (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 14.5h6M9 18h4"/></svg><span>Notes <em id="notesCount">0</em></span></button>
-    <button class="tool" id="hintBtn" title="Hint (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0012 3z"/></svg><span>Hint</span></button>
-    <button class="tool" id="roomsBtn" title="Rooms (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M10 20v-6h4v6"/></svg><span>Rooms</span></button>
+<!-- a thing you carry, up close -->
+<div class="sheetwrap" id="inspect" hidden role="dialog" aria-modal="true" aria-labelledby="iTitle">
+  <div class="bsheet">
+    <h2 id="iTitle"></h2>
+    <div id="iPic"></div>
+    <div class="row2"><button class="side" id="iDrop">Put it away</button><button class="side go" id="iKeep">Keep holding</button></div>
+  </div>
+</div>
+
+<!-- escaped -->
+<div class="sheetwrap center" id="done" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="bsheet dcard">
+    <svg class="burst" viewBox="0 0 100 100" aria-hidden="true"><g id="rays"></g></svg>
+    <h2 id="dTitle">Escaped!</h2>
+    <p class="big" id="dLine"></p>
+    <p class="best" id="dBest" hidden>New best time</p>
+    <div class="row2"><button class="side" id="dLevels">Levels</button><button class="side go" id="dNext">Next level</button></div>
   </div>
 </div>
 
@@ -114,77 +99,66 @@
     <h2 id="menuTitle">Menu</h2>
     <div class="mtabs" role="tablist" aria-label="Menu sections">
       <button class="mtab" id="mt-play" role="tab" data-tab="play" aria-controls="tab-play" aria-selected="true">Play</button>
-      <button class="mtab" id="mt-look" role="tab" data-tab="look" aria-controls="tab-look" aria-selected="false" tabindex="-1">Look</button>
       <button class="mtab" id="mt-stats" role="tab" data-tab="stats" aria-controls="tab-stats" aria-selected="false" tabindex="-1">Stats</button>
       <button class="mtab" id="mt-rules" role="tab" data-tab="rules" aria-controls="tab-rules" aria-selected="false" tabindex="-1">Rules</button>
       <button class="mtab" id="mt-more" role="tab" data-tab="more" aria-controls="tab-more" aria-selected="false" tabindex="-1">More</button>
     </div>
     <section class="mpanel" id="tab-play" role="tabpanel" aria-labelledby="mt-play">
-      <p class="now" id="nowPlaying"></p>
-      <div id="roomList"></div>
-      <h3>This room</h3>
-      <p id="restartNote"></p>
-      <button class="side wideb" id="restart">Start this room again</button>
-      <div id="restartConfirm" hidden>
-        <p id="restartAsk"></p>
-        <div class="grid2"><button class="side" id="restartNo">Keep going</button><button class="side go" id="restartYes">Start again</button></div>
+      <div id="levelPart">
+        <h3>This level</h3>
+        <p id="restartNote"></p>
+        <button class="side wideb" id="restart">Start this level again</button>
+        <div id="restartConfirm" hidden>
+          <p id="restartAsk"></p>
+          <div class="row2"><button class="side" id="restartNo">Keep going</button><button class="side go" id="restartYes">Start again</button></div>
+        </div>
       </div>
-      <div class="keys">
-      <h3>Keys</h3>
-      <p><span class="nw"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> turn</span> &middot; <span class="nw"><kbd>H</kbd> hint</span> &middot; <span class="nw"><kbd>N</kbd> notes</span> &middot; <span class="nw"><kbd>P</kbd> pause</span> &middot; <span class="nw"><kbd>Esc</kbd> close</span></p>
-      </div>
-    </section>
-    <section class="mpanel" id="tab-look" role="tabpanel" aria-labelledby="mt-look" hidden>
-      <h3>Colours</h3>
-      <div class="themes three" role="group" aria-label="Colours">
-        <button class="theme themeopt" data-theme="lilac" aria-pressed="true"><i></i>Lilac</button>
-        <button class="theme themeopt" data-theme="midnight" aria-pressed="false"><i></i>Midnight</button>
-        <button class="theme themeopt" data-theme="paper" aria-pressed="false"><i></i>Paper</button>
-      </div>
-      <h3>Finding things</h3>
+      <h3>Settings</h3>
       <div class="opts">
-        <button class="opt" id="optTwinkle" role="switch" aria-checked="false"><span><b>Hidden things twinkle</b><small id="optTwinkleNote"></small></span><i></i></button>
+        <button class="opt" id="optSound" role="switch" aria-checked="true"><span><b>Sound</b><small>Clicks, drawers and locks</small></span><i></i></button>
+        <button class="opt" id="optGlint" role="switch" aria-checked="true"><span><b>Glints</b><small>Hidden things catch the light now and then</small></span><i></i></button>
       </div>
+      <h3>Keys</h3>
+      <p><span class="nw"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> turn</span> &middot; <span class="nw"><kbd>H</kbd> hint</span> &middot; <span class="nw"><kbd>P</kbd> pause</span> &middot; <span class="nw"><kbd>Esc</kbd> back</span></p>
     </section>
     <section class="mpanel" id="tab-stats" role="tabpanel" aria-labelledby="mt-stats" hidden>
       <h3>Your escapes</h3>
-      <table class="res" id="statsTable"></table>
-      <p><b>Escaped</b> counts the rooms of a level you have got out of at least once. <b>Best total</b> adds up your best time in each room of the level, shown once every room is escaped. <b>Hints</b> counts every hint seen at that level, in every attempt. Kept on this device only.</p>
+      <table id="statsTable"></table>
+      <p><b>Escaped</b> counts levels you have got out of at least once. <b>Best</b> is your fastest time. <b>Hints</b> counts every hint step you opened, in every try. Kept on this device only.</p>
     </section>
     <section class="mpanel" id="tab-rules" role="tabpanel" aria-labelledby="mt-rules" hidden>
       <h3>How to play</h3>
       <ul>
-        <li>Each room has three or four walls. Turn with the arrows under the room (or the arrow keys) and tap anything that looks interesting.</li>
-        <li>Some things are hidden: a small key under a table, a token by a plant. Tap them to pick them up. They go into the row of things you carry.</li>
-        <li>You use what you carry by tapping the thing it belongs to: holding the right key, tap the lock. Nothing is used up by mistake.</li>
-        <li>Clues are on the walls: counts, colours, symbols, times and notes. Tapping a clue shows it close up and saves it in <b>Notes</b>.</li>
-        <li>Locks and puzzles open in a panel: combination wheels, letter wheels, sliding pictures, lanterns to light, switches, scales, number squares, and casino mini-games. Close a puzzle at any time; it keeps where you got to.</li>
-        <li><b>Hint</b> first gives a nudge for the next step; asked again, it gives the whole answer for that step. Each new hint shown is counted.</li>
-        <li>The clock runs only while the room is on screen: it stops when paused, while the Menu is open and while the app is in the&nbsp;background.</li>
+        <li>Turn with the arrows under the picture. Tap anything that looks worth a closer look: you step in to see it close up, and the arrow at the top steps back out.</li>
+        <li>Things are hidden under, behind and inside other things, or in the dark. A glint now and then gives one away (you can turn glints off).</li>
+        <li>What you find goes on the shelf. Tap a thing to hold it, then tap where it should go. Tap it again to look at it up close.</li>
+        <li>To put two things together, hold one and tap the other.</li>
+        <li>In the dark, a working torch you carry lights a circle where you point or touch. Some marks show only in its light.</li>
+        <li><b>Hint</b> always talks about your next step: first a nudge, then where to look, then the answer. You open each one yourself.</li>
+        <li>The clock runs only while you play: it stops when paused, in the Menu and when the app is in the background.</li>
       </ul>
-      <h3>Levels</h3>
-      <table class="odds" id="lvlTable"></table>
-      <p>Rooms open one after another within a level: escape a room to open the next. Every level is open from the start. The casino mini-games are free play: nothing is bet, and no money is ever involved.</p>
+      <h3>Kinds of escape</h3>
+      <p><b>Rooms</b>: search a room wall by wall. <b>Puzzle boxes</b>: turn one box and open its secrets. <b>Lights out</b>: the power is off; search with a torch. Levels of a kind open one after another.</p>
     </section>
     <section class="mpanel" id="tab-more" role="tabpanel" aria-labelledby="mt-more" hidden>
-      <p class="dedic">Lilac Lantern 18 was made for Lyda, with love.</p>
       <h3>Progress</h3>
       <p id="progNote"></p>
       <button class="side wideb" id="progReset">Reset all progress</button>
       <div id="progConfirm" hidden>
         <p id="progAsk"></p>
-        <div class="grid2"><button class="side" id="progNo">Cancel</button><button class="side go" id="progYes">Reset</button></div>
+        <div class="row2"><button class="side" id="progNo">Cancel</button><button class="side go" id="progYes">Reset</button></div>
       </div>
       <h3>Free play</h3>
-      <p>Free to play: no money, no ads, nothing to buy. Your rooms, progress, settings and statistics are kept on this device only; a reload carries on where you were.</p>
+      <p>Free to play: no money, no ads, nothing to buy. Progress and settings stay on this device; a reload carries on where you were.</p>
       <p class="ver appname">Lilac Lantern 18</p><p class="ver" id="ver"></p>
     </section>
   </div>
 </dialog>
 
-<script src="js/rooms.js"></script>
+<script src="js/levels.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/art.js"></script>
+<script src="js/scenes.js"></script>
 <script src="js/version.js"></script>
 <script src="js/app.js"></script>
 </body>
