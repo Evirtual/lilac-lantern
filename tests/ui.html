@@ -120,9 +120,11 @@ function checkLayout(label) {
   ok(inside(b, st, 1), `${label}: room leaves its space`);
   ok(Math.abs(b.width - Math.min(st.width, st.height)) < 1.5, `${label}: room ${b.width.toFixed(0)}px in a ${st.width.toFixed(0)}x${st.height.toFixed(0)} space`);
   ok(b.width >= Math.min(280, vw - 40), `${label}: room only ${b.width.toFixed(0)}px`);
-  for (const s of ['.brand>span', '#bar', '#sceneBox', '#nav', '#inv', '#tools', '#msg span', '#wallName'])
+  for (const s of ['#bar', '#sceneBox', '#nav', '#inv', '#tools', '#msg span', '#wallName'])
     ok(Math.abs(mid(rect(q(s))) - axis) <= 1.5, `${label}: ${s} is ${(mid(rect(q(s))) - axis).toFixed(1)}px off the centre line`);
-  for (const s of ['.brand svg', '.brand b']) for (const btn of ['menuBtn', 'pauseBtn']) ok(!overlap(rect(q(s)), rect($(btn))), `${label}: ${s} runs into #${btn}`);
+  { const tt = W.document.querySelector('.brand>span').getBoundingClientRect(), tp = W.document.querySelector('.top').getBoundingClientRect(), off = (tt.left + tt.right) / 2 - (tp.left + tp.right) / 2;
+    ok(Math.abs(off) <= 1.5, `${label}: the title is ${off.toFixed(1)}px off the middle of the header`);
+    for (const b of W.document.querySelectorAll('.top button')) if (b.offsetParent) ok(!overlap(tt, b.getBoundingClientRect()), `${label}: the title runs into #${b.id}`); }
   for (const e of qa('#bar b, #bar small, .tool span, #wallName b, #wallName small'))
     ok(e.scrollWidth <= e.clientWidth + 1 && inside(rect(e), rect(e.closest('#bar div, .tool, #wallName')), 1), `${label}: "${e.textContent}" is cut off`);
   const m = $('msg').firstElementChild;
