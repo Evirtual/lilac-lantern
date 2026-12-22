@@ -187,6 +187,13 @@ function checkSheet(id, label) {
       await playLevel(id);
       await sleep(20);
       ok(run().escaped, 'escaped');
+      ok(!$('cel').hidden, 'the celebration covers the screen'); ok($('done').hidden, 'the card waits behind it');
+      eq(txt('celTitle'), 'Escaped!', 'celebration title');
+      eq(txt('celPlace'), `${Lv.name} \u00b7 level ${Lv.n}`, 'which level');
+      eq(txt('celTime'), E().fmtTime(run().elapsed), 'the escape time');
+      eq(qa('#celSub span').map(x => x.textContent).join(' | '), 'No hints used | First escape', 'hints and best');
+      await click($('cel'));
+      ok($('cel').hidden, 'a tap closes it');
       ok(!$('done').hidden, 'the escaped card shows');
       eq(txt('dTitle'), 'Escaped!', 'card title');
       ok(/^\d+:\d\d \u00b7 no hints$/.test(txt('dLine')), 'time and hints: ' + txt('dLine'));
@@ -198,6 +205,21 @@ function checkSheet(id, label) {
       eq(q(`[data-type="${Lv.type}"] em`).textContent, `${Lv.n} of ${E().levelsOf(Lv.type).length} escaped`, 'main screen counts it');
     });
   }
+
+  await t('the celebration tells a new best from an old one, and closes from the keyboard', async () => {
+    const before = { t: 5999, h: 2 };
+    await open(412, 915);
+    S().esc.cellar = 1; S().best.cellar = { ...before }; W.__ll.goPlay('cellar'); await playLevel('cellar'); await sleep(20);
+    eq(qa('#celSub span').map(x => x.textContent).join(' | '), `No hints used | New best time, was ${E().fmtTime(before.t)}`, 'a new best, and what it beat');
+    ok(q('#celSub .new'), 'the new best stands out');
+    W.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(10);
+    ok($('cel').hidden && !$('done').hidden, 'Enter closes it');
+    await open(412, 915);
+    S().esc.cellar = 1; S().best.cellar = { t: 0, h: 0 }; W.__ll.goPlay('cellar'); await playLevel('cellar'); await sleep(20);
+    eq(qa('#celSub span')[1].textContent, 'Best 0:00', 'not faster than the best: the best stands');
+    eq(S().best.cellar.t, 0, 'the best is kept');
+    await click($('backBtn')); ok(!$('cel').hidden, 'Back does not skip the celebration');
+  });
 
   await t('searching: things wait behind other things, locked things say why, and glints mark what is left to find', async () => {
     await open(412, 915);
@@ -403,6 +425,12 @@ function checkSheet(id, label) {
       checkSheet('inspect', 'closer look'); await click($('iKeep'));
       await click($('pauseBtn')); checkLayout('paused'); ok(inside(rect(q('.pcard')), rect($('view'))), 'pause card fits'); await click($('resume'));
       await open(w, h); W.__ll.goPlay('musicbox'); await playLevel('musicbox'); await sleep(20);
+      checkPage('celebration');
+      const cb = rect(q('#cel .box')), cr = rect($('cel'));
+      ok(Math.abs(cr.width - W.innerWidth) < 1 && Math.abs(cr.height - W.innerHeight) < 1 && cr.left === 0 && cr.top === 0, `celebration covers the whole screen (${cr.width}x${cr.height} at ${cr.left},${cr.top} in ${W.innerWidth}x${W.innerHeight})`);
+      ok(cb.top >= 0 && cb.bottom <= W.innerHeight && cb.left >= -0.5 && cb.right <= W.innerWidth + 0.5, 'celebration words fit the screen');
+      for (const id of ['celTitle', 'celPlace', 'celTime']) { ok($(id).scrollWidth <= $(id).clientWidth + 1, id + ' on one line, not cut off'); ok(rect($(id)).height < parseFloat(getComputedStyle($(id)).fontSize) * 1.6, id + ' is one line'); }
+      await click($('cel'));
       ok(!$('done').hidden, 'escaped'); checkSheet('done', 'escaped');
       await click($('dLevels'));
       await menu();

@@ -33,7 +33,10 @@ Six levels per kind are planned; four per kind are built so far, and the level s
 - Glints: a thing still to be found catches the light now and then (Menu, on by default).
 - The clock runs only while you play: not when paused, in the Menu, in the hint sheet or while the app is in the
   background. A reload carries on in the same view with the same things carried.
-- Reduced motion turns the zooms, slides and sparkles into quick changes; Sound can be turned off in the Menu.
+- An escape fills the screen: rays in the colour of its kind, gold keys falling, **Escaped!** on one line, the level,
+  the time counting up to your escape time, hints used, and a new best against the old one. A tap closes it once the
+  time has shown for a moment; the card with **Levels** and **Next level** follows.
+- Reduced motion turns the zooms, slides and the escape celebration into quick, still changes; Sound can be turned off in the Menu.
 
 ## How the pictures are made
 
@@ -70,7 +73,7 @@ hints for every step; every view drawn in every state with clean SVG; the browse
 UI tests run in a browser: `npm run serve`, then open http://127.0.0.1:5195/tests/ui.html (or `npm run test:ui`).
 They play the real app in a frame through a `?test`-only hook: the main screen and level screens, every level escaped
 by tapping through the screen, the torch beam, combining on the shelf, hints, pause and the clock, reload and a damaged
-save, restart and reset with their confirm steps, Menu settings, and layout at 355x640, 412x915 and 1280x800. Your saved
+save, the escape celebration (its time, hints and best lines, closing by tap and key), restart and reset with their confirm steps, Menu settings, and layout at 355x640, 412x915 and 1280x800. Your saved
 game is put back afterwards.
 
 Shared tooling comes from [arcade-kit](https://github.com/Evirtual/arcade-kit), a dev dependency pinned to a release tag (`npm install` fetches it). The local server, the offline file list and the UI test runner run from the package, and the test-and-deploy pipeline is its reusable workflow. `sw.js` and `js/version.js` are copied in by `npm run kit`; do not edit them here, CI fails if they differ from the pinned kit. To move to a newer kit: `npx arcade-kit bump vX.Y.Z` (see the kit's README).

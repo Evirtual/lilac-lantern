@@ -62,6 +62,7 @@ const SND = {
   click: () => tone([1400], { dur: .04, vol: .08, type: 'square' }),
   solve: () => tone([523, 659, 784, 1047], { dur: .22, vol: .1, type: 'triangle' }),
   win: () => tone([392, 523, 659, 784, 1047, 1319], { dur: .35, vol: .1, type: 'triangle', gap: .09 }),
+  tick: () => tone([1200], { dur: .03, vol: .04, type: 'square' }),
   tune: () => tone([784, 659, 698, 587, 523, 659, 784], { dur: .3, vol: .07, type: 'sine', gap: .16 }),
 };
 
@@ -72,17 +73,6 @@ function cap(t, ms = 2600) {
   c.textContent = t; c.classList.add('on'); clearTimeout(capT); capT = setTimeout(() => c.classList.remove('on'), ms);
 }
 function shake() { const v = $('view'); v.classList.remove('shake'); void v.offsetWidth; v.classList.add('shake'); }
-function sparks(el, n = 22) {
-  if (still()) return;
-  const r = el.getBoundingClientRect(), fx = $('fx');
-  for (let i = 0; i < n; i++) {
-    const s = document.createElement('i'); s.className = 'spark';
-    const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    s.style.left = x + 'px'; s.style.top = y + 'px'; fx.appendChild(s);
-    const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 140;
-    s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 40}px) scale(.2)`, opacity: 0 }], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => s.remove();
-  }
-}
 const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
 
 // ---------- a scene picture: the view, darkness with the torch beam cut out, glints, and the spots to tap ----------
@@ -360,15 +350,85 @@ function escaped() {
   if (isBest) S.best[L.id] = { t: run.elapsed, h: run.hintsUsed };
   save();
   const nx = E.nextLevel(L);
-  setTimeout(() => {
-    SND.win();
+  setTimeout(() => celebrate(L, run, b, isBest).then(() => {
     $('dTitle').textContent = 'Escaped!';
     $('dLine').textContent = `${E.fmtTime(run.elapsed)} \u00b7 ${run.hintsUsed === 0 ? 'no hints' : run.hintsUsed === 1 ? '1 hint' : run.hintsUsed + ' hints'}`;
     $('dBest').hidden = !(isBest && b);
     $('dNext').textContent = nx ? 'Next level' : 'Other kinds';
     $('rays').innerHTML = [...Array(12)].map((_, i) => `<path d="M50 50L${50 + 60 * Math.cos(i * Math.PI / 6 - .1)} ${50 + 60 * Math.sin(i * Math.PI / 6 - .1)}L${50 + 60 * Math.cos(i * Math.PI / 6 + .1)} ${50 + 60 * Math.sin(i * Math.PI / 6 + .1)}Z" fill="#ffe39a" opacity=".35"/>`).join('');
-    $('done').hidden = false; sparks($('view'), 30); $('dNext').focus();
-  }, fast ? 0 : 900);
+    $('done').hidden = false; $('dNext').focus();
+  }), fast ? 0 : 700);
+}
+
+// ---------- the escape celebration ----------
+// Full screen: rays in the colour of the kind, gold keys falling, the title on one line, the time counting up,
+// then hints and best time. A tap while the time counts speeds it up (never skips it); once it has shown for a
+// moment, a tap closes it and the card with the way on takes over.
+const CEL_COL = { rooms: '#c9a0ff', boxes: '#ffc83a', dark: '#7ad8ff' };
+const CEL_ART = '<svg viewBox="0 0 100 100"><defs><linearGradient id="celK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#f2c14a"/><stop offset="1" stop-color="#a8680e"/></linearGradient></defs>'
+  + '<g transform="rotate(-35 50 50)"><circle cx="30" cy="50" r="17" fill="none" stroke="url(#celK)" stroke-width="9"/><rect x="45" y="45" width="44" height="10" rx="3" fill="url(#celK)"/><rect x="72" y="53" width="7" height="13" rx="1.5" fill="url(#celK)"/><rect x="82" y="53" width="6" height="10" rx="1.5" fill="url(#celK)"/><circle cx="30" cy="50" r="17" fill="none" stroke="#7a4a08" stroke-width="1.5" opacity=".5"/></g></svg>';
+function fitOne(el) {   // one line, smaller if it must: never a word left alone below
+  el.style.fontSize = '';
+  let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
+  while (el.scrollWidth > el.clientWidth + .5 && fs > 10 && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
+}
+function celebrate(L, run, before, isBest) {
+  return new Promise(resolve => {
+    const el = $('cel'), t = run.elapsed, calm = still();
+    el.style.setProperty('--rc', CEL_COL[L.type] || '#ffc83a');
+    el.querySelector('.cart').innerHTML = CEL_ART;
+    $('celPlace').textContent = `${L.name} \u00b7 level ${L.n}`;
+    const hints = run.hintsUsed === 0 ? 'No hints used' : run.hintsUsed === 1 ? '1 hint used' : run.hintsUsed + ' hints used';
+    const best = !before ? ['First escape', ''] : isBest ? [`New best time, was ${E.fmtTime(before.t)}`, 'new'] : [`Best ${E.fmtTime(before.t)}`, ''];
+    $('celSub').replaceChildren(...[[hints, ''], best].map(([txt, cls]) => Object.assign(document.createElement('span'), { textContent: txt, className: cls })));
+    el.hidden = false; el.classList.remove('in', 'pulse'); void el.offsetWidth; el.classList.add('in');
+    fitOne($('celTitle')); fitOne($('celPlace'));
+    SND.win();
+    // gold keys falling behind the words
+    const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+    const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr, area = Math.min(1, innerWidth * innerHeight / (1100 * 800));
+    const N = fast ? 0 : calm ? 12 : Math.round(60 * (.4 + .6 * area));
+    const keys = Array.from({ length: N }, () => ({ x: Math.random() * W, y: calm ? Math.random() * H : -Math.random() * H * 1.2, vx: (Math.random() - .5) * 1.6 * dpr, vy: (1.5 + Math.random() * 3) * dpr, s: (7 + Math.random() * 6) * dpr, a: Math.random() * 6.28, va: (Math.random() - .5) * .12 }));
+    let alive = true;
+    const drawKey = k => {
+      ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a);
+      const g = ctx.createLinearGradient(-k.s, -k.s, k.s, k.s); g.addColorStop(0, '#fff6c0'); g.addColorStop(.5, '#f2c14a'); g.addColorStop(1, '#a8680e');
+      ctx.strokeStyle = g; ctx.fillStyle = g; ctx.lineWidth = k.s * .45;
+      ctx.beginPath(); ctx.arc(-k.s * 1.1, 0, k.s * .7, 0, 6.283); ctx.stroke();
+      ctx.fillRect(-k.s * .4, -k.s * .22, k.s * 2.2, k.s * .44); ctx.fillRect(k.s * 1.2, k.s * .1, k.s * .35, k.s * .6); ctx.fillRect(k.s * 1.65, k.s * .1, k.s * .3, k.s * .45);
+      ctx.restore();
+    };
+    const draw = () => {
+      if (!alive) return;
+      ctx.clearRect(0, 0, W, H);
+      for (const k of keys) {
+        if (!calm) { k.vy += .05 * dpr; k.x += k.vx; k.y += k.vy; k.a += k.va; if (k.y - k.s * 3 > H) { k.y = -k.s * 3; k.vy = (1.5 + Math.random() * 2.5) * dpr; k.x = Math.random() * W; } }
+        drawKey(k);
+      }
+      if (!calm) requestAnimationFrame(draw);
+    };
+    if (N) draw(); else ctx.clearRect(0, 0, W, H);
+    // the time counts up to the escape time, ticking, then holds
+    const tEl = $('celTime');
+    let counting = !calm && t > 0, pos = 0, rate = 1 / Math.min(2600, 900 + t * 8), last = 0, lastTick = 0, shownAt = 0;
+    const show = v => { tEl.textContent = E.fmtTime(v); };
+    const done = () => { counting = false; show(t); shownAt = performance.now(); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); };
+    const step = now => {
+      if (!counting || !alive) return;
+      pos = Math.min(1, pos + (now - last) * rate); last = now;
+      show(Math.floor(t * (1 - Math.pow(1 - pos, 3))));
+      if (now - lastTick > 90) { SND.tick(); lastTick = now; }
+      if (pos < 1) requestAnimationFrame(step); else done();
+    };
+    if (counting) { show(0); setTimeout(() => { last = performance.now(); requestAnimationFrame(step); }, 450); } else done();
+    const tap = () => {
+      if (counting) { rate = Math.max(rate, (1 - pos) / 600); return; }
+      if (!fast && performance.now() - shownAt < 700) return;   // the time stays up a moment before a tap can close it
+      alive = false; el.hidden = true; el.onclick = null; removeEventListener('keydown', key, true); resolve();
+    };
+    const key = e => { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); tap(); } };
+    el.onclick = tap; addEventListener('keydown', key, true);
+  });
 }
 $('dLevels').onclick = () => { $('done').hidden = true; goLevels(LV().type); };
 $('dNext').onclick = () => { const nx = E.nextLevel(LV()); $('done').hidden = true; if (nx) goPlay(nx.id); else goHome(); };
@@ -376,7 +436,7 @@ $('dNext').onclick = () => { const nx = E.nextLevel(LV()); $('done').hidden = tr
 // ---------- header and lists ----------
 $('backBtn').onclick = back;
 function back() {
-  if (!$('done').hidden) return;
+  if (!$('done').hidden || !$('cel').hidden) return;
   if (S.screen === 'play') { if (!isWall(RUN().view)) return zoomOut(); setPause(false); save(); goLevels(LV().type); }
   else if (S.screen === 'levels') goHome();
 }
