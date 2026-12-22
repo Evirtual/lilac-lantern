@@ -12,11 +12,11 @@ The main screen picks a kind. Each kind has its own levels, which open one after
 
 | Kind | How it plays | Levels built |
 | --- | --- | --- |
-| Rooms | Turn between the walls of a room, step into close-ups (under the bed, inside the wardrobe), find and combine things | 1: The Guest Room |
-| Puzzle boxes | Turn one box on a table to its four sides; knobs, drawers and panels open into more of the box | 1: The Music Box |
-| Lights out | The power is off. A torch lights a circle where you point; get the lights back on, then find the way out | 1: The Cellar |
+| Rooms | Turn between the walls of a room, step into close-ups (under the bed, inside the wardrobe), find and combine things | 1: The Guest Room<br>2: The Kitchen |
+| Puzzle boxes | Turn one box on a table to its four sides; knobs, drawers and panels open into more of the box | 1: The Music Box<br>2: The Sea Chest |
+| Lights out | The power is off. A torch lights a circle where you point; get the lights back on, then find the way out | 1: The Cellar<br>2: The Darkroom |
 
-Six levels per kind are planned; one per kind is built so far, and the level screen says so.
+Six levels per kind are planned; two per kind are built so far, and the level screen says so.
 
 ## Playing
 
@@ -60,9 +60,10 @@ npm test
 Engine tests with `node:test`: three kinds with levels numbered from 1; every level well formed (views, spots inside
 the picture, one way into each close-up, every item got once and used); every level escapable using every step, with
 the way out last; every level played to the end by taps, held items and lock presses; clues that add up to their locks
-(chalk marks and the dial, the two halves of a tag and the keypad, flower heights and their order, painted arrows);
+(chalk marks and the dial, the two halves of a tag and the keypad, flower heights and their order, painted arrows, the recipe card
+and the spice jars, biscuit rows and the number lock, compass dots and the point lock, the dice photo and the door code);
 taps that say why they can't work yet, and the dark hiding things; wrong codes and orders starting again; three short
-hints for every step; every view drawn in every state with clean SVG; and no dedication anywhere.
+hints for every step; every view drawn in every state with clean SVG; the browser tests listing every level; and no dedication anywhere.
 
 UI tests run in a browser: `npm run serve`, then open http://127.0.0.1:5195/tests/ui.html (or `npm run test:ui`).
 They play the real app in a frame through a `?test`-only hook: the main screen and level screens, every level escaped

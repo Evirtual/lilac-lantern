@@ -44,14 +44,15 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold2);out
 .tcard em{display:inline-block;font:600 12px/1 Rubik;font-style:normal;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:99px;background:#ffffff10;color:var(--tint)}
 
 /* ---------- a kind's levels ---------- */
-#levels{justify-content:center}
+#levels{justify-content:safe center}
 .lead,.foot{margin:0 auto;max-width:400px;text-align:center;color:var(--dim);font-size:15px}
-#lvGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,170px));justify-content:center;gap:16px;width:100%}
-.ltile{display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:20px;background:linear-gradient(#ffffff10,#ffffff04);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);box-shadow:0 10px 24px #0007;text-align:center}
+/* six levels a kind: three across, two rows, sized so both rows fit the screen without scrolling */
+#lvGrid{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:12px;width:100%;margin:0 auto;max-width:min(540px,calc(((100dvh - 230px) / 2 - 78px) * .75 * 3 + 84px))}
+.ltile{flex:0 0 calc((100% - 24px) / 3);display:flex;flex-direction:column;gap:7px;padding:7px 7px 9px;border-radius:16px;min-width:0;background:linear-gradient(#ffffff10,#ffffff04);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);box-shadow:0 10px 24px #0007;text-align:center}
 .ltile:disabled{opacity:.5}
-.ltile b{font:400 15px/1.15 Bungee,sans-serif}
-.ltile small{font:500 13px/1.2 Rubik;color:var(--dim)}
-.ltile .num{position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#000a;font:700 14px Rubik;color:var(--gold2);z-index:1}
+.ltile b{font:400 clamp(11px,3.3vw,14px)/1.15 Bungee,sans-serif;text-wrap:balance}
+.ltile small{font:500 clamp(11px,3.1vw,13px)/1.2 Rubik;color:var(--dim);text-wrap:balance}
+.ltile .num{position:absolute;left:6px;top:6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#000a;font:700 13px Rubik;color:var(--gold2);z-index:1}
 .ltile .lockd{position:absolute;inset:0;display:grid;place-items:center;background:#000a;z-index:1}
 .ltile .lockd svg{width:36px;height:36px;color:var(--dim)}
 

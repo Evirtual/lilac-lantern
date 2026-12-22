@@ -19,6 +19,7 @@ Your saved game is put back when the run ends. Serve the folder (<code>npm run s
 <iframe id="stage" title="app under test"></iframe>
 <script>
 const KEY = 'lilacLantern18';
+const LEVEL_IDS = ['guest', 'musicbox', 'cellar', 'kitchen', 'seachest', 'darkroom'];   // every built level; the engine tests check this list is complete
 const backup = localStorage.getItem(KEY);
 const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
 addEventListener('pagehide', restore);   // leaving mid-run must not leave a test game behind
@@ -69,7 +70,7 @@ async function goTo(view) {
   for (let n = 0; run().view !== r.wall && Lv.views[run().view].up && n < 5; n++) await click($('zoomOut'));
   for (let n = 0; run().view !== r.wall && n < 5; n++) await click($('turnR'));
   eq(run().view, r.wall, 'turned to the wall');
-  for (const id of r.taps) { if (run().view === view) break; await tapSpot(id); }
+  for (const id of r.taps) { if (run().view === view) break; if (E().isDark(Lv, run(), run().view)) await pointAt(...centre(Lv, E().spot(Lv, id))); await tapSpot(id); }
   eq(run().view, view, 'reached ' + view);
 }
 async function solveLock(s) {
@@ -167,14 +168,18 @@ function checkSheet(id, label) {
     eq(tiles[0].querySelector('b').textContent, 'The Guest Room', 'its name');
     eq(tiles[0].querySelector('small').textContent, 'Not escaped yet', 'its line');
     eq(txt('lvFoot'), `${tiles.length} of 6 planned levels are built so far.`, 'how many are built, plainly');
+    for (const t of tiles.slice(1)) { ok(t.disabled, 'a later level waits'); eq(t.querySelector('small').textContent, 'Escape the one before', 'and says why'); }
+    S().esc.guest = 1; await click($('backBtn')); await click(q('[data-type="rooms"]'));
+    ok(!qa('.ltile')[1].disabled, 'escaping level 1 opens level 2'); delete S().esc.guest;
     await click($('backBtn'));
     eq(S().screen, 'home', 'back to the main screen');
   });
 
-  for (const id of ['guest', 'musicbox', 'cellar']) {
+  for (const id of LEVEL_IDS) {
     await t(`${id}: escaped by tapping through the screen, with the time and hints on the card and the level marked escaped`, async () => {
       await open(412, 915);
       const Lv = E().level(id);
+      for (const o of E().levelsOf(Lv.type)) if (o.n < Lv.n) S().esc[o.id] = 1;   // the levels before it, escaped
       await click(q(`[data-type="${Lv.type}"]`));
       await click(q(`[data-level="${id}"]`));
       eq(S().screen, 'play', 'playing'); eq(txt('tTitle'), Lv.name.toUpperCase(), 'title');
@@ -190,7 +195,7 @@ function checkSheet(id, label) {
       await click($('dLevels'));
       ok(/^Best \d+:\d\d, no hints$/.test(q(`[data-level="${id}"] small`).textContent), 'level screen shows the best: ' + q(`[data-level="${id}"] small`).textContent);
       await click($('backBtn'));
-      ok(/^1 of \d+ escaped$/.test(q(`[data-type="${Lv.type}"] em`).textContent), 'main screen counts it');
+      eq(q(`[data-type="${Lv.type}"] em`).textContent, `${Lv.n} of ${E().levelsOf(Lv.type).length} escaped`, 'main screen counts it');
     });
   }
 
@@ -368,7 +373,7 @@ function checkSheet(id, label) {
       ok(Math.abs(mid(rect($('types'))) - ax) <= 1.5, 'cards centred');
       await click(q('[data-type="rooms"]'));
       checkPage('levels'); for (const c of qa('.ltile')) ok(inside(rect(c), rect($('levels')), 1), 'level tile fits');
-      for (const id of ['guest', 'musicbox', 'cellar']) {
+      for (const id of LEVEL_IDS) {
         await open(w, h);
         W.__ll.goPlay(id);
         const Lv = E().level(id);

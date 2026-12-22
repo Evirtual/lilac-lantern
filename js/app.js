@@ -143,7 +143,7 @@ function goLevels(type) {
   $('lvLead').textContent = E.TYPES[type].says + '.';
   $('lvGrid').innerHTML = ls.map(L => {
     const open = unlocked(L), b = S.best[L.id];
-    const line = !open ? 'Escape the one before' : b ? `Best ${E.fmtTime(b.t)}${b.h ? '' : ', no hints'}` : S.runs[L.id] && !S.runs[L.id].escaped ? 'In progress' : 'Not escaped yet';
+    const line = !open ? 'Escape the one before' : b ? `Best ${E.fmtTime(b.t)}, ${b.h ? b.h + (b.h === 1 ? ' hint' : ' hints') : 'no hints'}` : S.runs[L.id] && !S.runs[L.id].escaped ? 'In progress' : 'Not escaped yet';
     return `<button class="ltile" data-level="${L.id}" ${open ? '' : 'disabled'}><div class="thumb"><span class="num">${L.n}</span>${open ? '' : `<span class="lockd">${lockIcon}</span>`}${thumbSvg(L, L.id)}</div><b>${L.name}</b><small>${line}</small></button>`;
   }).join('');
   $('lvFoot').textContent = ls.length < 6 ? `${ls.length} of 6 planned levels are built so far.` : '';

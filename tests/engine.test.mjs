@@ -108,6 +108,17 @@ test('the clues add up: what you find is the answer to its lock', () => {
   assert.equal(new Set(Object.values(m.heights)).size, 4, 'no two flowers the same height');
   const c = E.level('cellar');
   assert.deepEqual(E.step(c, 'arrows').pz.answer, c.painted, 'the painted arrows open the arrow lock');
+  const k = E.level('kitchen');
+  assert.deepEqual(E.step(k, 'rackDrawer').pz.answer, k.items.recipe.shows, 'the recipe card sets the spice order');
+  assert.deepEqual(k.recipe, k.items.recipe.shows, 'the card shows the recipe');
+  assert.deepEqual(E.step(k, 'lock').pz.answer, k.rows, 'the biscuit rows set the number lock');
+  assert.ok(k.rows.every(n => n >= 1 && n <= 9), 'every row can be counted');
+  const sc = E.level('seachest');
+  assert.deepEqual(E.step(sc, 'dirlock').pz.answer, Object.entries(sc.compass).sort((a, b) => a[1] - b[1]).map(([p]) => p), 'the dots by the compass points set the order');
+  const d = E.level('darkroom');
+  assert.equal(E.step(d, 'pad').pz.answer, d.dice.join(''), 'the dice on the photo are the door code');
+  assert.equal(d.items.photo.shows, d.dice.join(''), 'the photo shows those dice');
+  assert.ok(d.dice.every(n => n >= 1 && n <= 6), 'real dice');
 });
 
 test('taps that cannot work yet say why, and the dark hides things', () => {
@@ -186,4 +197,10 @@ test('no dedication anywhere: the game is about the game', () => {
     assert.ok(!/lyda/i.test(file(f)), `${f} mentions no dedication`);
     assert.ok(!/made for/i.test(file(f)), `${f}: no "made for"`);
   }
+});
+
+test('the browser tests play every built level', () => {
+  const m = file('tests/ui.html').match(/const LEVEL_IDS = (\[[^\]]*\])/);
+  assert.ok(m, 'tests/ui.html lists its levels');
+  assert.deepEqual(JSON.parse(m[1].replace(/'/g, '"')), E.LEVELS.map(L => L.id), 'every level, in order');
 });

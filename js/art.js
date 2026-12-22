@@ -37,6 +37,7 @@ const Art = (() => {
     star: 'M0 -9L2.6 -2.8L9 -2.8L3.9 1.2L5.8 8L0 4L-5.8 8L-3.9 1.2L-9 -2.8L-2.6 -2.8Z',
     cross: 'M-7 -7L7 7M7 -7L-7 7',
   };
+  const wsym = (name, x, y, s, col, w = 2.4) => (SYM[name] ? sym(name, x, y, s, col, w) : T(x, y, s * 1.25, col, name, 'font-family="Georgia,serif"'));
   const sym = (name, x, y, s, col, w = 2.4) => `<path d="${SYM[name]}" transform="translate(${f(x)} ${f(y)}) scale(${f(s / 20)})" fill="none" stroke="${col}" stroke-width="${f(w * 20 / s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
   // arrows for the cellar lock: up, right, down, left
   const ARROW = { up: 0, right: 90, down: 180, left: 270 };
@@ -48,6 +49,7 @@ const Art = (() => {
   const keyShape = (col, dark) => `<circle cx="14" cy="24" r="7" fill="none" stroke="${col}" stroke-width="3.6"/><rect x="20" y="22.2" width="20" height="3.6" rx="1.2" fill="${col}"/><rect x="33" y="25" width="3" height="5" fill="${col}"/><rect x="37.5" y="25" width="2.6" height="4" fill="${col}"/><circle cx="14" cy="24" r="7" fill="none" stroke="${dark}" stroke-width=".8" opacity=".6"/>`;
   // a paper tag on the key: whole, or torn down the middle with a jagged edge
   const tag = (digits, torn) => { const w = torn ? 14 : 30, d = torn ? 'M3 30h12l-2 3 2 3-2 3 2 2-2 3H3z' : 'M1 30h30v14H1z'; return `<g transform="rotate(-12 14 30)"><path d="${d}" fill="#f1e6cc"/><text x="${torn ? 9 : 16}" y="37.5" font-size="${torn ? 8.5 : 8}" text-anchor="middle" dominant-baseline="central" font-family="Rubik,system-ui" font-weight="700" fill="#3a2a40" letter-spacing=".5">${digits}</text></g><path d="M10 26l2 4" stroke="#8a6a3a" stroke-width="1"/>`; };
+const die = (x, y, w, n, col = '#2a2a2a') => { const q = w / 4, P2 = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[n]; return R(x - w / 2, y - w / 2, w, w, '#f6f2ea', `rx="${w / 5}"`) + P2.map(([a, b]) => C(x + a * q, y + b * q, w / 10, col)).join(''); };
   const ICON = {
     torch: () => `<defs>${metal('iM1')}</defs>` + torchBody('iM1', '#8a98a8'),
     lit: () => `<defs>${metal('iM2')}<radialGradient id="iB"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#ffd86a" stop-opacity="0"/></radialGradient></defs><circle cx="40" cy="10" r="12" fill="url(#iB)"/>` + torchBody('iM2', '#fff8d0'),
@@ -61,6 +63,15 @@ const Art = (() => {
     tinyKey: () => `<g transform="translate(24 24) scale(.8) translate(-24 -24)">${keyShape('#e8c86a', '#7a5a20')}</g>`,
     fuse: () => `<g transform="rotate(-30 24 24)"><rect x="12" y="18" width="24" height="12" rx="3" fill="#bfe3ff" opacity=".6"/><rect x="8" y="17" width="7" height="14" rx="1.5" fill="#c0c6cc"/><rect x="33" y="17" width="7" height="14" rx="1.5" fill="#c0c6cc"/><path d="M15 24h18" stroke="#c46a3a" stroke-width="1.2"/></g>`,
     padKey: () => keyShape('#9aa4ae', '#3a4048'),
+    recipe: () => `<g transform="rotate(-6 24 24)"><rect x="4" y="9" width="40" height="30" rx="2" fill="#f4ead2"/><path d="M8 15h22" stroke="#8a5a3a" stroke-width="1.6"/>` + ['red', 'yellow', 'green', 'brown'].map((k, i) => C(10 + i * 9.5, 28, 3.6, SPICE[k]) + T(10 + i * 9.5, 35.5, 4.5, '#6a4a3a', i + 1)).join('') + '</g>',
+    matches: () => `<g transform="rotate(-18 24 24)"><rect x="8" y="16" width="32" height="18" rx="2" fill="#c8402a"/><rect x="8" y="16" width="32" height="5" fill="#f2d24a"/><rect x="26" y="9" width="2.6" height="14" fill="#e8d0a0"/><ellipse cx="27.3" cy="9" rx="2.4" ry="3" fill="#a0201a"/><rect x="11" y="29" width="26" height="3" fill="#5a2a1a" opacity=".6"/></g>`,
+    ice: () => `<rect x="7" y="9" width="34" height="30" rx="6" fill="#bfe6f6" opacity=".85"/><g transform="translate(6 6) scale(.75)" opacity=".75">${keyShape('#d6a94a', '#6a4a10')}</g><rect x="7" y="9" width="34" height="30" rx="6" fill="url(#gGlass)"/><path d="M12 14l8 0M12 18l4 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`,
+    brassKey: () => `<g transform="rotate(-20 24 24)">${keyShape('#e0b04a', '#6a4a10')}</g>`,
+    knife: () => `<g transform="rotate(-38 24 24)"><path d="M22 21h20c2 0 3 1.5 1 3l-4 3H22z" fill="#d6dce2"/><path d="M22 21h20" stroke="#fff" stroke-width=".8"/><rect x="5" y="20" width="18" height="8" rx="3" fill="#7a4a2a"/><circle cx="10" cy="24" r="1" fill="#d6a94a"/><circle cx="17" cy="24" r="1" fill="#d6a94a"/></g>`,
+    magnet: () => `<path d="M10 30c-2-8 4-16 12-18 8-2 16 2 17 10 1 8-5 14-13 15-8 1-14-1-16-7z" fill="#2e2a2c"/><path d="M14 22c3-5 9-7 14-6" stroke="#6a6468" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="20" cy="28" r="1.2" fill="#b8c0c8"/><circle cx="29" cy="24" r="1" fill="#b8c0c8"/><circle cx="26" cy="32" r="1.1" fill="#b8c0c8"/>`,
+    film: () => `<rect x="10" y="12" width="18" height="26" rx="3" fill="#1e1e1e"/><rect x="12" y="8" width="14" height="5" rx="1.5" fill="#5a5a5a"/><rect x="10" y="16" width="18" height="7" fill="#e8b020"/><path d="M28 18h12v14H28" fill="#3a2a1a"/><path d="M30 19v2M34 19v2M38 19v2M30 29v2M34 29v2M38 29v2" stroke="#e8d8b0" stroke-width="1.2"/>`,
+    bulb: () => `<circle cx="24" cy="20" r="11" fill="#c8202a"/><circle cx="20" cy="16" r="3.5" fill="#ff8a8a" opacity=".7"/><rect x="18" y="29" width="12" height="10" rx="1.5" fill="#b8b8b8"/><path d="M18 32h12M18 35h12" stroke="#777" stroke-width="1"/>`,
+    photo: () => `<g transform="rotate(-5 24 24)"><rect x="3" y="9" width="42" height="30" rx="1.5" fill="#f2f2ee"/><rect x="6" y="12" width="36" height="24" fill="#2a2228"/>` + [3, 6, 2].map((n, i) => die(13 + i * 11, 24, 9, n)).join('') + '</g>',
   };
   const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${(ICON[id] || ICON.battery)()}</svg>`;
 
@@ -77,7 +88,7 @@ const Art = (() => {
       s += `<g data-pz="${k}" class="pzk" role="button" aria-label="Wheel ${k + 1}: ${pz.syms[v]}">`
         + `<rect x="${x - 26}" y="232" width="52" height="128" rx="12" fill="#1c1208"/>`
         + `<rect x="${x - 23}" y="236" width="46" height="120" rx="10" fill="url(#gWheel)"/>`
-        + sym(pz.syms[prev], x, 254, 14, '#4a3410', 2) + sym(pz.syms[v], x, 296, 26, '#2a1a04', 3) + sym(pz.syms[next], x, 338, 14, '#4a3410', 2)
+        + wsym(pz.syms[prev], x, 254, 14, '#4a3410', 2) + wsym(pz.syms[v], x, 296, 26, '#2a1a04', 3) + wsym(pz.syms[next], x, 338, 14, '#4a3410', 2)
         + `<rect x="${x - 23}" y="236" width="46" height="120" rx="10" fill="url(#gWheelShade)" pointer-events="none"/>`
         + `<rect x="${x - 26}" y="232" width="52" height="128" fill="transparent"/></g>`;
     }
@@ -89,7 +100,7 @@ const Art = (() => {
     let s = shadow(180, 452, 120, 14, .6) + `<rect x="80" y="44" width="200" height="400" rx="22" fill="url(#gSteel)"/>`
       + `<rect x="80" y="44" width="200" height="400" rx="22" fill="#000" filter="url(#fGrain)"/>`
       + `<rect x="100" y="66" width="160" height="58" rx="8" fill="#0e1a14"/>`
-      + T(180, 96, 32, '#7dffb0', (st.v + '____').slice(0, 4).split('').join(' '), 'font-family="ui-monospace,Consolas,monospace" letter-spacing="2"')
+      + T(180, 96, 32, '#7dffb0', (st.v + '_'.repeat(pz.answer.length)).slice(0, pz.answer.length).split('').join(' '), 'font-family="ui-monospace,Consolas,monospace" letter-spacing="2"')
       + C(250, 140, 5, solved ? '#4dff88' : '#ff4a4a') + glow(250, 140, 22, solved ? 'Green' : 'Red', .9);
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'OK'];
     keys.forEach((k, i) => {
@@ -106,8 +117,29 @@ const Art = (() => {
     tulip: (x, y) => P(`M${x - 12} ${y - 10}c0 16 4 22 12 22s12-6 12-22l-6 6-6-10-6 10z`, '#f07a2a') + P(`M${x - 6} ${y - 4}l6-10 6 10`, 'none', 'stroke="#ffb070" stroke-width="2"'),
     daisy: (x, y) => [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(a => `<ellipse cx="${x}" cy="${y - 10}" rx="3" ry="8" fill="#fffdf4" transform="rotate(${a} ${x} ${y})"/>`).join('') + C(x, y, 6, '#f2c418'),
   };
+  const SPICE = { red: '#b8321e', yellow: '#e0a820', green: '#5a7a2a', brown: '#6a3a1a' };
+  function spiceJar(x, y, col, pressed) {
+    const d = pressed ? 6 : 0;
+    return shadow(x, y + 62, 26, 6, .6) + `<g transform="translate(0 ${d})">`
+      + R(x - 24, y - 50, 48, 104, '#d8e2e4', 'rx="10" opacity=".35"') + R(x - 21, y - 8, 42, 58, col, 'rx="8"') + R(x - 21, y - 8, 42, 58, '#000', 'rx="8" filter="url(#fGrain)"')
+      + R(x - 24, y - 50, 48, 104, 'url(#gGlass)', 'rx="10"') + R(x - 16, y - 44, 6, 86, '#fff', 'rx="3" opacity=".22"')
+      + R(x - 26, y - 66, 52, 18, 'url(#gGold)', 'rx="4"') + R(x - 26, y - 58, 52, 2, '#5a3e10', 'opacity=".5"') + '</g>';
+  }
+  const POINT = { N: [180, 150], E: [290, 260], S: [180, 370], W: [70, 260] };
   function order(pz, st, kind, solved) {
     let s = '';
+    if (kind === 'spice') {
+      pz.answer.forEach((_, i) => { const x = 180 + (i - 1.5) * 30, on = solved || i < st.v.length; s += C(x, 96, 7, on ? '#ffe08a' : '#2a1c10', 'stroke="#000" stroke-opacity=".5"') + (on ? glow(x, 96, 20, 'Warm', .9) : ''); });
+      pz.keys.forEach((k, i) => { const x = 72 + i * 72, y = 230; s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k} spice">` + spiceJar(x, y, SPICE[k], solved || st.v.includes(k)) + R(x - 32, y - 70, 64, 140, 'transparent') + '</g>'; });
+      return s;
+    }
+    if (kind === 'compass') {
+      s += C(180, 260, 150, 'url(#gBrassRim)') + C(180, 260, 136, '#1c2a32') + C(180, 260, 136, 'url(#gDome)', 'opacity=".35"');
+      for (let a = 0; a < 360; a += 15) s += L(180 + 128 * Math.cos(a * Math.PI / 180), 260 + 128 * Math.sin(a * Math.PI / 180), 180 + (a % 45 ? 120 : 112) * Math.cos(a * Math.PI / 180), 260 + (a % 45 ? 120 : 112) * Math.sin(a * Math.PI / 180), '#d6a94a', a % 45 ? 1 : 2);
+      pz.answer.forEach((_, i) => { const x = 180 + (i - 1.5) * 30, on = solved || i < st.v.length; s += C(x, 446, 7, on ? '#ffe08a' : '#2a1c10', 'stroke="#000" stroke-opacity=".5"') + (on ? glow(x, 446, 20, 'Warm', .9) : ''); });
+      pz.keys.forEach(k => { const [x, y] = POINT[k]; s += `<g data-pz="${k}" class="pzk" role="button" aria-label="Point ${k}">` + shadow(x, y + 5, 34, 30, .5) + C(x, y, 36, 'url(#gBrassRim)') + C(x, y, 29, '#e8dcc0') + C(x, y, 29, 'url(#gDome)', 'opacity=".45"') + T(x, y + 1, 30, '#3a2410', k, 'font-family="Georgia,serif"') + C(x, y, 36, 'transparent') + '</g>'; });
+      return s;
+    }
     const n = pz.answer.length, cells = kind === 'flower' ? [[120, 200], [240, 200], [120, 320], [240, 320]] : [[180, 170], [270, 260], [180, 350], [90, 260]];
     // progress lamps: how many presses so far
     for (let i = 0; i < n; i++) { const x = 180 + (i - (n - 1) / 2) * 30, on = solved || i < st.v.length; s += C(x, kind === 'flower' ? 110 : 440, 7, on ? '#ffe08a' : '#2a1c10', 'stroke="#000" stroke-opacity=".5"') + (on ? glow(x, kind === 'flower' ? 110 : 440, 20, 'Warm', .9) : ''); }
@@ -174,8 +206,16 @@ const Art = (() => {
     <filter id="fSoft2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2"/></filter>
     <filter id="fChalk" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
     <filter id="fFuzz" x="-50%" y="-50%" width="200%" height="200%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feDisplacementMap in="SourceGraphic" scale="6"/><feGaussianBlur stdDeviation=".6"/></filter>
+    <linearGradient id="gWallCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a89a7e"/><stop offset=".6" stop-color="#b8aa8c"/><stop offset="1" stop-color="#8c7e64"/></linearGradient>
+    <pattern id="pTiles" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#fff" fill-opacity=".05"/><path d="M0 .5H30M.5 0V30" stroke="#3a3226" stroke-opacity=".45"/><path d="M2 3h10" stroke="#fff" stroke-opacity=".12" stroke-width="2"/></pattern>
+    <linearGradient id="gEnamel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c8ccc4"/><stop offset=".4" stop-color="#eef0e8"/><stop offset="1" stop-color="#a4a89e"/></linearGradient>
+    <linearGradient id="gIce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8f8ff"/><stop offset="1" stop-color="#8ac4dc"/></linearGradient>
+    <linearGradient id="gSea2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a4430"/><stop offset=".5" stop-color="#43301e"/><stop offset="1" stop-color="#2a1c10"/></linearGradient>
+    <linearGradient id="gIron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5e62"/><stop offset="1" stop-color="#24282c"/></linearGradient>
+    <linearGradient id="gDarkWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2628"/><stop offset="1" stop-color="#3a3436"/></linearGradient>
+    <linearGradient id="gDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6ff"/><stop offset=".6" stop-color="#f4f0d8"/><stop offset="1" stop-color="#8ab46a"/></linearGradient>
     <clipPath id="cFloor330"><rect y="330" width="360" height="150"/></clipPath>`;
 
-  return { f, R, P, C, E, L, T, G, shadow, glow, vignette, grain, boards, room, sym, arrow, icon, dial, keypad, order, FLOWER, DEFS };
+  return { f, R, P, C, E, L, T, G, shadow, glow, vignette, grain, boards, room, sym, arrow, icon, dial, keypad, order, FLOWER, SPICE, die, DEFS };
 })();
 globalThis.Art = Art;

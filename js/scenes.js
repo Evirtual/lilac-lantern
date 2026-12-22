@@ -166,7 +166,7 @@ const Scenes = (() => {
     },
     keypad(st) {
       return R(0, 0, 360, 480, 'url(#gWallLilac)') + R(0, 0, 360, 480, 'url(#pPaper)') + grain(0, 0, 360, 480)
-        + keypad({ answer: '4186' }, st.pz, done(st, 'keypad')) + glow(-40, 200, 420, 'Warm', .5) + vignette(.8);
+        + keypad(st.L.steps.find(s => s.id === 'keypad').pz, st.pz, done(st, 'keypad')) + glow(-40, 200, 420, 'Warm', .5) + vignette(.8);
     },
   };
 
@@ -332,7 +332,269 @@ const Scenes = (() => {
     },
   };
 
-  const ALL = { guest, musicbox: box, cellar };
+  // an item's picture placed in a scene
+  const ic = (id, x, y, s = 1, rot = 0) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${rot} 24 24)">` + Art.icon(id).replace(/<\/?svg[^>]*>/g, '') + '</g>';
+  const lockOf = (st, id) => st.L.steps.find(s => s.id === id).pz;
+
+  // ------------------------------------------------------------------ THE KITCHEN
+  const kitchenRoom = () => room({ wall: 'url(#gWallCream)', paper: false }) + R(0, 120, 360, 196, 'url(#pTiles)') + R(0, 118, 360, 3, '#6a5e48');
+  const ceilingLamp = x => Ln(x, 0, x, 22, '#222', 1.5) + P(`M${x - 22} 34l8-14h28l8 14z`, '#3a5a4a') + E(x, 34, 22, 3, '#fff4d0') + glow(x, 40, 380, 'Warm', .8);
+  const kitchen = {
+    stove(st) {
+      let s = kitchenRoom() + ceilingLamp(150);
+      // the hood
+      s += P('M70 42h160l-18 62H88z', 'url(#gEnamel)') + R(84, 102, 132, 8, '#8a8e86', 'rx="2"') + R(84, 109, 132, 3, '#0005');
+      // the spice rack: two little shelves of jars, a drawer below
+      s += shadow(278, 182, 60, 6, .5) + R(214, 92, 122, 82, 'url(#gWoodLt)', 'filter="url(#fWood)" rx="3"') + R(220, 98, 110, 70, '#3a2414', 'rx="2"');
+      for (const y of [130, 164]) s += R(218, y, 114, 5, 'url(#gWoodLt)');
+      const jar = (x, y, c) => R(x - 7, y - 22, 14, 22, c, 'rx="3"') + R(x - 7, y - 22, 14, 22, 'url(#gGlass)', 'rx="3"') + R(x - 8, y - 27, 16, 6, 'url(#gGold)', 'rx="2"');
+      ['red', 'brown', 'green', 'yellow'].forEach((k, i) => s += jar(234 + i * 26, 130, Art.SPICE[k]));
+      ['green', 'red', 'yellow', 'brown'].forEach((k, i) => s += jar(234 + i * 26, 164, Art.SPICE[k]));
+      const out = done(st, 'rackDrawer') ? 8 : 0;
+      s += R(242, 172 + out * .2, 66, 14 + out, 'url(#gWoodLt)', 'rx="2" filter="url(#fWood)"') + E(275, 179 + out * .6, 4, 2.5, 'url(#gGold)');
+      // the stove: cooktop seen from above, knobs, oven door with a window
+      s += shadow(140, 404, 120, 10, .7) + R(30, 232, 220, 168, 'url(#gEnamel)') + R(30, 232, 220, 168, '#000', 'filter="url(#fGrain)"')
+        + P('M26 234h228l-10-58H36z', '#24262a') + P('M26 234h228l-2 4H28z', '#8a8e86');
+      const ring = (x, on) => E(x, 208, 34, 12, '#111') + E(x, 208, 26, 9, 'none', 'stroke="#4a4c50" stroke-width="3"') + E(x, 208, 12, 4, '#33363a')
+        + (on ? E(x, 206, 27, 9, 'none', 'stroke="#6ab4ff" stroke-width="4" filter="url(#fSoft2)"') + E(x, 206, 27, 9, 'none', 'stroke="#d8f0ff" stroke-width="1.5"') + C(x, 206, 60, 'url(#gGlowWhite)', 'opacity=".5" style="mix-blend-mode:screen"') : '');
+      s += ring(85, done(st, 'flame')) + ring(190, false);
+      // the pan: empty, or water with the key once the ice has melted
+      s += shadow(190, 220, 46, 8, .5) + R(240, 196, 52, 8, '#2a2a2a', 'rx="4"') + P('M146 200v12c0 10 88 10 88 0v-12z', '#5a5e64') + E(190, 200, 44, 14, '#8a9098') + E(190, 201, 38, 11, '#2a2e34');
+      if (done(st, 'thaw')) {
+        s += E(190, 202, 37, 10, '#4a7a96', 'opacity=".85"') + E(180, 199, 14, 3, '#fff', 'opacity=".3"');
+        if (!done(st, 'brassKey')) s += ic('brassKey', 166, 178, .9, 10);
+        if (done(st, 'flame')) s += P('M170 180c-6-10 6-14 0-24M192 178c-6-10 6-14 0-24M212 180c-6-10 6-14 0-24', 'none', 'stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round" filter="url(#fSoft2)"');
+      }
+      s += R(30, 238, 220, 18, '#b8bcb4');
+      [60, 100, 180, 220].forEach(x => s += C(x, 247, 6, '#2a2a2a') + R(x - 1, 241, 2, 6, '#ddd'));
+      s += R(44, 262, 192, 126, '#cfd2ca', 'rx="6"') + R(44, 262, 192, 126, 'none', 'stroke="#7a7e76" stroke-width="2" rx="6"') + R(62, 266, 156, 8, '#7a7e76', 'rx="4"')
+        + R(66, 286, 148, 80, '#121214', 'rx="6"') + R(66, 286, 148, 80, 'url(#gGlass)', 'rx="6"');
+      if (done(st, 'oven')) s += P('M44 388h192l18 52H26z', '#cfd2ca') + R(66, 392, 148, 30, '#121214', 'transform="translate(0 4)"');
+      // a cupboard to the right
+      s += R(262, 200, 98, 200, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(256, 192, 104, 10, 'url(#gWoodLt)') + R(272, 214, 78, 170, 'none', 'stroke="#2a160a" stroke-opacity=".6" stroke-width="2"') + E(282, 300, 3, 6, 'url(#gGold)');
+      return s + vignette(.9);
+    },
+    rack(st) {
+      let s = R(0, 0, 360, 480, 'url(#gWallCream)') + R(0, 0, 360, 480, 'url(#pTiles)') + R(16, 70, 328, 380, 'url(#gWoodLt)', 'filter="url(#fWood)" rx="8"') + R(30, 84, 300, 352, '#3a2414', 'rx="4"')
+        + R(30, 292, 300, 12, 'url(#gWoodLt)') + R(30, 304, 300, 4, '#0007');
+      s += order(lockOf(st, 'rackDrawer'), st.pz, 'spice', done(st, 'rackDrawer'));
+      // the little drawer under the shelf
+      const open = done(st, 'rackDrawer');
+      if (open) {
+        s += R(90, 372, 180, 26, '#1a0e06') + P('M80 392h200l14 44H66z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + P('M90 396h180l8 22H82z', '#2a1a0e');
+        if (!done(st, 'matches')) s += ic('matches', 154, 384, 1.1);
+      } else s += R(90, 380, 180, 46, 'url(#gWoodLt)', 'filter="url(#fWood)" rx="3"') + R(90, 380, 180, 46, 'none', 'stroke="#2a160a" stroke-opacity=".6" rx="3"') + E(180, 403, 9, 5, 'url(#gGold)');
+      return s + glow(180, -40, 420, 'Warm', .5) + vignette(.85);
+    },
+    ovenIn(st) {
+      let s = R(0, 0, 360, 480, '#141010') + P('M0 0h360L300 90H60z', '#221a18') + P('M0 0l60 90v290L0 480z', '#1c1514') + P('M360 0l-60 90v290l60 100z', '#1c1514') + P('M60 380h240l60 100H0z', '#100c0c')
+        + R(60, 90, 240, 290, '#191312') + [130, 260].map(y => Ln(70, y, 290, y, '#5a5048', 2)).join('');
+      // the tray: rows of biscuits, counted top to bottom
+      s += shadow(180, 400, 160, 14, .7) + P('M70 180h220l50 200H20z', '#4a4c50') + P('M76 186h208l44 188H32z', '#2e3034');
+      const rowsY = [220, 278, 346], size = [11, 13, 15];
+      st.L.rows.forEach((n, r) => {
+        // a row fits inside the tray where it lies; biscuits sit evenly, never touching
+        const y = rowsY[r], room = 180 - (76 - (y - 186) * 44 / 188) - size[r] - 10, gap = n > 1 ? Math.min(size[r] * 2.8, 2 * room / (n - 1)) : 0, half = gap * (n - 1) / 2;
+        for (let k = 0; k < n; k++) { const x = n > 1 ? 180 - half + k * gap : 180; s += E(x, y + 3, size[r], size[r] * .5, '#000', 'opacity=".4"') + E(x, y, size[r], size[r] * .55, '#c8884a') + E(x - size[r] * .25, y - size[r] * .15, size[r] * .45, size[r] * .2, '#e8b070', 'opacity=".8"') + C(x + 2, y, 1.4, '#5a3014'); }
+      });
+      return s + glow(180, 480, 420, 'Warm', .6) + vignette(1);
+    },
+    fridge(st) {
+      let s = kitchenRoom() + ceilingLamp(210);
+      // a window, night outside
+      s += R(284, 74, 66, 110, '#d8ccc0') + R(290, 80, 54, 98, 'url(#gSky)') + R(315, 80, 4, 98, '#d8ccc0') + R(290, 127, 54, 4, '#d8ccc0') + R(280, 182, 74, 6, '#e8dcd0');
+      // the fridge
+      s += shadow(180, 404, 96, 10, .7) + R(96, 52, 168, 352, '#8a8e86', 'rx="14"') + R(100, 56, 160, 344, 'url(#gEnamel)', 'rx="12"') + R(100, 56, 160, 344, '#000', 'rx="12" filter="url(#fGrain)"')
+        + R(100, 170, 160, 4, '#7a7e76') + R(236, 80, 8, 70, '#9aa09a', 'rx="4"') + R(236, 190, 8, 110, '#9aa09a', 'rx="4"');
+      if (done(st, 'freezer')) s += R(104, 60, 152, 108, '#d8eef4', 'rx="8"') + R(104, 60, 152, 108, 'url(#gGlass)', 'rx="8"') + R(112, 120, 136, 3, '#9ab') + R(132, 132, 60, 30, '#cfe8f0', 'rx="4"')
+        + P('M100 58L44 74v88l56 8z', 'url(#gEnamel)') + R(48, 96, 5, 50, '#9aa09a', 'rx="2"');
+      // magnets and a child's drawing of the house
+      s += R(124, 196, 64, 80, '#f8f4ea', 'transform="rotate(-4 156 236)"') + P('M136 256v-24l20-16 20 16v24z', 'none', 'stroke="#c8402a" stroke-width="2.5" transform="rotate(-4 156 236)"') + C(170, 210, 6, '#f2c418', 'transform="rotate(-4 156 236)"')
+        + C(156, 198, 5, '#c8402a') + R(200, 220, 30, 18, '#3a7ac8', 'rx="4"') + C(214, 270, 9, '#5aa04a') + R(130, 290, 40, 10, '#f07a2a', 'rx="5"');
+      // a chair and table edge on the left
+      s += R(0, 250, 70, 10, 'url(#gWoodLt)') + R(8, 260, 6, 120, 'url(#gWood)') + R(56, 260, 6, 120, 'url(#gWood)');
+      return s + vignette(.9);
+    },
+    freezer(st) {
+      let s = R(0, 0, 360, 480, '#cfe4ec') + R(0, 0, 360, 480, '#fff', 'filter="url(#fGrain)" opacity=".5"') + P('M0 0h360l-40 60H40z', '#e8f6fa') + P('M0 480h360l-40-60H40z', '#a8c8d4')
+        + R(40, 60, 280, 360, '#dcf0f6') + R(40, 60, 280, 360, 'url(#gGlass)');
+      for (let x = 52; x < 320; x += 22) s += Ln(x, 200, x, 210, '#9ab8c4', 1.5);
+      s += R(40, 196, 280, 5, '#b8ccd4') + R(40, 210, 280, 3, '#9ab8c4');
+      // frozen peas and an ice tray
+      s += R(70, 120, 90, 74, '#3a8a3a', 'rx="10"') + R(70, 120, 90, 20, '#2a6a2a', 'rx="8"') + C(100, 160, 6, '#7ac85a') + C(116, 166, 6, '#7ac85a') + C(132, 158, 6, '#7ac85a')
+        + R(196, 166, 100, 26, '#f4fbff', 'rx="4"') + [0, 1, 2, 3].map(k => R(202 + k * 24, 170, 18, 18, '#cfe8f4', 'rx="3"')).join('');
+      // frost along the edges
+      s += P('M40 60c20 8 30 0 50 6s30 0 60 4 60-4 80 2 50 0 90-6v10H40z', '#fff', 'opacity=".7" filter="url(#fSoft2)"');
+      if (!done(st, 'ice')) s += shadow(180, 342, 64, 8, .4) + R(120, 252, 120, 88, 'url(#gIce)', 'rx="12" opacity=".9"') + ic('brassKey', 140, 268, 1.6, -8) + R(120, 252, 120, 88, 'url(#gGlass)', 'rx="12"') + P('M132 262h40M132 272h20', 'none', 'stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"');
+      return s + glow(180, 40, 360, 'White', .5) + vignette(.7);
+    },
+    back(st) {
+      let s = kitchenRoom() + ceilingLamp(200);
+      // the back door: a window onto the night, a number lock on a hasp, a keyhole
+      s += R(144, 58, 172, 362, '#2a1a10') + R(150, 64, 160, 352, 'url(#gWood)', 'filter="url(#fWoodV)"');
+      if (done(st, 'out')) s += R(150, 64, 160, 352, 'url(#gDay)') + glow(230, 260, 300, 'White', 1) + P('M150 64l-56 20v320l56 12z', 'url(#gWood)', 'filter="url(#fWoodV)"');
+      else {
+        s += R(170, 84, 120, 100, '#d8ccc0') + R(176, 90, 108, 88, 'url(#gSky)') + R(228, 90, 4, 88, '#d8ccc0') + C(256, 112, 7, '#f6f0d8');
+        for (const [y, h] of [[204, 80], [300, 100]]) s += R(170, y, 120, h, 'none', 'stroke="#1a0c04" stroke-opacity=".45" stroke-width="3"');
+        // the hasp and its number lock
+        s += R(222, 236, 56, 12, '#5a5e62', 'rx="3"');
+        if (done(st, 'lock')) s += `<g transform="rotate(28 252 252)">` + R(240, 252, 28, 34, 'url(#gBrassBody)', 'rx="4"') + '</g>';
+        else s += P('M240 250v-8a12 12 0 0 1 24 0v8', 'none', 'stroke="#9aa4ae" stroke-width="4"') + R(234, 248, 36, 38, 'url(#gBrassBody)', 'rx="5"') + [0, 1, 2].map(k => R(239 + k * 9.5, 258, 7, 18, '#2a1a04', 'rx="2"')).join('');
+        s += R(236, 296, 36, 40, 'url(#gGold)', 'rx="5"') + C(254, 310, 3.5, '#1a0c04') + P('M252 310h4l1.5 10h-7z', '#1a0c04');
+      }
+      // the counter, a bowl of lemons, the recipe card under it
+      s += P('M0 334h146l8 26H0z', '#d8d0c0') + R(0, 360, 150, 86, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(10, 372, 60, 64, 'none', 'stroke="#2a160a" stroke-opacity=".5" stroke-width="2"') + R(80, 372, 60, 64, 'none', 'stroke="#2a160a" stroke-opacity=".5" stroke-width="2"');
+      const card = '<g transform="rotate(-6 106 348)">' + R(78, 336, 58, 22, '#f4ead2') + Ln(84, 342, 112, 342, '#8a5a3a', 1.5) + ['red', 'yellow', 'green', 'brown'].map((k, i) => C(88 + i * 12, 351, 3.5, Art.SPICE[k])).join('') + '</g>';
+      // until the bowl is lifted only a corner of the card shows from under it
+      if (!done(st, 'recipe')) s += done(st, 'bowl') ? card : P('M124 338l14-2 2 10-14 2z', '#f4ead2');
+      const bx = done(st, 'bowl') ? 36 : 82;
+      s += shadow(bx, 344, 46, 6, .5) + P(`M${bx - 46} 318c4 30 88 30 92 0z`, '#3a6a8a') + E(bx, 318, 46, 8, '#2a4a6a') + C(bx - 18, 312, 12, '#f2d02a') + C(bx + 4, 308, 13, '#f6d830') + C(bx + 24, 314, 11, '#e8c420') + C(bx - 6, 304, 4, '#fff8a0', 'opacity=".5"');
+      // a doormat
+      s += P('M156 432h148l18 36H138z', '#6a4a2a', 'filter="url(#fCloth)"');
+      return s + vignette(.9);
+    },
+    lock(st) {
+      return R(0, 0, 360, 480, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(150, 60, 60, 120, '#5a5e62', 'rx="6"')
+        + dial(lockOf(st, 'lock'), st.pz, done(st, 'lock')) + glow(-40, 80, 420, 'Warm', .55) + vignette(.8);
+    },
+  };
+
+  // ------------------------------------------------------------------ THE SEA CHEST
+  function chestSide(st, w, inner, lidOpen = false) {
+    const x0 = 180 - w / 2, x1 = 180 + w / 2;
+    let s = R(0, 0, 360, 480, '#160e08');
+    for (let x = 0; x < 360; x += 40) s += R(x, 0, 40, 330, x % 80 ? '#2a1c12' : '#24180e', 'filter="url(#fWoodV)"') + Ln(x, 0, x, 330, '#0a0604', 2);
+    s += R(0, 330, 360, 150, 'url(#gFloor)', 'filter="url(#fWood)"') + Art.boards(330, 480, 180, 190, 40) + R(0, 326, 360, 6, '#0008');
+    // a ship's lantern
+    s += Ln(56, 0, 56, 60, '#222', 2) + R(42, 60, 28, 8, '#3a3a3a', 'rx="2"') + R(44, 68, 24, 38, '#ffd890', 'opacity=".85"') + R(44, 68, 24, 38, 'none', 'stroke="#2a2a2a" stroke-width="3"') + R(40, 104, 32, 6, '#3a3a3a', 'rx="2"') + glow(56, 88, 160, 'Candle', 1);
+    // a porthole
+    s += C(292, 120, 34, 'url(#gBrassRim)') + C(292, 120, 26, '#0c1a30') + C(300, 112, 3, '#cfe0ff', 'opacity=".7"');
+    s += shadow(180, 386, w / 2 + 24, 14, .8);
+    s += R(x0, 200, w, 180, 'url(#gSea2)', 'filter="url(#fWood)"') + [245, 290, 335].map(y => Ln(x0, y, x1, y, '#140a04', 2, 'stroke-opacity=".7"')).join('');
+    s += [x0 + 14, x1 - 26].map(x => R(x, 200, 12, 180, 'url(#gIron)') + [214, 290, 366].map(y => C(x + 6, y, 2.2, '#9aa0a6')).join('')).join('');
+    s += inner;
+    if (lidOpen) s += R(x0 - 6, 190, w + 12, 12, 'url(#gIron)') + P(`M${x0 - 4} 192L${x0 + 20} 60H${x1 - 20}L${x1 + 4} 192z`, 'url(#gSea2)', 'filter="url(#fWood)" opacity=".95"');
+    else s += P(`M${x0 - 4} 204V178Q180 126 ${x1 + 4} 178V204z`, 'url(#gSea2)', 'filter="url(#fWood)"') + P(`M${x0 - 4} 178Q180 126 ${x1 + 4} 178`, 'none', 'stroke="#000" stroke-opacity=".4" stroke-width="2"') + R(x0 - 6, 196, w + 12, 10, 'url(#gIron)');
+    s += glow(56, 88, 520, 'Candle', .35);
+    return s + vignette(1.1);
+  }
+  const POINTS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
+  const chest = {
+    front(st) {
+      let i = '';
+      // the compass-point lock: a brass plate with four letters
+      i += R(140, 262, 80, 76, 'url(#gBrassBody)', 'rx="8"') + C(180, 300, 26, '#2a1c10');
+      Object.entries(POINTS).forEach(([k, [dx, dy]]) => i += T(180 + dx * 16, 300 + dy * 16, 11, '#f3d68a', k, 'font-family="Georgia,serif"'));
+      i += C(180, 300, 3, '#f3d68a') + C(180, 300, 3, done(st, 'dirlock') ? '#4dff88' : '#f3d68a');
+      if (done(st, 'dirlock')) i += glow(180, 200, 120, 'Warm', .8);
+      return chestSide(st, 240, i);
+    },
+    right(st) {
+      let i = '';
+      if (done(st, 'plate')) {
+        // the plate hangs down from its hinge, showing its back
+        i += R(134, 256, 92, 60, '#0e0804', 'rx="4"') + P('M130 318h100l6 30H124z', '#8a6420') + P('M130 318h100l1 5H129z', '#f3d68a', 'opacity=".6"') + [148, 212].map(x => C(x, 320, 2.5, '#4a3410')).join('');
+        if (!done(st, 'knife')) i += ic('knife', 150, 260, 1.2, 50);
+      } else i += R(130, 252, 100, 66, 'url(#gBrassBody)', 'rx="6"') + R(138, 260, 84, 50, 'none', 'stroke="#6a4a14" stroke-width="1.5" rx="4"') + [[138, 260], [222, 260], [138, 310], [222, 310]].map(([x, y]) => C(x, y, 3, '#6a4a14')).join('')
+        + P('M156 292c10-14 18-14 24 0s14 14 24 0', 'none', 'stroke="#6a4a14" stroke-width="2"');
+      return chestSide(st, 160, i);
+    },
+    back(st) {
+      const settled = done(st, 'needle');
+      let i = C(180, 280, 60, 'url(#gBrassRim)') + C(180, 280, 50, '#efe4c8') + C(180, 280, 50, 'url(#gDome)', 'opacity=".4"');
+      Object.entries(POINTS).forEach(([k, [dx, dy]]) => i += T(180 + dx * 38, 280 + dy * 38, 12, '#3a2410', k, 'font-family="Georgia,serif"'));
+      if (settled) Object.entries(st.L.compass).forEach(([k, n]) => { const [dx, dy] = POINTS[k]; for (let d = 0; d < n; d++) { const t = (d - (n - 1) / 2) * 7; i += C(180 + dx * 24 + dy * t, 280 + dy * 24 + dx * t, 2.2, '#8a1a1a'); } });
+      const a = settled ? 0 : 118;
+      if (!settled) i += C(180, 280, 30, 'none', 'stroke="#3a2410" stroke-opacity=".25" stroke-width="8" stroke-dasharray="20 14"');
+      i += `<g transform="rotate(${a} 180 280)">` + P('M180 246l6 34h-12z', '#b8202a') + P('M180 314l6-34h-12z', '#2a2a2a') + '</g>' + C(180, 280, 4, 'url(#gGold)');
+      if (done(st, 'needle')) i += ic('magnet', 222, 318, .7);
+      return chestSide(st, 240, i);
+    },
+    left(st) {
+      let i = '';
+      if (!done(st, 'stone')) i += R(150, 300, 60, 40, '#0e0804', 'rx="6"') + (done(st, 'rope') ? ic('magnet', 158, 296, 1) : '');
+      if (!done(st, 'rope')) i += P('M100 250c40 10 120 10 160 0M100 262c40 10 120 10 160 0', 'none', 'stroke="#c8a870" stroke-width="9" stroke-linecap="round"')
+        + P('M100 250c40 10 120 10 160 0M100 262c40 10 120 10 160 0', 'none', 'stroke="#7a5a30" stroke-width="9" stroke-dasharray="3 5" stroke-linecap="round" opacity=".6"')
+        + C(180, 262, 18, '#b89860') + P('M168 254c8 4 16 4 24 0M168 268c8-4 16-4 24 0', 'none', 'stroke="#7a5a30" stroke-width="3"') + P('M178 278c-2 20 4 40 -6 60M186 278c4 20 -2 38 8 56', 'none', 'stroke="#c8a870" stroke-width="7" stroke-linecap="round"');
+      else i += P('M60 420c20-6 40 4 60-2M250 430c18 2 30-6 50-2', 'none', 'stroke="#c8a870" stroke-width="8" stroke-linecap="round"');
+      return chestSide(st, 160, i);
+    },
+    dirlock(st) {
+      return R(0, 0, 360, 480, 'url(#gSea2)', 'filter="url(#fWood)"') + order(lockOf(st, 'dirlock'), st.pz, 'compass', done(st, 'dirlock')) + glow(40, 40, 420, 'Candle', .5) + vignette(.9);
+    },
+    hold(st) {
+      let s = R(0, 0, 360, 480, '#1a100a') + P('M0 0h360l-50 80H50z', '#3a2618', 'filter="url(#fWood)"') + P('M0 0l50 80v300L0 480z', '#2a1a10', 'filter="url(#fWoodV)"') + P('M360 0l-50 80v300l50 100z', '#2a1a10', 'filter="url(#fWoodV)"')
+        + R(50, 80, 260, 300, '#24160c', 'filter="url(#fWoodV)"') + P('M50 380h260l50 100H0z', 'url(#gSea2)', 'filter="url(#fWood)"');
+      // the false floor, and the notch to lift it by
+      if (done(st, 'out')) s += P('M60 300h240l30 70H30z', '#0e0804') + glow(180, 340, 200, 'Warm', 1) + [[140, 340], [170, 350], [200, 336], [222, 352], [154, 356]].map(([x, y]) => E(x, y, 12, 5, 'url(#gGold)')).join('') + C(186, 330, 9, '#f6f0e8') + C(183, 327, 3, '#fff')
+        + P('M60 300h240l-20-90H80z', 'url(#gSea2)', 'opacity=".95"');
+      else s += P('M60 300h240l30 80H30z', '#3a2618', 'filter="url(#fWood)"') + [120, 180, 240].map(x => Ln(x, 300, x + (x - 180) * .25, 380, '#140a04', 2)).join('') + E(180, 355, 26, 7, '#0a0604') + R(160, 352, 40, 3, '#000');
+      // rolled sea charts, a coil of rope
+      s += [[60, 250], [80, 270], [100, 258]].map(([x, y]) => R(x, y, 70, 16, '#e8dcbc', 'rx="8" transform="rotate(-20 ' + x + ' ' + y + ')"') + C(x, y + 8, 8, '#cfc0a0')).join('');
+      s += E(270, 280, 40, 14, 'none', 'stroke="#c8a870" stroke-width="8"') + E(270, 272, 34, 11, 'none', 'stroke="#b89860" stroke-width="8"');
+      return s + glow(180, -60, 420, 'Candle', .6) + vignette(1);
+    },
+  };
+
+  // ------------------------------------------------------------------ THE DARKROOM
+  // the red safelight, once it is in: everything takes its colour
+  const safelight = (st, x, y) => done(st, 'redlight') ? R(0, 0, 360, 480, '#ff6a5a', 'style="mix-blend-mode:multiply" opacity=".7" pointer-events="none"') + glow(x, y, 380, 'Red', .9) : '';
+  const darkWall = () => R(0, 0, 360, 480, 'url(#gDarkWall)') + grain(0, 0, 360, 480) + R(0, 400, 360, 80, '#1c1818') + R(0, 398, 360, 4, '#0008') + Art.boards(400, 480, 180, 200, 40, '#000', .4);
+  const darkroom = {
+    bench(st) {
+      let s = darkWall();
+      // a timer on the wall
+      s += C(64, 140, 30, '#2a2a2a') + C(64, 140, 24, '#e8e4d8') + Ln(64, 140, 64, 122, '#222', 2) + Ln(64, 140, 76, 146, '#c8202a', 2);
+      // the bench
+      s += P('M6 232h348l6 98H0z', 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 330, 360, 80, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(0, 330, 360, 4, '#0008');
+      // the enlarger: a baseboard, a column, a head with a lens
+      s += R(144, 226, 92, 14, '#3a3a3a', 'rx="2"') + R(150, 228, 80, 10, done(st, 'expose') ? '#f6f2ea' : '#5a5a5a') + R(198, 70, 10, 160, 'url(#gGrey)') + R(140, 72, 84, 54, '#2a2a2a', 'rx="6"') + R(146, 78, 72, 14, '#3a3a3a', 'rx="3"') + R(166, 126, 32, 18, '#1a1a1a', 'rx="3"') + E(182, 146, 12, 4, '#4a5a6a');
+      // the film canister, until taken
+      if (!done(st, 'film')) s += shadow(287, 232, 20, 4, .5) + R(272, 190, 30, 42, '#1e1e1e', 'rx="4"') + R(272, 198, 30, 12, '#e8b020') + R(276, 184, 22, 7, '#5a5a5a', 'rx="2"');
+      // three trays: developer, stop, fix
+      const tray = (x, col) => P(`M${x} 262h92l4 50H${x - 4}z`, '#e8e4dc') + P(`M${x + 6} 266h80l3 40H${x + 2}z`, col);
+      s += tray(50, '#4a5a4a') + tray(148, '#5a5048') + tray(246, '#4a4a5a');
+      if (done(st, 'develop') && !done(st, 'photo')) s += '<g transform="rotate(-3 96 286)">' + R(62, 268, 70, 36, '#f6f2ea') + R(66, 271, 62, 30, '#2a2228') + st.L.dice.map((n, k) => Art.die(78 + k * 19, 286, 14, n)).join('') + '</g>';
+      if (done(st, 'develop')) s += P('M50 262h92l4 50H46z', '#4a8a6a', 'opacity=".18"');
+      return s + safelight(st, 180, 40) + vignette(1.1);
+    },
+    line(st) {
+      let s = darkWall();
+      // the lamp socket, hanging from the ceiling; the red bulb once it is in
+      s += Ln(180, 0, 180, 60, '#111', 2) + P('M156 90l10-30h28l10 30z', '#2a2a2a') + R(172, 84, 16, 14, '#6a6a6a');
+      if (done(st, 'redlight')) s += C(180, 110, 14, '#ff3a3a') + C(176, 106, 4, '#ffb0b0') + glow(180, 110, 120, 'Red', 1);
+      // the drying line with its pegs, nothing hung
+      s += P('M10 150c100 30 240 30 340 0', 'none', 'stroke="#aaa" stroke-width="1.5"');
+      [50, 110, 170, 230, 290].forEach(x => { const y = 150 + 30 * (1 - Math.pow((x - 180) / 170, 2)) * .75; s += R(x - 3, y - 6, 6, 18, '#d8c8a8', 'rx="2"'); });
+      // a cabinet with a drawer
+      s += shadow(180, 410, 90, 8, .6) + R(96, 296, 168, 110, 'url(#gWoodDk)', 'filter="url(#fWoodV)"') + R(90, 290, 180, 10, 'url(#gWood)');
+      if (done(st, 'drawer')) {
+        s += R(120, 324, 120, 20, '#0a0606') + P('M110 340h140l14 48H96z', 'url(#gWood)', 'filter="url(#fWood)"') + P('M118 344h124l8 24H110z', '#1a1010');
+        if (!done(st, 'bulb')) s += ic('bulb', 156, 330, .9, -20);
+      } else s += R(120, 330, 120, 56, 'url(#gWood)', 'filter="url(#fWood)" rx="3"') + R(120, 330, 120, 56, 'none', 'stroke="#0a0604" stroke-opacity=".6" rx="3"') + R(166, 352, 28, 6, '#8a8a8a', 'rx="3"');
+      // a sink to the right
+      s += R(284, 260, 70, 140, '#3a3a3a') + R(280, 252, 78, 12, '#6a6a6a', 'rx="3"') + P('M318 252v-40h16', 'none', 'stroke="#8a8a8a" stroke-width="5" stroke-linecap="round"');
+      return s + safelight(st, 180, 110) + vignette(1.1);
+    },
+    door(st) {
+      let s = darkWall();
+      s += R(64, 64, 172, 340, '#141010') + R(70, 70, 160, 334, '#2a2020', 'filter="url(#fWoodV)"') + R(84, 84, 132, 140, 'none', 'stroke="#000" stroke-opacity=".5" stroke-width="3"') + R(84, 240, 132, 150, 'none', 'stroke="#000" stroke-opacity=".5" stroke-width="3"');
+      if (done(st, 'out')) s += R(70, 70, 160, 334, '#fff6e0') + glow(150, 240, 320, 'White', 1) + P('M230 70l50 -14v360l-50 -12z', '#2a2020');
+      // a lever handle
+      s += R(108, 252, 24, 40, '#5a5a5a', 'rx="4"') + R(96, 262, 40, 8, '#9a9a9a', 'rx="4"');
+      // a light over the door, off
+      s += R(126, 30, 48, 20, '#3a2020', 'rx="6"');
+      // the keypad on the wall
+      s += R(252, 202, 52, 66, '#4a4e54', 'rx="6"') + R(258, 208, 40, 14, '#0e1a14', 'rx="2"') + [0, 1, 2].map(r => [0, 1, 2].map(c => R(261 + c * 12, 228 + r * 12, 9, 9, '#2a2e34', 'rx="2"')).join('')).join('')
+        + C(296, 262, 2.5, done(st, 'pad') ? '#4dff88' : '#ff4a4a');
+      return s + safelight(st, 180, -20) + vignette(1.1);
+    },
+    pad(st) {
+      return darkWall() + keypad(lockOf(st, 'pad'), st.pz, done(st, 'pad')) + safelight(st, 180, -60) + vignette(.8);
+    },
+  };
+
+  const ALL = { guest, musicbox: box, cellar, kitchen, seachest: chest, darkroom };
   // the picture of a view; missing views draw a plain dark wall so a typo never breaks the screen
   function view(L, id, st) {
     const fn = ALL[L.id] && ALL[L.id][id];
