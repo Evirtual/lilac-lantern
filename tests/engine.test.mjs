@@ -119,6 +119,15 @@ test('the clues add up: what you find is the answer to its lock', () => {
   assert.equal(E.step(d, 'pad').pz.answer, d.dice.join(''), 'the dice on the photo are the door code');
   assert.equal(d.items.photo.shows, d.dice.join(''), 'the photo shows those dice');
   assert.ok(d.dice.every(n => n >= 1 && n <= 6), 'real dice');
+  const st = E.level('study');
+  assert.equal(E.step(st, 'safe').pz.answer, st.code, 'the numbers on the chart open the safe');
+  assert.deepEqual(E.step(st, 'books').pz.answer, st.word, 'the books spell the word');
+  assert.equal(st.word.join(''), 'KEYS', 'a real word');
+  const sb = E.level('slidebox'), sd = E.step(sb, 'dial').pz;
+  assert.deepEqual(sd.answer.map(i => sd.syms[i]), sb.inlay, 'the inlay sets the wheels');
+  assert.notDeepEqual(sd.start, sd.answer, 'the wheels do not start right');
+  const at = E.level('attic');
+  assert.deepEqual(E.step(at, 'trunk').pz.answer, at.tally, 'the scratches on the rafter open the trunk');
 });
 
 test('taps that cannot work yet say why, and the dark hides things', () => {

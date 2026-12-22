@@ -63,6 +63,13 @@ const die = (x, y, w, n, col = '#2a2a2a') => { const q = w / 4, P2 = { 1: [[0, 0
     tinyKey: () => `<g transform="translate(24 24) scale(.8) translate(-24 -24)">${keyShape('#e8c86a', '#7a5a20')}</g>`,
     fuse: () => `<g transform="rotate(-30 24 24)"><rect x="12" y="18" width="24" height="12" rx="3" fill="#bfe3ff" opacity=".6"/><rect x="8" y="17" width="7" height="14" rx="1.5" fill="#c0c6cc"/><rect x="33" y="17" width="7" height="14" rx="1.5" fill="#c0c6cc"/><path d="M15 24h18" stroke="#c46a3a" stroke-width="1.2"/></g>`,
     padKey: () => keyShape('#9aa4ae', '#3a4048'),
+    poker: () => `<g transform="rotate(-40 24 24)"><rect x="4" y="22.5" width="36" height="3" rx="1.5" fill="#3a3e44"/><path d="M40 21l5 3-5 3z" fill="#3a3e44"/><path d="M34 24l3-6" stroke="#3a3e44" stroke-width="2.4" stroke-linecap="round"/><rect x="2" y="20" width="10" height="8" rx="3" fill="#b68a3a"/></g>`,
+    smallKey: () => `<g transform="translate(24 24) scale(.72) translate(-24 -24) rotate(-20 24 24)">${keyShape('#7a7268', '#2a2622')}</g><circle cx="20" cy="30" r="3" fill="#2a2a2a" opacity=".5"/><circle cx="30" cy="20" r="2" fill="#2a2a2a" opacity=".4"/>`,
+    lens: () => `<circle cx="19" cy="19" r="12" fill="#bfe0ee" opacity=".45"/><circle cx="19" cy="19" r="12" fill="none" stroke="#c99a3e" stroke-width="3.5"/><path d="M13 14a8 8 0 0 1 7-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/><path d="M28 28l13 13" stroke="#3a2010" stroke-width="6" stroke-linecap="round"/>`,
+    doorKey: () => `<g transform="rotate(25 24 24)">${keyShape('#c8c0b0', '#4a4438')}</g>`,
+    pin: () => `<path d="M10 38L38 10" stroke="#d6a94a" stroke-width="2.4" stroke-linecap="round"/><circle cx="38" cy="10" r="4" fill="#e8c86a"/><circle cx="37" cy="9" r="1.4" fill="#fff" opacity=".6"/>`,
+    crowbar: () => `<path d="M12 40L34 12c2-3 6-3 8 0" fill="none" stroke="#5a6068" stroke-width="5" stroke-linecap="round"/><path d="M12 40l-4-2" stroke="#5a6068" stroke-width="5" stroke-linecap="round"/><path d="M14 36L33 13" stroke="#9aa4ae" stroke-width="1.2" opacity=".7"/>`,
+    atticKey: () => `<g transform="rotate(-25 24 24)">${keyShape('#4a4e54', '#1a1c20')}</g>`,
     recipe: () => `<g transform="rotate(-6 24 24)"><rect x="4" y="9" width="40" height="30" rx="2" fill="#f4ead2"/><path d="M8 15h22" stroke="#8a5a3a" stroke-width="1.6"/>` + ['red', 'yellow', 'green', 'brown'].map((k, i) => C(10 + i * 9.5, 28, 3.6, SPICE[k]) + T(10 + i * 9.5, 35.5, 4.5, '#6a4a3a', i + 1)).join('') + '</g>',
     matches: () => `<g transform="rotate(-18 24 24)"><rect x="8" y="16" width="32" height="18" rx="2" fill="#c8402a"/><rect x="8" y="16" width="32" height="5" fill="#f2d24a"/><rect x="26" y="9" width="2.6" height="14" fill="#e8d0a0"/><ellipse cx="27.3" cy="9" rx="2.4" ry="3" fill="#a0201a"/><rect x="11" y="29" width="26" height="3" fill="#5a2a1a" opacity=".6"/></g>`,
     ice: () => `<rect x="7" y="9" width="34" height="30" rx="6" fill="#bfe6f6" opacity=".85"/><g transform="translate(6 6) scale(.75)" opacity=".75">${keyShape('#d6a94a', '#6a4a10')}</g><rect x="7" y="9" width="34" height="30" rx="6" fill="url(#gGlass)"/><path d="M12 14l8 0M12 18l4 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`,
@@ -131,6 +138,20 @@ const die = (x, y, w, n, col = '#2a2a2a') => { const q = w / 4, P2 = { 1: [[0, 0
     if (kind === 'spice') {
       pz.answer.forEach((_, i) => { const x = 180 + (i - 1.5) * 30, on = solved || i < st.v.length; s += C(x, 96, 7, on ? '#ffe08a' : '#2a1c10', 'stroke="#000" stroke-opacity=".5"') + (on ? glow(x, 96, 20, 'Warm', .9) : ''); });
       pz.keys.forEach((k, i) => { const x = 72 + i * 72, y = 230; s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k} spice">` + spiceJar(x, y, SPICE[k], solved || st.v.includes(k)) + R(x - 32, y - 70, 64, 140, 'transparent') + '</g>'; });
+      return s;
+    }
+    if (kind === 'book') {
+      // loose books on a shelf, each with a gilt letter on its spine; a pressed book sinks in
+      const cols = ['#5a1e22', '#1e3a2a', '#22304e', '#4a3418'];
+      pz.answer.forEach((_, i) => { const x = 180 + (i - 1.5) * 30, on = solved || i < st.v.length; s += C(x, 96, 7, on ? '#ffe08a' : '#2a1c10', 'stroke="#000" stroke-opacity=".5"') + (on ? glow(x, 96, 20, 'Warm', .9) : ''); });
+      pz.keys.forEach((k, i) => {
+        const x = 78 + i * 68, pressed = solved || st.v.includes(k), y = pressed ? 156 : 140;
+        s += `<g data-pz="${k}" class="pzk" role="button" aria-label="Book ${k}">` + R(x - 28, y, 56, 236, cols[i], 'rx="4"') + R(x - 28, y, 56, 236, '#000', 'rx="4" filter="url(#fGrain)"')
+          + R(x - 28, y, 10, 236, '#fff', 'opacity=".08"') + R(x + 18, y, 10, 236, '#000', 'opacity=".25"')
+          + [y + 24, y + 210].map(yy => R(x - 28, yy, 56, 5, 'url(#gGold)')).join('')
+          + R(x - 18, y + 84, 36, 46, 'none', 'stroke="#d6a94a" stroke-width="1.5" rx="3"') + T(x, y + 108, 28, '#f3d68a', k, 'font-family="Georgia,serif"')
+          + R(x - 30, 130, 60, 256, 'transparent') + '</g>';
+      });
       return s;
     }
     if (kind === 'compass') {

@@ -19,7 +19,7 @@ Your saved game is put back when the run ends. Serve the folder (<code>npm run s
 <iframe id="stage" title="app under test"></iframe>
 <script>
 const KEY = 'lilacLantern18';
-const LEVEL_IDS = ['guest', 'musicbox', 'cellar', 'kitchen', 'seachest', 'darkroom'];   // every built level; the engine tests check this list is complete
+const LEVEL_IDS = ['guest', 'musicbox', 'cellar', 'kitchen', 'seachest', 'darkroom', 'study', 'slidebox', 'attic'];   // every built level; the engine tests check this list is complete
 const backup = localStorage.getItem(KEY);
 const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
 addEventListener('pagehide', restore);   // leaving mid-run must not leave a test game behind
@@ -386,7 +386,7 @@ function checkSheet(id, label) {
           for (const sid of plan.slice(0, i)) E().apply(Lv, r, E().step(Lv, sid));
           S().runs[id] = r; W.__ll.goPlay(id);
           for (const v of Object.keys(Lv.views)) {
-            if (seen.has(v) || !E().route(Lv, v).taps.every(sp => E().canGo(run(), E().spot(Lv, sp)))) continue;
+            if (seen.has(v) || !E().route(Lv, v).taps.every(sp => E().spotShown(Lv, run(), E().spot(Lv, sp)) && E().canGo(run(), E().spot(Lv, sp)))) continue;
             await goTo(v); checkLayout(`${id} ${v}`); seen.add(v);
             ok(qa("#scene .hit").every(el => { const bb = el.getBBox(); return bb.x >= 0 && bb.y >= 0 && bb.x + bb.width <= 360 && bb.y + bb.height <= 480; }), `${id} ${v}: spots inside the picture`);
           }
