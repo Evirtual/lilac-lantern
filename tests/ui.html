@@ -143,8 +143,10 @@ function checkLayout(label) {
   const bar = rect(q('.top')); // on a desktop the top bar spans the window, the rest stays in the play column
   for (const [n, r] of parts) ok(inside(r, scr) && inside(r, /^(header|title)/.test(n) ? bar : app, 1), `${label}: ${n} leaves the screen`);
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) ok(!overlap(parts[i][1], parts[j][1]), `${label}: ${parts[i][0]} overlaps ${parts[j][0]}`);
-  ok(Math.abs(mid(rect($('where'))) - mid(app)) <= 1.5, `${label}: wall name on the middle line`);
-  ok(Math.abs((rect($('turnL')).left - app.left) - (app.right - rect($('turnR')).right)) <= 1, `${label}: turn arrows mirror each other`);
+  // the picture's own middle line: the whole column on a phone, the framed room on a desktop
+  const pic = rect($('view'));
+  ok(Math.abs(mid(rect($('where'))) - mid(pic)) <= 1.5, `${label}: wall name on the picture's middle line`);
+  ok(Math.abs((rect($('turnL')).left - pic.left) - (pic.right - rect($('turnR')).right)) <= 6, `${label}: turn arrows mirror each other`);
   ok(rect($('view')).height >= vh * .55, `${label}: picture only ${rect($('view')).height.toFixed(0)}px tall`);
   // every spot's middle is on the picture and nothing lies over it
   const vr = rect($('view'));

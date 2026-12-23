@@ -90,7 +90,12 @@ function fitOne(el, min = 10) {   // one line, smaller if it must: never a word 
   let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
   while (el.scrollWidth > el.clientWidth + .5 && fs > min && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
 }
-function setTitle(t, sub) { $('tTitle').textContent = t; $('tSub').textContent = sub; fitOne($('tTitle'), 11); }
+function setTitle(t, sub) { $('tTitle').textContent = t; $('tSub').textContent = sub; fitOne($('tTitle'), 11); $('pTitle').textContent = t; $('pSub').textContent = sub; }
+// on a desktop the level is laid out like a cabinet: a panel on the left (name, step back and clock, what you carry, the
+// hint lamp) and the room in a frame on the right; Step back and the clock move into the panel and back
+const WIDE = matchMedia('(min-width:900px) and (min-height:560px)');
+const placeChips = () => { const c = document.querySelector('.chips'); if (WIDE.matches) $('pChips').append(c); else $('play').insertBefore(c, $('view').nextSibling); };
+WIDE.addEventListener('change', placeChips); placeChips();
 const bare = svg => svg.replace(/<\/?svg[^>]*>/g, '');
 
 // ---------- a scene picture: the view, darkness with the light cut out, glints, and the spots to tap ----------
