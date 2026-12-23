@@ -167,8 +167,10 @@ function nearestDoor() {
   [...box.children].forEach((d, i) => { const k = Math.abs(d.offsetLeft + d.offsetWidth / 2 - c); if (k < bd) { bd = k; best = i; } });
   return best;
 }
-const followScroll = () => { const best = nearestDoor(); if (best !== door) { door = best; markDoor(); } };
+// only while the main screen shows: hiding it resets the row's scroll, which must not choose a kind
+const followScroll = () => { if ($('home').hidden) return; const best = nearestDoor(); if (best !== door) { door = best; markDoor(); } };
 $('doors').addEventListener('scroll', () => {
+  if ($('home').hidden) return;
   if (aim !== null) { if (nearestDoor() === aim) { aim = null; clearTimeout(aimT); } return; }
   followScroll();
 }, { passive: true });
