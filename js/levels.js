@@ -301,7 +301,7 @@ const LevelData = [
     },
     spots: [
       { id: 'roseSpot', view: 'front', hit: [128, 268, 104, 104], go: 'rose', goUntil: 'rose' },
-      { id: 'lidSpot', view: 'front', hit: [56, 150, 248, 72], go: 'lid' },
+      { id: 'lidSpot', view: 'front', hit: [56, 150, 248, 100], go: 'lid' },   // the lid and the number lock on its edge
       { id: 'glassSpot', view: 'front', hit: [92, 412, 84, 44], showAfter: 'rose', glint: [134, 432] },
       { id: 'screwSpot', view: 'front', hit: [184, 412, 84, 44], showAfter: 'rose', glint: [226, 432] },
       { id: 'drawer', view: 'front', hit: [92, 404, 176, 52], hideAfter: 'rose', say: 'A drawer with no handle. It won\u2019t open' },

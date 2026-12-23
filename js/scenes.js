@@ -463,6 +463,14 @@ const Scenes = (() => {
         if (!done(st, 'spyglass')) s += item('spyglass', 134, 434, 1.1, 10);
         if (!done(st, 'corkscrew')) s += item('corkscrew', 226, 434, 1);
       }
+      // the lid's lock: a brass hasp with three number wheels on the lid's front edge, so the lid shows how it opens
+      const lifted = done(st, 'lidDial'), nums = lifted ? st.L.rim : ['', '', ''];
+      s += shadow(180, 252, 40, 5, .5) + R(146, 196, 68, 52, 'url(#gBrassBody)', 'rx="6"') + R(146, 196, 68, 52, 'none', 'rx="6" stroke="#5a3e10" stroke-width="2"')
+        + R(170, 186, 20, 14, 'url(#gGold)', 'rx="3"') + C(180, 193, 3, '#5a3e10');
+      nums.forEach((n, i) => { const x = 158 + i * 22;
+        s += R(x - 8, 208, 16, 28, '#1a1208', 'rx="3"') + R(x - 6, 210, 12, 24, '#efe2c4', 'rx="2"') + Ln(x - 6, 216, x + 6, 216, '#00000030', 1) + Ln(x - 6, 228, x + 6, 228, '#00000030', 1)
+          + (n !== '' ? T(x, 222, 13, '#3a2410', n, 'font-family="Georgia,serif"') : T(x, 222, 12, '#3a241080', '?', 'font-family="Georgia,serif"')); });
+      if (lifted) s += glow(180, 222, 50, 'Warm', .5);
       return chestScene(st, s);
     },
     right(st) {
