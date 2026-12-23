@@ -126,8 +126,8 @@ function checkPage(label) {
   ok(d.scrollHeight <= vh && d.scrollWidth <= vw, `${label}: page scrolls (${d.scrollWidth}x${d.scrollHeight} in ${vw}x${vh})`);
   ok(!cutOff(q('.title h1')), `${label}: title cut off`);
   ok(!cutOff(q('.title small')), `${label}: subtitle cut off`);
-  // the header: Menu then Back on the left, Rules then Sound on the right, the title on the middle line, the same everywhere (the bar spans the app, or on a desktop the whole window)
-  const app = rect(q('.top')), axis = mid(app), m = rect($('menuBtn')), s = rect($('soundBtn')), r = rect($('rulesBtn')), b = rect($('backBtn'));
+  // the header: Menu then Back on the left, Rules then Sound on the right, the title on the middle line, the same everywhere
+  const app = rect($('app')), axis = mid(app), m = rect($('menuBtn')), s = rect($('soundBtn')), r = rect($('rulesBtn')), b = rect($('backBtn'));
   ok(m.left < b.left && b.right < r.left && r.left < s.left, `${label}: header order Menu, Back, Rules, Sound`);
   ok(Math.abs((m.left - app.left) - (app.right - s.right)) <= 1, `${label}: header buttons sit the same distance from each side`);
   ok(Math.abs(mid(rect(q('.title'))) - axis) <= 1, `${label}: title on the middle line`);
@@ -140,13 +140,10 @@ function checkLayout(label) {
   const vw = W.innerWidth, vh = W.innerHeight, scr = { left: 0, top: 0, right: vw, bottom: vh }, app = rect($('app'));
   const parts = [['header', q('.top .side.l')], ['header right', q('.top .side.r')], ['title', q('.title')], ['step back', $('zoomOut')], ['clock', $('pauseBtn')],
     ['turn left', $('turnL')], ['turn right', $('turnR')], ['wall name', $('where')], ['shelf', $('inv')], ['hint lamp', $('hintBtn')]].filter(([, el]) => shown(el)).map(([n, el]) => [n, rect(el)]);
-  const bar = rect(q('.top')); // on a desktop the top bar spans the window, the rest stays in the play column
-  for (const [n, r] of parts) ok(inside(r, scr) && inside(r, /^(header|title)/.test(n) ? bar : app, 1), `${label}: ${n} leaves the screen`);
+  for (const [n, r] of parts) ok(inside(r, scr) && inside(r, app, 1), `${label}: ${n} leaves the screen`);
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) ok(!overlap(parts[i][1], parts[j][1]), `${label}: ${parts[i][0]} overlaps ${parts[j][0]}`);
-  // the picture's own middle line: the whole column on a phone, the framed room on a desktop
-  const pic = rect($('view'));
-  ok(Math.abs(mid(rect($('where'))) - mid(pic)) <= 1.5, `${label}: wall name on the picture's middle line`);
-  ok(Math.abs((rect($('turnL')).left - pic.left) - (pic.right - rect($('turnR')).right)) <= 6, `${label}: turn arrows mirror each other`);
+  ok(Math.abs(mid(rect($('where'))) - mid(app)) <= 1.5, `${label}: wall name on the middle line`);
+  ok(Math.abs((rect($('turnL')).left - app.left) - (app.right - rect($('turnR')).right)) <= 1, `${label}: turn arrows mirror each other`);
   ok(rect($('view')).height >= vh * .55, `${label}: picture only ${rect($('view')).height.toFixed(0)}px tall`);
   // every spot's middle is on the picture and nothing lies over it
   const vr = rect($('view'));
@@ -450,9 +447,7 @@ function checkCard(sel, label) {
       const app = rect($('app'));
       const front = q('.door:not(.side)');
       ok(inside(rect(front), app, 1), 'the doorway in front fits');
-      const all = qa('.door'), rowW = mid(rect(all[0])) + mid(rect(all[all.length - 1])); // centres: the side doorways are drawn a little smaller about their middles
-      if (w >= 900) { for (const d of all) ok(inside(rect(d), app, 1), 'wide: every doorway fits side by side'); ok(Math.abs(rowW / 2 - mid(app)) <= 2, `wide: the row sits on the middle line (${(rowW / 2).toFixed(1)} vs ${mid(app).toFixed(1)})`); ok(rect(front).width >= 240, 'wide: the doorways are bigger than on a phone'); }
-      else ok(Math.abs(mid(rect(front)) - mid(app)) <= 1.5, 'and sits on the middle line');
+      ok(Math.abs(mid(rect(front)) - mid(app)) <= 1.5, 'and sits on the middle line');
       // the words as drawn, against the doorway they sit in
       for (const el of qa('.door:not(.side) b, .door:not(.side) .num')) { const rg = W.document.createRange(); rg.selectNodeContents(el); const tr = rg.getBoundingClientRect(), box = rect(front); ok(tr.left >= box.left - .5 && tr.right <= box.right + .5, `doorway words fit: ${el.textContent} (text ${tr.left.toFixed(1)}..${tr.right.toFixed(1)}, doorway ${box.left.toFixed(1)}..${box.right.toFixed(1)}, ${getComputedStyle(el).fontFamily})`); }
       ok(inside(rect($('enter')), app) && rect($('enter')).bottom <= h, 'Step in on screen');

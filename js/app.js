@@ -90,12 +90,7 @@ function fitOne(el, min = 10) {   // one line, smaller if it must: never a word 
   let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
   while (el.scrollWidth > el.clientWidth + .5 && fs > min && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
 }
-function setTitle(t, sub) { $('tTitle').textContent = t; $('tSub').textContent = sub; fitOne($('tTitle'), 11); $('pTitle').textContent = t; $('pSub').textContent = sub; }
-// on a desktop the level is laid out like a cabinet: a panel on the left (name, step back and clock, what you carry, the
-// hint lamp) and the room in a frame on the right; Step back and the clock move into the panel and back
-const WIDE = matchMedia('(min-width:900px) and (min-height:560px)');
-const placeChips = () => { const c = document.querySelector('.chips'); if (WIDE.matches) $('pChips').append(c); else $('play').insertBefore(c, $('view').nextSibling); };
-WIDE.addEventListener('change', placeChips); placeChips();
+function setTitle(t, sub) { $('tTitle').textContent = t; $('tSub').textContent = sub; fitOne($('tTitle'), 11); }
 const bare = svg => svg.replace(/<\/?svg[^>]*>/g, '');
 
 // ---------- a scene picture: the view, darkness with the light cut out, glints, and the spots to tap ----------
@@ -132,7 +127,7 @@ const thumbSvg = (L, tid) => `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio
 
 // ---------- screens ----------
 function show(screen) {
-  S.screen = screen; document.body.dataset.screen = screen;
+  S.screen = screen;
   for (const id of ['home', 'levels', 'play']) $(id).hidden = id !== screen;
   $('backBtn').classList.toggle('gone', screen === 'home');
   if (screen !== 'play') stopClock();
@@ -163,13 +158,11 @@ function centreDoor(i, smooth = true) {
 }
 // the doorways shrink and fade with their distance from the middle, frame by frame as the row moves, so a swipe has no jumps
 let shapeQueued = false;
-// on a wide screen all the doorways fit in a row and nothing slides: the chosen one stands forward
-const rowFits = () => { const b = $('doors'); return b.scrollWidth <= b.clientWidth + 1; };
 function shapeDoors() {
   shapeQueued = false;
-  const box = $('doors'), c = box.scrollLeft + box.clientWidth / 2, fits = rowFits();
-  for (const [i, d] of [...box.children].entries()) {
-    const k = fits ? (i === door ? 0 : .6) : Math.min(1, Math.abs(d.offsetLeft + d.offsetWidth / 2 - c) / (d.offsetWidth + 16));
+  const box = $('doors'), c = box.scrollLeft + box.clientWidth / 2;
+  for (const d of box.children) {
+    const k = Math.min(1, Math.abs(d.offsetLeft + d.offsetWidth / 2 - c) / (d.offsetWidth + 16));
     d.style.setProperty('--k', (1 - .08 * k).toFixed(4)); d.style.setProperty('--o', (1 - .5 * k).toFixed(4));
   }
 }
@@ -178,7 +171,6 @@ function markDoor() {
   [...$('doors').children].forEach((d, i) => { d.classList.toggle('side', i !== door); d.setAttribute('aria-current', i === door); });
   [...$('doorDots').children].forEach((d, i) => d.classList.toggle('on', i === door));
   S.type = E.TYPE_ORDER[door];
-  if (rowFits()) shapeDoors();
 }
 function nearestDoor() {
   const box = $('doors'), c = box.scrollLeft + box.clientWidth / 2;
@@ -187,7 +179,7 @@ function nearestDoor() {
   return best;
 }
 // only while the main screen shows: hiding it resets the row's scroll, which must not choose a kind
-const followScroll = () => { if ($('home').hidden || rowFits()) return; const best = nearestDoor(); if (best !== door) { door = best; markDoor(); } };
+const followScroll = () => { if ($('home').hidden) return; const best = nearestDoor(); if (best !== door) { door = best; markDoor(); } };
 $('doors').addEventListener('scroll', () => {
   if ($('home').hidden) return;
   queueShape();
@@ -233,7 +225,6 @@ function goPlay(id) {
   S.cur = id; const L = LV();
   if (S.runs[id] && S.runs[id].escaped) S.runs[id] = E.freshRun(L);
   const run = RUN();
-  $('backdrop').innerHTML = thumbSvg(L, 'bd');
   show('play');
   beam = { x: 180, y: 300 };
   drawAll();
