@@ -144,7 +144,7 @@ function goHome() {
   }).join('');
   $('doorDots').innerHTML = E.TYPE_ORDER.map((t, i) => `<button data-i="${i}" aria-label="${E.TYPES[t].name}"></button>`).join('');
   door = Math.max(0, E.TYPE_ORDER.indexOf(S.type));
-  requestAnimationFrame(() => { centreDoor(door, false); markDoor(); });
+  requestAnimationFrame(() => { centreDoor(door, false); markDoor(); shapeDoors(); });
   markDoor();
 }
 // a doorway brought to the middle by a tap or key stays chosen while the row slides there (the scroll on the way passes others)
@@ -156,6 +156,17 @@ function centreDoor(i, smooth = true) {
   box.scrollTo({ left: d.offsetLeft - (box.clientWidth - d.offsetWidth) / 2, behavior: smooth && !still() ? 'smooth' : 'auto' });
   door = i; markDoor();
 }
+// the doorways shrink and fade with their distance from the middle, frame by frame as the row moves, so a swipe has no jumps
+let shapeQueued = false;
+function shapeDoors() {
+  shapeQueued = false;
+  const box = $('doors'), c = box.scrollLeft + box.clientWidth / 2;
+  for (const d of box.children) {
+    const k = Math.min(1, Math.abs(d.offsetLeft + d.offsetWidth / 2 - c) / (d.offsetWidth + 16));
+    d.style.setProperty('--k', (1 - .08 * k).toFixed(4)); d.style.setProperty('--o', (1 - .5 * k).toFixed(4));
+  }
+}
+const queueShape = () => { if (!shapeQueued) { shapeQueued = true; requestAnimationFrame(shapeDoors); } };
 function markDoor() {
   [...$('doors').children].forEach((d, i) => { d.classList.toggle('side', i !== door); d.setAttribute('aria-current', i === door); });
   [...$('doorDots').children].forEach((d, i) => d.classList.toggle('on', i === door));
@@ -171,6 +182,7 @@ function nearestDoor() {
 const followScroll = () => { if ($('home').hidden) return; const best = nearestDoor(); if (best !== door) { door = best; markDoor(); } };
 $('doors').addEventListener('scroll', () => {
   if ($('home').hidden) return;
+  queueShape();
   if (aim !== null) { if (nearestDoor() === aim) { aim = null; clearTimeout(aimT); } return; }
   followScroll();
 }, { passive: true });
@@ -571,7 +583,7 @@ document.addEventListener('keydown', e => {
   if (lk === 'h') { e.preventDefault(); return openHints(); }
   if (lk === 'p') { e.preventDefault(); return setPause(!paused); }
 });
-addEventListener('resize', () => { fitOne($('tTitle'), 11); if (S.screen === 'home') centreDoor(door, false); });
+addEventListener('resize', () => { fitOne($('tTitle'), 11); if (S.screen === 'home') { centreDoor(door, false); shapeDoors(); } });
 
 // ---------- start where the player left off ----------
 drawSound();
