@@ -69,7 +69,7 @@ const SND = {
   fold: () => tone([300], { dur: .18, vol: .06, noise: true }),
 };
 const SOUND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
-const SOUND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
+const SOUND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M15.5 8.5l6.5 7M22 8.5l-6.5 7" stroke-width="2.8"/></svg>';
 function drawSound() {
   $('soundBtn').innerHTML = S.sound ? SOUND_ON : SOUND_OFF;
   $('soundBtn').setAttribute('aria-pressed', S.sound); $('soundBtn').setAttribute('aria-label', S.sound ? 'Sound on' : 'Sound off');
