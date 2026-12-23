@@ -444,6 +444,7 @@ function checkCard(sel, label) {
     eq(qa('#statCards .kcard').length, 3, 'a card per kind');
     eq(qa('#statCards .srow').length, E().LEVELS.length, 'a row per built level');
     for (const t of E().TYPE_ORDER) ok(qa('#statCards .fine').some(p => p.textContent === `${E().levelsOf(t).length} of ${E().PLANNED} planned levels built so far`), t + ': how many are built');
+    { const sel = W.getSelection(); sel.selectAllChildren($('menu')); const n = sel.toString().length; sel.removeAllRanges(); eq(n, 0, 'no words in the open Menu can be selected'); }
     await closeMenu();
   });
 
