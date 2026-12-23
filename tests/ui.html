@@ -448,7 +448,8 @@ function checkCard(sel, label) {
       const front = q('.door:not(.side)');
       ok(inside(rect(front), app, 1), 'the doorway in front fits');
       ok(Math.abs(mid(rect(front)) - mid(app)) <= 1.5, 'and sits on the middle line');
-      for (const el of qa('.door:not(.side) b, .door:not(.side) .num')) ok(!cutOff(el), 'doorway words fit: ' + el.textContent);
+      // the words as drawn, against the doorway they sit in
+      for (const el of qa('.door:not(.side) b, .door:not(.side) .num')) { const rg = W.document.createRange(); rg.selectNodeContents(el); const tr = rg.getBoundingClientRect(), box = rect(front); ok(tr.left >= box.left - .5 && tr.right <= box.right + .5, `doorway words fit: ${el.textContent} (text ${tr.left.toFixed(1)}..${tr.right.toFixed(1)}, doorway ${box.left.toFixed(1)}..${box.right.toFixed(1)}, ${getComputedStyle(el).fontFamily})`); }
       ok(inside(rect($('enter')), app) && rect($('enter')).bottom <= h, 'Step in on screen');
       ok(!overlap(rect($('enter')), rect(front)) && !overlap(rect($('doorDots')), rect(front)), 'Step in and the dots clear of the doorway');
       await pickKind('rooms');
