@@ -147,8 +147,11 @@ function goHome() {
   requestAnimationFrame(() => { centreDoor(door, false); markDoor(); });
   markDoor();
 }
+// a doorway brought to the middle by a tap or key stays chosen while the row slides there (the scroll on the way passes others)
+let aim = null, aimT = 0;
 function centreDoor(i, smooth = true) {
   const d = $('doors').children[i]; if (!d) return;
+  aim = i; clearTimeout(aimT); aimT = setTimeout(() => { aim = null; followScroll(); }, 900);
   const box = $('doors');
   box.scrollTo({ left: d.offsetLeft - (box.clientWidth - d.offsetWidth) / 2, behavior: smooth && !still() ? 'smooth' : 'auto' });
   door = i; markDoor();
@@ -158,12 +161,19 @@ function markDoor() {
   [...$('doorDots').children].forEach((d, i) => d.classList.toggle('on', i === door));
   S.type = E.TYPE_ORDER[door];
 }
-$('doors').addEventListener('scroll', () => {
+function nearestDoor() {
   const box = $('doors'), c = box.scrollLeft + box.clientWidth / 2;
   let best = door, bd = 1e9;
   [...box.children].forEach((d, i) => { const k = Math.abs(d.offsetLeft + d.offsetWidth / 2 - c); if (k < bd) { bd = k; best = i; } });
-  if (best !== door) { door = best; markDoor(); }
+  return best;
+}
+const followScroll = () => { const best = nearestDoor(); if (best !== door) { door = best; markDoor(); } };
+$('doors').addEventListener('scroll', () => {
+  if (aim !== null) { if (nearestDoor() === aim) { aim = null; clearTimeout(aimT); } return; }
+  followScroll();
 }, { passive: true });
+// when the row comes to rest, the doorway in the middle is the one chosen, whatever moved it
+$('doors').addEventListener('scrollend', () => { aim = null; clearTimeout(aimT); followScroll(); });
 $('doors').addEventListener('click', e => {
   const d = e.target.closest('.door'); if (!d) return;
   if (+d.dataset.i === door) { SND.tap(); goLevels(d.dataset.type); } else { SND.tap(); centreDoor(+d.dataset.i); }
