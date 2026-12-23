@@ -7,7 +7,7 @@ const Engine = (() => {
   const TYPES = {
     rooms: { name: 'Rooms', says: 'Look around a room and find the way out' },
     boxes: { name: 'Puzzle boxes', says: 'Turn a box and open its secrets' },
-    dark: { name: 'Lights out', says: 'Search the dark by candle and lantern' },
+    dark: { name: 'Lights out', says: 'Search the dark by the light you carry' },
   };
   const TYPE_ORDER = ['rooms', 'boxes', 'dark'];
   const PLANNED = 6;   // levels planned for each kind; fewer are built so far

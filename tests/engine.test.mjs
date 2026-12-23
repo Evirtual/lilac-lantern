@@ -117,6 +117,20 @@ test('the clues add up: what you find is the answer to its lock', () => {
   assert.equal(E.step(shop, 'till').pz.answer, shop.tags.join(''), 'the price tags ring up the till');
   assert.equal(shop.items.tags.shows, shop.tags.join(''), 'the tags you carry show the same');
   assert.ok(shop.light.lamp > shop.light.candle, 'the lantern reaches further than the candle');
+  const train = E.level('train'), cs = E.step(train, 'caseDial').pz;
+  assert.deepEqual(cs.answer.map(i => +cs.syms[i]), train.ticket, 'the ticket’s car, berth and seat open the suitcase');
+  assert.equal(train.items.ticket.shows.join(' '), train.ticket.map((n, i) => ['CAR', 'BERTH', 'SEAT'][i] + ' ' + n).join(' '), 'the ticket you carry says the same');
+  assert.deepEqual(E.step(train, 'buttons').pz.answer, train.steam, 'the shapes in the steamed mirror work the door buttons');
+  assert.notDeepEqual(E.step(train, 'buttons').pz.keys, train.steam, 'the buttons are not already in that order');
+  const chest = E.level('compass'), lid = E.step(chest, 'lidDial').pz;
+  assert.deepEqual(E.step(chest, 'rose').pz.answer, chest.route, 'the voyage on the chart works the compass');
+  assert.deepEqual(lid.answer.map(i => +lid.syms[i]), chest.rim, 'the numbers round the porthole open the lid');
+  assert.ok(E.step(chest, 'peepIn').say.includes(chest.rim.join(' ')), 'the spyglass says those numbers');
+  const th = E.level('theatre');
+  assert.deepEqual(E.step(th, 'board').pz.answer, th.tapes, 'the tape on the stage works the lighting board');
+  assert.equal(E.step(th, 'door').pz.answer, th.year, 'the year over the stage opens the stage door');
+  assert.ok(E.spot(th, 'sign').say.includes(th.year), 'the sign says the year');
+  assert.ok(th.light.lit > th.light.matches, 'the torch reaches further than a match');
 });
 
 test('taps that cannot work yet say why, and the dark hides things', () => {

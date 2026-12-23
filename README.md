@@ -1,7 +1,7 @@
 # Lilac Lantern 18
 
-A free-play escape game in one page, played by lantern light. You search an old inn, open a lacquered puzzle box,
-and hunt through a dark lamp shop with a candle and then a lantern. Things are hidden under, behind and inside other
+A free-play escape game in one page, played by lantern light. You search an old inn and a night train, open a
+lacquered puzzle box and a sea chest, and hunt through a dark lamp shop and a theatre by the light you can find. Things are hidden under, behind and inside other
 things, items combine, and locks need clues found elsewhere.
 Works offline and installs as an app (PWA). Free to play: no money, no ads, nothing to buy. Progress and settings are
 kept on your device under their own storage key (`lilacLantern18`), separate from Nightcap 21, Velvet River 6,
@@ -14,11 +14,11 @@ The main screen is a row of three lit doorways: swipe (or use the arrow keys) to
 
 | Kind | How it plays | Levels built |
 | --- | --- | --- |
-| Rooms | Turn between the walls of a room, step into close-ups (a tea caddy, the lock by the door), find and combine things | 1: The Lantern Inn |
-| Puzzle boxes | Turn one box to its four sides; slides, drawers and feet open into more of the box | 1: The Moon Box |
-| Lights out | The power is off. A candle lights a small circle where you point; a lit lantern reaches further. Get the power on, then find the way out | 1: The Lamp Shop |
+| Rooms | Turn between the walls of a room, step into close-ups (a tea caddy, a suitcase, the lock by the door), find and combine things | 1: The Lantern Inn<br>2: The Night Train |
+| Puzzle boxes | Turn one box to its four sides; slides, drawers, plates and feet open into more of the box | 1: The Moon Box<br>2: The Compass Box |
+| Lights out | The lights are off. A small flame lights a small circle where you point; a lantern or a torch reaches further. Get the lights on, then find the way out | 1: The Lamp Shop<br>2: The Little Theatre |
 
-Six levels per kind are planned; one per kind is built so far. The path, the stats and the escaped card all say so.
+Six levels per kind are planned; two per kind are built so far. The path, the stats and the escaped card all say so.
 
 ## Playing
 
@@ -71,13 +71,15 @@ well formed (views, spots inside the part every screen shows, one way into each 
 every level escapable using every step, with the way out last and never more than four things carried; every level
 played to the end by taps, held items and lock presses; clues that add up to their locks (the letters in the window and
 the tea caddy, the stopped clock and the brass lock, the moons in the round window and the moon buttons, the pencilled
-price tags and the till); taps that say why they can't work yet, and the dark hiding things until a big enough light
+price tags and the till, the ticket and the suitcase, the steamed mirror and the door buttons, the sea chart and the
+compass, the porthole's rim and the lid, the tape on the stage and the lighting board, the year over the stage and
+the stage door); taps that say why they can't work yet, and the dark hiding things until a big enough light
 comes; wrong codes and orders starting again; three short hints for every step; every view drawn in every state with
 clean SVG and every lock control pressable; the browser tests listing every level; and no dedication anywhere.
 
 UI tests run in a browser: `npm run serve`, then open http://127.0.0.1:5195/tests/ui.html (or `npm run test:ui`).
 They play the real app in a frame through a `?test`-only hook: the doorways and the level path, every level escaped
-by tapping through the screen, candle and lantern light in the dark, combining on the shelf, the hint note, pause and
+by tapping through the screen, candle, lantern, match and torch light in the dark, combining on the shelf, the hint note, pause and
 the clock, reload and a damaged or old save, the escape celebration (its time, hints and best lines, closing by tap and
 key), restart and reset with their confirm steps, sound from the header, M key and Menu, the Menu drawer, and layout at
 355x640, 412x915 and 1280x800, including that no control covers anything you can tap. Your saved

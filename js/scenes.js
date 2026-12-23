@@ -3,7 +3,7 @@
 // Tall on purpose: a phone shows all of it; a short or wide screen crops ceiling and floor, never what you tap.
 // st: { run, L, beam: a light is on screen in the dark, thumb, pz: lock state }
 const Scenes = (() => {
-  const { W, H, R, P, C, E, L: Ln, T, shadow, glow, vignette, grain, room, wheels, pad, typed, progress, moon, clockFace, flame } = Art;   // flame: the inn's candles
+  const { W, H, R, P, C, E, L: Ln, T, shadow, glow, vignette, grain, room, wheels, pad, typed, progress, moon, clockFace, flame, boards } = Art;   // flame: the inn's candles
   const done = (st, id) => !!st.run.done[id];
   const lockOf = (st, id) => st.L.steps.find(s => s.id === id);
   const item = (id, x, y, s = 1, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s}) translate(-24 -24)">` + Art.icon(id).replace(/<\/?svg[^>]*>/g, '') + '</g>';
@@ -314,7 +314,330 @@ const Scenes = (() => {
     },
   };
 
-  const ALL = { inn, moonbox: box, lampshop: shop };
+  // ------------------------------------------------------------------ THE NIGHT TRAIN
+  // a sleeper compartment: curved cream ceiling, panelled walls, a carpet; one small lamp overhead
+  const compartment = () => {
+    let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(0, 0, W, H, '#1a0c06', 'opacity=".35"');
+    s += P('M0 0h360v74c-70-26-290-26-360 0z', '#e6d8bc') + P('M0 74c70-26 290-26 360 0', 'none', 'stroke="#b89a5a" stroke-width="3"') + grain(0, 0, W, 74);
+    for (const x of [0, 120, 240]) s += R(x + 8, 90, 104, 370, 'none', 'stroke="#120804" stroke-opacity=".45" stroke-width="2" rx="4"');
+    s += R(0, 456, W, 14, '#2a1808') + R(0, 456, W, 2, '#6a4a2a');
+    s += R(0, 470, W, 170, '#3a1a26', 'filter="url(#fCloth)"') + [...Array(6)].map((_, i) => P(`M${i * 70 - 20} 470l${-40 + i * 16} 170`, 'none', 'stroke="#d6a94a" stroke-opacity=".12" stroke-width="2"')).join('') + R(0, 470, W, 40, '#000', 'opacity=".35"');
+    return s;
+  };
+  const trainLamp = () => E(180, 52, 34, 8, '#2a1a0a') + P('M150 52c0 12 14 18 30 18s30-6 30-18z', '#ffe9b8', 'opacity=".9"') + glow(180, 70, 340, 'Warm', .6);
+  const shape = (k, x, y, r, fill, ex = '') => k === 'circle' ? C(x, y, r, fill, ex)
+    : k === 'triangle' ? P(`M${x} ${y - r}L${x + r * .95} ${y + r * .72}H${x - r * .95}z`, fill, ex)
+    : k === 'diamond' ? P(`M${x} ${y - r * 1.1}L${x + r * .85} ${y}L${x} ${y + r * 1.1}L${x - r * .85} ${y}z`, fill, ex)
+    : R(x - r * .8, y - r * .8, r * 1.6, r * 1.6, fill, ex);
+  const train = {
+    berth(st) {
+      let s = compartment();
+      // the luggage rack, the suitcase on it
+      s += R(14, 132, 332, 5, 'url(#gGold)', 'rx="2"') + R(14, 142, 332, 3, 'url(#gGold)', 'rx="1.5"') + [30, 110, 190, 270, 340].map(x => Ln(x, 132, x - 4, 112, '#b68a3a', 2)).join('');
+      s += shadow(256, 132, 60, 4) + R(198, 88, 116, 46, '#9a5a2e', 'rx="6"') + R(198, 88, 116, 46, '#000', 'rx="6" filter="url(#fGrain)" opacity=".7"') + R(198, 100, 116, 4, '#4a2a12')
+        + R(222, 88, 7, 46, '#4a2a12') + R(284, 88, 7, 46, '#4a2a12') + R(240, 108, 32, 14, 'url(#gGold)', 'rx="2"') + [248, 256, 264].map(x => R(x - 2.5, 111, 5, 8, '#2a1a04', 'rx="1"')).join('') + glow(256, 110, 50, 'Warm', .35);
+      // the window: night fields, poles, far lights, rain
+      s += R(52, 148, 256, 158, '#2a1808', 'rx="16"') + R(62, 158, 236, 138, 'url(#gNight)', 'rx="10"')
+        + P('M62 254c40-18 70-14 100-4s60 6 90-8 36-4 46-2v56H62z', '#070a18') + P('M62 270c50-10 110-6 236-14v40H62z', '#04060e')
+        + [90, 170, 250].map(x => Ln(x, 206, x + 2, 262, '#04060e', 2.4) + Ln(x - 12, 212, x + 14, 212, '#04060e', 2)).join('')
+        + [[120, 250, '#ffcf7a'], [216, 244, '#ffcf7a'], [270, 252, '#fff2d0']].map(([x, y, c]) => C(x, y, 2, c) + glow(x, y, 14, 'Candle', .8)).join('')
+        + [...Array(18)].map((_, i) => { const x = 68 + (i * 41) % 224, y = 164 + (i * 53) % 120; return Ln(x, y, x - 10, y + 14, 'url(#gRain)', 1.1); }).join('')
+        + R(62, 158, 236, 138, 'url(#gGlass)', 'rx="10" opacity=".55"') + R(62, 158, 236, 12, '#c8b48a', 'rx="4"') + R(62, 168, 236, 3, '#0006');
+      // the fold-down table under the window, and the little recess behind it
+      if (!done(st, 'tray')) s += R(116, 302, 128, 36, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(116, 302, 128, 36, 'none', 'rx="3" stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + R(170, 330, 20, 5, 'url(#gGold)', 'rx="2"');
+      else {
+        s += R(136, 314, 88, 26, '#0e0704', 'rx="3"') + shadow(180, 316, 80, 4, .6) + P('M104 300h152l-6 14H110z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(110, 313, 140, 3, '#0008');
+        if (!done(st, 'bit')) s += item('bit', 180, 327, .7, 50);
+      }
+      // the berth: mattress, blanket over the front, pillow
+      s += shadow(180, 470, 180, 10, .6) + R(14, 366, 332, 28, '#d8ccb0', 'rx="8"') + R(14, 366, 332, 28, '#000', 'rx="8" filter="url(#fCloth)" opacity=".4"')
+        + P('M140 380h206v76c-40 8-160 8-206 0z', '#2a3a6a', 'filter="url(#fCloth)"') + P('M140 392h206', 'none', 'stroke="#d6a94a" stroke-opacity=".5" stroke-width="3"') + R(14, 392, 126, 64, '#3a2414', 'filter="url(#fWoodV)"');
+      if (!done(st, 'pillow')) s += P('M30 378c0-8 6-12 14-12h76c8 0 14 4 14 12v20c0 6-4 10-10 10H40c-6 0-10-4-10-10z', 'url(#gPillow)', 'filter="url(#fCloth)"');
+      else {
+        s += '<g transform="rotate(-6 286 390)">' + P('M236 378c0-8 6-12 14-12h76c8 0 14 4 14 12v20c0 6-4 10-10 10h-84c-6 0-10-4-10-10z', 'url(#gPillow)', 'filter="url(#fCloth)"') + '</g>';
+        if (!done(st, 'ticket')) s += '<g transform="rotate(-8 76 398)">' + R(46, 388, 60, 22, '#efe2c4', 'rx="2"') + R(60, 393, 38, 3, '#8a3a2a') + R(60, 399, 28, 2, '#6a5a40') + R(60, 403, 20, 2, '#6a5a40') + '</g>';
+      }
+      return s + trainLamp() + vignette();
+    },
+    case(st) {
+      const open = done(st, 'caseDial');
+      let s = R(0, 0, W, H, '#2a3a6a', 'filter="url(#fCloth)"') + R(0, 0, W, H, '#000', 'opacity=".35"');
+      s += shadow(180, 520, 160, 20, .7) + R(26, 150, 308, 360, '#6a3a1e', 'rx="18"') + R(26, 150, 308, 360, '#000', 'rx="18" filter="url(#fGrain)"')
+        + R(26, 150, 308, 360, 'none', 'rx="18" stroke="#3a1e0c" stroke-width="4"') + R(40, 164, 280, 332, 'none', 'rx="12" stroke="#d6a94a" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 5"');
+      for (const x of [80, 280]) s += R(x - 12, 150, 24, 360, '#3a1e0c') + R(x - 14, 360, 28, 20, 'url(#gGold)', 'rx="3"');
+      s += R(96, 220, 168, 160, 'url(#gBrassBody)', 'rx="14"') + R(96, 220, 168, 160, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
+      s += wheels(lockOf(st, 'caseDial').pz, st.pz, 180, 300, { w: 42, gap: 50 });
+      if (!open) s += R(100, 420, 160, 70, '#4a2814', 'rx="8"') + R(100, 420, 160, 70, 'none', 'rx="8" stroke="#2a1408" stroke-width="2"') + Ln(118, 438, 242, 438, '#2a1408', 2);
+      else {
+        s += R(100, 420, 160, 70, '#1a0c08', 'rx="8"') + R(106, 426, 148, 58, '#7a2a3a', 'rx="6" filter="url(#fCloth)"') + P('M100 420l20-40h120l20 40z', '#5a3018');
+        if (!done(st, 'handle')) s += item('handle', 180, 454, 1.3, 35);
+      }
+      return s + glow(180, 40, 360, 'Warm', .55) + vignette(.9);
+    },
+    basin(st) {
+      const fog = done(st, 'steam'), open = done(st, 'cupboard');
+      let s = compartment();
+      // a towel on its rail
+      s += R(26, 196, 72, 5, 'url(#gSteel)', 'rx="2"') + P('M32 200h60v110c-10 6-50 6-60 0z', '#e8e0d0', 'filter="url(#fCloth)"') + P('M32 290h60', 'none', 'stroke="#8a3a3a" stroke-width="4"');
+      // the mirror, clear or fogged, with what the steam shows
+      s += R(104, 120, 152, 152, 'url(#gSteel)', 'rx="10"') + R(112, 128, 136, 136, 'url(#gMirror)', 'rx="6"') + P('M120 250l40-110M150 254l50-120', 'none', 'stroke="#fff" stroke-opacity=".12" stroke-width="8"');
+      if (fog) s += R(112, 128, 136, 136, '#f2f2ee', 'rx="6" opacity=".62" filter="url(#fFuzz)"')
+        + st.L.steam.map((k, i) => shape(k, 140 + i * 27, 196, 10, 'none', 'stroke="#5a6a76" stroke-width="3" stroke-linejoin="round" opacity=".9"')).join('');
+      // the basin and its taps
+      s += shadow(180, 344, 80, 8, .5) + P('M110 300h140c0 28-30 44-70 44s-70-16-70-44z', 'url(#gEnamel)') + E(180, 300, 70, 12, '#e8eae6') + E(180, 302, 56, 8, '#b8bcb6')
+        + R(176, 276, 8, 22, 'url(#gSteel)', 'rx="3"') + P('M184 280h14v6h-8v6h-6z', 'url(#gSteel)') + C(166, 284, 6, '#c84a3a') + C(196, 270, 0.1, 'none');
+      if (fog) s += [0, 1, 2].map(i => P(`M${172 + i * 8} ${270 - i * 4}c-6-12 6-18 0-30`, 'none', 'stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round" filter="url(#fSoft)"')).join('');
+      // the cupboard under it
+      s += R(118, 354, 124, 104, '#0e0704', 'rx="3"');
+      if (!open) s += R(120, 356, 59, 100, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(181, 356, 59, 100, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(173, 396, 14, 18, 'url(#gGold)', 'rx="2"') + C(180, 402, 2, '#1a0c04') + R(179, 402, 2, 6, '#1a0c04');
+      else {
+        s += P('M120 356l-24 10v84l24 6z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M240 356l24 10v84l-24 6z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(122, 420, 116, 4, '#3a2414');
+        if (!done(st, 'squareKey')) s += item('squareKey', 180, 410, .9);
+      }
+      // the reading lamp
+      s += R(306, 210, 12, 18, 'url(#gGold)') + P('M290 152h44l8 58h-60z', '#7a2a2a') + P('M290 152h44l8 58h-60z', '#000', 'filter="url(#fCloth)" opacity=".4"');
+      return s + trainLamp() + vignette();
+    },
+    door(st) {
+      const out = done(st, 'out'), vent = done(st, 'vent');
+      let s = compartment();
+      // the vent above the door
+      if (!vent) s += R(16, 96, 88, 36, 'url(#gSteel)', 'rx="3"') + [0, 1, 2, 3, 4].map(i => R(22, 101 + i * 6, 76, 3, '#3a4048')).join('') + [[21, 101], [99, 101], [21, 127], [99, 127]].map(([x, y]) => C(x, y, 2, '#1a1e22')).join('');
+      else {
+        s += R(16, 96, 88, 36, '#05040a', 'rx="3"');
+        if (!done(st, 'cupKey')) s += item('cupKey', 60, 114, .7, 10);
+        s += '<g transform="rotate(14 86 506)">' + R(36, 490, 100, 30, 'url(#gSteel)', 'rx="3"') + [0, 1, 2, 3].map(i => R(42, 494 + i * 6, 88, 3, '#3a4048')).join('') + '</g>';
+      }
+      // the sliding door and its corridor window
+      s += R(86, 118, 188, 354, '#1a0e06') + (out ? R(94, 126, 172, 340, '#f6e6c0') + glow(180, 300, 260, 'Warm', 1) : '');
+      s += `<g${out ? ' transform="translate(150 0)"' : ''}>` + R(94, 126, 172, 340, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(120, 144, 120, 116, '#0a0c14') + R(120, 144, 120, 116, 'url(#gGlass)')
+        + [...Array(7)].map((_, i) => R(120, 146 + i * 16, 120, 9, '#c8b48a', 'opacity=".85"')).join('') + R(120, 274, 120, 170, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2" rx="3"')
+        + R(218, 286, 44, 62, 'url(#gSteel)', 'rx="5"') + R(231, 308, 18, 18, '#1a1e22', 'rx="2"') + R(236, 313, 8, 8, '#5a626c') + R(224, 330, 32, 8, '#3a4048', 'rx="4"') + '</g>';
+      // the button panel by the door
+      const solved = done(st, 'buttons');
+      s += R(280, 244, 60, 96, 'url(#gBrassBody)', 'rx="8"') + C(310, 256, 3.4, solved ? '#4dff88' : '#5a1a1a') + (solved ? glow(310, 256, 18, 'Green', .9) : '');
+      ['circle', 'triangle', 'square', 'diamond'].forEach((k, i) => { const x = 296 + (i % 2) * 28, y = 280 + Math.floor(i / 2) * 32; s += C(x, y, 11, 'url(#gEnamel)') + shape(k, x, y, 5, '#3a2410'); });
+      // your coat on a hook
+      s += C(52, 156, 5, 'url(#gGold)') + P('M40 162c-16 30-20 100-18 164h62c2-64-2-134-18-164z', '#3a3046', 'filter="url(#fCloth)"') + P('M46 160l6 40 6-40', 'none', 'stroke="#1a1622" stroke-width="3"');
+      return s + trainLamp() + vignette();
+    },
+    buttons(st) {
+      const pz = lockOf(st, 'buttons').pz, solved = done(st, 'buttons');
+      let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(0, 0, W, H, '#000', 'opacity=".3"');
+      s += shadow(180, 472, 160, 18, .7) + R(24, 200, 312, 260, 'url(#gBrassBody)', 'rx="26"') + R(24, 200, 312, 260, '#000', 'rx="26" filter="url(#fGrain)"') + R(24, 200, 312, 260, 'none', 'rx="26" stroke="#5a3e10" stroke-width="2"');
+      s += progress(pz.answer.length, st.pz.v.length, solved, 180, 244);
+      pz.keys.forEach((k, i) => {
+        const x = 66 + i * 76, y = 352, d = solved || st.pz.v.includes(k) ? 4 : 0;
+        s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k} button">` + shadow(x, y + 30, 32, 8, .6) + C(x, y + d, 32, 'url(#gBrassRim)') + C(x, y + d, 26, 'url(#gEnamel)')
+          + shape(k, x, y + d, 12, '#3a2410') + C(x, y + d, 26, 'url(#gDome)', 'opacity=".35"') + C(x, y, 36, 'transparent') + '</g>';
+      });
+      return s + glow(180, 40, 380, 'Warm', .5) + vignette(.9);
+    },
+  };
+
+  // ------------------------------------------------------------------ THE COMPASS BOX
+  // an old sea chest on a chart table; a ship's lamp to one side
+  function chestScene(st, inner) {
+    let s = R(0, 0, W, H, '#0a0c14') + glow(180, 280, 360, 'Warm', .22)
+      + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
+      + P('M14 452h332l14 188H0z', '#d8c8a0') + P('M14 452h332l14 188H0z', '#000', 'filter="url(#fGrain)" opacity=".7"')
+      + P('M40 500c40-20 80 10 120-6s70-14 110 4 40 30 60 20', 'none', 'stroke="#6a5a40" stroke-opacity=".5" stroke-width="2"') + P('M60 560c50-10 90 8 150-2s90 4 130-6', 'none', 'stroke="#6a5a40" stroke-opacity=".4" stroke-width="2" stroke-dasharray="4 4"');
+    s += shadow(180, 500, 160, 22, .75);
+    // the chest: lid seen from above, then the face; brass corners and bands
+    s += P('M66 150h228l16 76H50z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + P('M66 150h228l16 76H50z', '#000', 'opacity=".2"') + [118, 242].map(x => P(`M${x - 8} 150h16l3 76h-22z`, 'url(#gGold)')).join('');
+    s += R(50, 226, 260, 246, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(50, 226, 260, 246, '#000', 'opacity=".15"') + R(50, 226, 260, 8, 'url(#gGold)') + R(50, 464, 260, 8, 'url(#gGold)');
+    for (const [x, y] of [[50, 226], [278, 226], [50, 440], [278, 440]]) s += R(x, y, 32, 32, 'url(#gGold)', 'rx="3"') + C(x + 16, y + 16, 3, '#6a4a10');
+    s += inner;
+    if (done(st, 'out')) s += glow(180, 230, 260, 'White', .9);
+    return s + glow(400, 180, 460, 'Candle', .8) + vignette(1.1);
+  }
+  const rosePts = (cx, cy, r) => [0, 90, 180, 270].map(a => { const t = a * Math.PI / 180, x = Math.sin(t), y = -Math.cos(t); return P(`M${cx} ${cy}L${cx + x * r - y * r * .18} ${cy + y * r + x * r * .18}L${cx + x * r} ${cy + y * r}z`, '#efe2c4') + P(`M${cx} ${cy}L${cx + x * r + y * r * .18} ${cy + y * r - x * r * .18}L${cx + x * r} ${cy + y * r}z`, '#8a3a2a'); }).join('');
+  const chest = {
+    front(st) {
+      const open = done(st, 'rose');
+      let s = C(180, 320, 54, 'url(#gBrassRim)') + C(180, 320, 46, '#efe2c4') + C(180, 320, 46, '#000', 'filter="url(#fGrain)" opacity=".5"') + rosePts(180, 320, 40) + C(180, 320, 4, 'url(#gGold)')
+        + [['N', 180, 270], ['E', 230, 320], ['S', 180, 370], ['W', 130, 320]].map(([t, x, y]) => T(x, y, 10, '#3a2410', t, 'font-family="Georgia,serif"')).join('');
+      if (!open) s += R(92, 404, 176, 52, '#2a1608', 'rx="3"') + R(96, 408, 168, 44, 'url(#gWoodLt)', 'rx="2" filter="url(#fWood)"');
+      else {
+        s += R(92, 404, 176, 52, '#05040a', 'rx="3"') + P('M80 404h200l14 64H66z', '#3a2010') + P('M88 410h184l8 48H80z', '#5a2a1a', 'filter="url(#fCloth)"') + R(66, 462, 228, 16, 'url(#gWoodLt)', 'filter="url(#fWood)"');
+        if (!done(st, 'spyglass')) s += item('spyglass', 134, 434, 1.1, 10);
+        if (!done(st, 'corkscrew')) s += item('corkscrew', 226, 434, 1);
+      }
+      return chestScene(st, s);
+    },
+    right(st) {
+      const seen = done(st, 'peepIn');
+      let s = C(180, 322, 60, 'url(#gBrassRim)') + C(180, 322, 48, '#123a3a') + C(180, 322, 48, 'url(#gGlass)') + P('M146 296a40 40 0 0 1 30-16', 'none', 'stroke="#fff" stroke-opacity=".25" stroke-width="4"');
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; s += C(180 + 54 * Math.cos(a), 322 + 54 * Math.sin(a), 3, '#6a4a10'); }
+      st.L.rim.forEach((n, i) => { const a = (-120 + i * 30) * Math.PI / 180, x = 180 + 54 * Math.cos(a), y = 322 + 54 * Math.sin(a);
+        s += seen ? C(x, y, 11, '#1a1208', 'opacity=".75"') + T(x, y, 15, '#ffe39a', n, 'font-family="Georgia,serif"') : T(x, y, 4, '#3a2410', n, 'opacity=".7"'); });
+      s += [[96, 260], [264, 260], [96, 420], [264, 420]].map(([x, y]) => C(x, y, 3, '#f3d68a', 'opacity=".5"')).join('');
+      return chestScene(st, s);
+    },
+    back(st) {
+      const open = done(st, 'plate');
+      let s = '';
+      if (open) {
+        s += R(100, 252, 160, 160, '#e8dcbc') + R(100, 252, 160, 160, '#000', 'filter="url(#fGrain)" opacity=".6"') + R(100, 252, 160, 160, 'none', 'stroke="#8a6a3a" stroke-width="2"');
+        // the voyage: four legs from the anchor, numbered
+        const pts = [[140, 284], [140, 372], [222, 372], [222, 288], [168, 288]], dir = { S: [0, 1], E: [1, 0], N: [0, -1], W: [-1, 0] };
+        for (let i = 0; i < 4; i++) {
+          const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], [dx, dy] = dir[st.L.route[i]];
+          s += Ln(x1, y1, x2, y2, '#8a3a2a', 2.4, 'stroke-dasharray="5 4"') + P(`M${x2} ${y2}l${-dx * 9 - dy * 5} ${-dy * 9 + dx * 5}l${dy * 10} ${-dx * 10}z`, '#8a3a2a')
+            + T((x1 + x2) / 2 + (dy ? 12 : 0), (y1 + y2) / 2 + (dx ? -11 : 0), 11, '#3a2410', i + 1, 'font-family="Georgia,serif"');
+        }
+        s += T(140, 270, 13, '#3a2410', '\u2693', 'font-family="Georgia,serif"') + P('M244 262l5 14h-10z', '#3a2410') + T(244, 284, 9, '#3a2410', 'N', 'font-family="Georgia,serif"');
+        // the plate, swung open on its hinge: seen edge-on at the side
+        s += shadow(96, 420, 14, 4, .5) + P('M84 246l16 6v160l-16 8z', 'url(#gBrassBody)') + P('M84 246l16 6v160l-16 8z', 'none', 'stroke="#5a3e10" stroke-width="1.5"');
+      } else {
+        s += shadow(180, 418, 80, 6, .5) + R(100, 252, 160, 160, 'url(#gBrassBody)', 'rx="6"') + R(100, 252, 160, 160, '#000', 'rx="6" filter="url(#fGrain)"') + R(108, 260, 144, 144, 'none', 'rx="4" stroke="#5a3e10" stroke-width="2"')
+          + C(180, 332, 14, 'url(#gBrassRim)') + R(168, 330, 24, 4, '#3a2410', 'rx="2"') + T(180, 290, 11, '#5a3e10', 'SHIP\u2019S CHART', 'letter-spacing="2.5" font-family="Georgia,serif"');
+      }
+      return chestScene(st, s);
+    },
+    left(st) {
+      const pulled = done(st, 'rope');
+      let s = R(166, 252, 28, 6, '#1a0c04', 'rx="2"') + [140, 220].map(x => C(x, 290, 10, 'none', 'stroke="url(#gGold)" stroke-width="5"')).join('');
+      s += pulled ? P('M140 298c-4 40 84 40 80 0', 'none', 'stroke="#c8a86a" stroke-width="9" stroke-linecap="round"') + P('M140 298c-4 40 84 40 80 0', 'none', 'stroke="#8a6a3a" stroke-width="9" stroke-dasharray="3 5" stroke-linecap="round"')
+        : P('M140 298c0 20 80 20 80 0', 'none', 'stroke="#c8a86a" stroke-width="9" stroke-linecap="round"') + P('M140 298c0 20 80 20 80 0', 'none', 'stroke="#8a6a3a" stroke-width="9" stroke-dasharray="3 5" stroke-linecap="round"');
+      if (pulled && !done(st, 'coin')) s += item('coin', 180, 502, .75);
+      s += R(156, 360, 48, 64, 'url(#gBrassBody)', 'rx="8"') + P('M180 374v22M174 380h12M170 394c4 6 16 6 20 0', 'none', 'stroke="#05040a" stroke-width="3.4" stroke-linecap="round"');
+      return chestScene(st, s);
+    },
+    rose(st) {
+      const pz = lockOf(st, 'rose').pz, solved = done(st, 'rose');
+      let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(0, 0, W, H, '#000', 'opacity=".3"');
+      s += shadow(180, 470, 160, 18, .7) + C(180, 330, 150, 'url(#gBrassRim)') + C(180, 330, 134, '#efe2c4') + C(180, 330, 134, '#000', 'filter="url(#fGrain)" opacity=".5"') + rosePts(180, 330, 96);
+      s += progress(pz.answer.length, st.pz.v.length, solved, 180, 146);
+      const at = { N: [180, 222], E: [288, 330], S: [180, 438], W: [72, 330] };
+      for (const k of pz.keys) {
+        const [x, y] = at[k], d = solved || st.pz.v.includes(k) ? 3 : 0;
+        s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k}">` + shadow(x, y + 26, 26, 6, .5) + C(x, y + d, 28, 'url(#gBrassRim)') + C(x, y + d, 22, '#3a2410')
+          + T(x, y + d, 22, '#f4e8c8', k, 'font-family="Georgia,serif"') + C(x, y + d, 22, 'url(#gDome)', 'opacity=".35"') + C(x, y, 32, 'transparent') + '</g>';
+      }
+      return s + glow(380, 120, 420, 'Candle', .6) + vignette(.9);
+    },
+    lid(st) {
+      const open = done(st, 'lidDial');
+      let s = R(0, 0, W, H, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(0, 0, W, H, '#000', 'opacity=".25"');
+      for (const x of [64, 296]) s += R(x - 14, 0, 28, H, 'url(#gGold)') + [100, 320, 540].map(y => C(x, y, 4, '#6a4a10')).join('');
+      s += shadow(180, 392, 110, 10, .5) + R(96, 222, 168, 160, 'url(#gBrassBody)', 'rx="14"') + R(96, 222, 168, 160, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
+      s += wheels(lockOf(st, 'lidDial').pz, st.pz, 180, 302, { w: 42, gap: 50 });
+      s += T(180, 196, 13, '#3a2410', 'CAPTAIN\u2019S CHEST', 'letter-spacing="3" font-family="Georgia,serif"');
+      if (!open) s += R(92, 428, 176, 80, 'url(#gWood)', 'rx="4" filter="url(#fWood)"') + R(92, 428, 176, 80, 'none', 'rx="4" stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"');
+      else {
+        s += R(92, 428, 176, 80, '#140a04', 'rx="4"') + R(100, 436, 160, 64, '#3a1a2a', 'rx="3" filter="url(#fCloth)"') + P('M92 428l-10-30h196l-10 30z', 'url(#gWood)');
+        if (!done(st, 'bottle')) s += item('bottle', 180, 466, 1.5, -65);
+      }
+      return s + glow(380, 120, 420, 'Candle', .5) + vignette(.9);
+    },
+  };
+
+  // ------------------------------------------------------------------ THE LITTLE THEATRE
+  // drawn as it is; the dark on top comes from the screen until the house lights are up
+  const houseUp = st => done(st, 'board');
+  const theatreLight = st => houseUp(st) ? glow(180, 140, 420, 'Warm', .6) + R(0, 0, W, H, '#ffcf7a', 'opacity=".05" style="mix-blend-mode:screen" pointer-events="none"') : R(0, 0, W, H, '#0a0612', 'opacity=".3" pointer-events="none"');
+  const brickWall = () => R(0, 0, W, 470, 'url(#gBrick)') + R(0, 0, W, 470, 'url(#pBrick)', 'opacity=".8"') + R(0, 0, W, 470, '#000', 'opacity=".35"')
+    + R(0, 470, W, 170, 'url(#gFloor)', 'filter="url(#fWood)"') + boards(470, H, 180, 250) + R(0, 470, W, 40, '#000', 'opacity=".4"');
+  const theatre = {
+    stage(st) {
+      const up = houseUp(st);
+      let s = R(0, 0, W, H, '#120810');
+      // the stage floor, its footlights, and the tape marks only a strong light shows
+      s += P('M0 380h360v110H0z', 'url(#gFloor)', 'filter="url(#fWood)"') + boards(380, 490, 180, 200, 30) + R(0, 380, W, 8, '#2a1408');
+      for (let i = 0; i < 9; i++) s += P(`M${28 + i * 38} 390a10 6 0 0 1 20 0z`, '#3a3030') + (up ? glow(38 + i * 38, 386, 26, 'Warm', .9) : '');
+      const tapes = st.L.tapes.map((c, i) => { const x = 90 + i * 60, col = { red: '#d83a2a', blue: '#3a6ad8', amber: '#f0a020', green: '#3aa84a' }[c];
+        return P(`M${x - 14} 446l28 16M${x + 14} 446l-28 16`, 'none', `stroke="${col}" stroke-width="6" stroke-linecap="round"`); }).join('');
+      if (done(st, 'marks')) s += tapes;
+      else if (st.beam && done(st, 'torchOn')) s += `<g mask="url(#mReveal)">${tapes}</g>`;
+      // the stalls, seat backs in the dark
+      s += R(0, 490, W, 150, '#0c0608');
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) s += P(`M${8 + i * 46 + r * 10} ${640 - r * 44}v-26c0-8 30-8 30 0v26z`, '#4a1622', `opacity="${.9 - r * .2}"`);
+      // the arch, its gold sign, the curtain
+      s += P('M0 0h360v380h-30V130c0-30-40-50-150-50S30 100 30 130v250H0z', '#5a1a24') + P('M30 380V130c0-30 40-50 150-50s150 20 150 50v250', 'none', 'stroke="url(#gGold)" stroke-width="8"');
+      s += P('M40 196h280v184H40z', 'url(#gCurt)', 'filter="url(#fCloth)"') + [70, 110, 150, 190, 230, 270, 300].map(x => P(`M${x} 196v184`, 'none', 'stroke="#000" stroke-opacity=".3" stroke-width="6"')).join('') + P('M40 196h280v16H40z', '#3a0a14') + P('M40 140h280v56H40z', '#2a0a12');
+      s += R(104, 150, 152, 38, '#2a1008', 'rx="6"') + R(104, 150, 152, 38, 'none', 'rx="6" stroke="url(#gGold)" stroke-width="3"') + T(180, 170, 17, '#e8c86a', 'EST. 1887', 'letter-spacing="3" font-family="Georgia,serif"');
+      // the prompt box at the side, with the scissors on it
+      s += P('M18 380v-44c0-14 18-22 36-22s36 8 36 22v44z', '#2a1a14') + R(18, 368, 72, 12, '#1a0e0a');
+      if (!done(st, 'scissors')) s += item('scissors', 54, 352, .8, 10);
+      return s + theatreLight(st) + vignette();
+    },
+    wings(st) {
+      const up = houseUp(st);
+      let s = brickWall();
+      // ropes from the fly gallery
+      for (const x of [110, 124, 138, 236]) s += Ln(x, 0, x, 300, '#a89070', 2);
+      // the sandbag, or the cut sack and its sand
+      s += Ln(62, 0, 62, 200, '#a89070', 2.4);
+      if (!done(st, 'sandbag')) s += P('M40 204c-10 20-14 60-10 92 10 8 54 8 64 0 4-32 0-72-10-92z', '#8a7a5a', 'filter="url(#fCloth)"') + P('M44 204h36', 'none', 'stroke="#5a4a30" stroke-width="4"');
+      else {
+        s += P('M48 204c-6 20-6 40 0 60 8 4 22 4 28 0 6-20 6-40 0-60z', '#8a7a5a', 'filter="url(#fCloth)"') + P('M14 470c10-30 30-40 48-40s40 10 50 40z', '#c8b07a', 'filter="url(#fFuzz)"');
+        if (!done(st, 'boardKey')) s += item('boardKey', 62, 446, .75);
+      }
+      // the lighting board on its stand, under its cover until unlocked
+      s += R(170, 286, 10, 180, '#2a2a2a') + R(140, 460, 70, 8, '#2a2a2a', 'rx="3"');
+      if (!done(st, 'cover')) s += R(116, 196, 118, 90, 'url(#gGrey)', 'rx="6"') + R(116, 196, 118, 90, '#000', 'rx="6" filter="url(#fGrain)"') + R(164, 240, 22, 26, 'url(#gGold)', 'rx="3"') + P('M168 240v-8a7 7 0 0 1 14 0v8', 'none', 'stroke="#9aa4ae" stroke-width="3"');
+      else {
+        s += R(116, 196, 118, 90, '#1a1c20', 'rx="6"') + [0, 1, 2, 3].map(i => R(132 + i * 24, 212, 6, 40, '#3a3e44', 'rx="2"') + R(128 + i * 24, 222 + (i * 7) % 20, 14, 8, '#9aa4ae', 'rx="2"')).join('')
+          + ['#d83a2a', '#3aa84a', '#3a6ad8', '#f0a020'].map((c, i) => C(138 + i * 24, 270, 5, c)).join('');
+      }
+      // the prop table and the torch on it
+      s += shadow(165, 468, 64, 6) + R(108, 352, 114, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(114, 362, 8, 104, 'url(#gWoodDk)') + R(208, 362, 8, 104, 'url(#gWoodDk)') + E(140, 346, 14, 6, '#6a3a2a');
+      if (!done(st, 'torch')) s += item('torch', 166, 334, 1.1, 30);
+      // the dressing table: bulbs round the mirror, a drawer
+      s += R(244, 168, 92, 132, '#2a1a10', 'rx="4"') + R(252, 176, 76, 116, 'url(#gMirror)', 'rx="2"');
+      for (let i = 0; i < 5; i++) for (const x of [248, 332]) s += C(x, 180 + i * 26, 4.5, up ? '#fff3c8' : '#5a5040') + (up ? glow(x, 180 + i * 26, 16, 'Warm', .8) : '');
+      s += R(238, 324, 104, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(244, 334, 92, 132, 'url(#gWood)', 'filter="url(#fWoodV)"');
+      if (!done(st, 'drawer')) s += R(250, 340, 80, 30, 'url(#gWoodLt)', 'rx="2"') + C(290, 355, 3, 'url(#gGold)');
+      else {
+        s += R(250, 340, 80, 30, '#0a0604', 'rx="2"') + P('M238 370h104l-6 36H244z', 'url(#gWoodLt)') + R(244, 372, 92, 28, '#2a1408');
+        if (!done(st, 'battery')) s += item('battery', 290, 388, .7, 30);
+      }
+      return s + theatreLight(st) + vignette();
+    },
+    exit(st) {
+      const up = houseUp(st), out = done(st, 'out'), free = done(st, 'door');
+      let s = brickWall();
+      // the EXIT sign
+      s += R(262, 190, 76, 26, '#0e1a12', 'rx="3"') + T(300, 203, 15, up ? '#7dffa0' : '#2a5a3a', 'EXIT', 'letter-spacing="3"') + (up ? glow(300, 203, 56, 'Green', .9) : '');
+      // the stage door: steel, a push bar
+      s += R(104, 126, 152, 344, '#1a1e1c');
+      if (out) s += R(112, 132, 136, 338, '#1a2a4a') + C(200, 190, 10, '#f4efd8') + P('M112 420c40-20 90-20 136 0v50H112z', '#0a1020') + glow(180, 300, 200, 'White', .5);
+      s += `<g${out ? ' transform="translate(112 0) scale(.25 1) translate(-112 0)"' : ''}>` + R(112, 132, 136, 338, '#2e4a40') + R(112, 132, 136, 338, '#000', 'filter="url(#fGrain)"') + R(120, 292, 120, 14, 'url(#gSteel)', 'rx="5"') + R(124, 300, 8, 12, '#3a4048') + R(228, 300, 8, 12, '#3a4048') + '</g>';
+      // the keypad beside it
+      s += R(266, 240, 64, 96, 'url(#gGrey)', 'rx="6"') + R(274, 248, 48, 14, '#0a1410', 'rx="2"') + C(316, 255, 3, free ? '#4dff88' : '#ff4a3a') + (free ? glow(316, 255, 14, 'Green', .9) : '');
+      for (let i = 0; i < 12; i++) s += R(276 + (i % 3) * 15, 270 + Math.floor(i / 3) * 15, 11, 11, '#c0c6cc', 'rx="2"');
+      // the fire bucket
+      s += Ln(56, 380, 56, 392, '#3a3a3a', 3) + P('M28 396h56l-6 70H34z', '#c8302a') + E(56, 396, 28, 6, '#8a2018') + E(56, 397, 24, 4, '#c8b07a') + T(56, 432, 10, '#f4e8c8', 'FIRE', 'letter-spacing="1"');
+      return s + theatreLight(st) + vignette();
+    },
+    board(st) {
+      const pz = lockOf(st, 'board').pz, solved = done(st, 'board');
+      const col = { red: '#d83a2a', green: '#3aa84a', blue: '#3a6ad8', amber: '#f0a020' };
+      let s = R(0, 0, W, H, '#14161a') + R(0, 0, W, H, '#000', 'filter="url(#fGrain)"');
+      s += shadow(180, 500, 170, 18, .7) + R(16, 160, 328, 330, '#2a2e34', 'rx="16"') + R(16, 160, 328, 330, 'none', 'rx="16" stroke="#4a5058" stroke-width="2"');
+      for (let i = 0; i < 8; i++) s += R(42 + i * 38, 400, 8, 70, '#14161a', 'rx="3"') + R(36 + i * 38, 420 + (i * 13) % 40, 20, 12, '#9aa4ae', 'rx="2"');
+      s += progress(pz.answer.length, st.pz.v.length, solved, 180, 204);
+      pz.keys.forEach((k, i) => {
+        const x = 66 + i * 76, y = 310, on = solved || st.pz.v.includes(k), d = on ? 4 : 0;
+        s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k} button">` + shadow(x, y + 30, 30, 8, .6) + C(x, y + d, 32, '#0a0c0e') + C(x, y + d, 26, col[k], `opacity="${on ? 1 : .55}"`)
+          + (on ? glow(x, y + d, 50, 'White', .4) : '') + C(x, y + d, 26, 'url(#gDome)', 'opacity=".4"') + C(x, y, 36, 'transparent') + '</g>';
+      });
+      s += T(180, 380, 11, '#9aa4ae', 'HOUSE LIGHTS', 'letter-spacing="3"');
+      return s + theatreLight(st) + vignette(.9);
+    },
+    pad(st) {
+      const solved = done(st, 'door');
+      let s = brickWall() + R(0, 0, W, H, '#000', 'opacity=".25"');
+      s += shadow(180, 548, 130, 16, .7) + R(64, 100, 232, 450, 'url(#gGrey)', 'rx="22"') + R(64, 100, 232, 450, '#000', 'rx="22" filter="url(#fGrain)"') + R(64, 100, 232, 450, 'none', 'rx="22" stroke="#3a3e44" stroke-width="2"');
+      s += R(96, 136, 168, 60, '#0a1410', 'rx="8"') + T(180, 167, 34, '#7dffa0', typed(st.pz, 4), 'letter-spacing="2"');
+      s += pad(118, 250, { face: 'url(#gSteel)', rim: '#3a3e44', ink: '#1a1e22', ok: '#2a6a2a', clear: '#8a2a1a', round: false });
+      s += R(120, 496, 120, 18, '#0a1410', 'rx="9"') + R(solved ? 124 : 180, 499, 56, 12, solved ? '#5ab46a' : '#b84a3a', 'rx="6"');
+      return s + theatreLight(st) + vignette(.85);
+    },
+  };
+
+  const ALL = { inn, moonbox: box, lampshop: shop, train, compass: chest, theatre };
   // the picture of a view; a missing view draws a plain dark wall, so a typo never breaks the screen
   function view(L, id, st) {
     const fn = ALL[L.id] && ALL[L.id][id];

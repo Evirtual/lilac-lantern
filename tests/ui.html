@@ -20,7 +20,7 @@ Your saved game is put back when the run ends. Serve the folder (<code>npm run s
 <iframe id="stage" title="app under test"></iframe>
 <script>
 const KEY = 'lilacLantern18';
-const LEVEL_IDS = ['inn', 'moonbox', 'lampshop'];   // every built level; the engine tests check this list is complete
+const LEVEL_IDS = ['inn', 'moonbox', 'lampshop', 'train', 'compass', 'theatre'];   // every built level; the engine tests check this list is complete
 const backup = localStorage.getItem(KEY);
 const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
 addEventListener('pagehide', restore);   // leaving mid-run must not leave a test game behind
@@ -456,7 +456,7 @@ function checkCard(sel, label) {
       const lv = checkPage('levels');
       eq(Math.round(lv.m.left), Math.round(home.m.left), 'the Menu button does not move'); eq(Math.round(lv.s.left), Math.round(home.s.left), 'nor the speaker');
       const nodes = qa('#path .node');
-      for (const n of nodes) ok(inside(rect(n), app, 1), 'a stop on the path fits across');
+      for (const n of nodes) { const r = rect(n); ok(r.left >= app.left - 1 && r.right <= app.right + 1, `a stop on the path fits across (the path scrolls down): ${n.querySelector('b').textContent} at ${r.left.toFixed(0)}..${r.right.toFixed(0)} x ${r.top.toFixed(0)}..${r.bottom.toFixed(0)}, app ${app.left.toFixed(0)}..${app.right.toFixed(0)} x ${app.top.toFixed(0)}..${app.bottom.toFixed(0)}`); }
       for (let i = 1; i < nodes.length; i++) ok(!overlap(rect(nodes[i]), rect(nodes[i - 1])), 'stops do not overlap');
       for (const id of LEVEL_IDS) {
         await open(w, h);
