@@ -19,6 +19,7 @@
 </head>
 <body>
 <svg id="defs" aria-hidden="true" focusable="false"><defs id="defsIn"></defs></svg>
+<div id="backdrop" aria-hidden="true"></div>
 <div id="app">
   <header class="top">
     <div class="side l">
@@ -37,7 +38,7 @@
     <div class="glowfloor" aria-hidden="true"></div>
     <svg class="lantern" viewBox="0 0 74 96" aria-hidden="true"><path d="M30 4h14M37 4v8" stroke="#c49a5a" stroke-width="3" stroke-linecap="round"/><path d="M22 18h30l-4 8H26z" fill="#6a4a2a"/><rect x="20" y="26" width="34" height="50" rx="6" fill="#ffcf7a22" stroke="#c49a5a" stroke-width="3"/><path d="M37 26v50M20 51h34" stroke="#c49a5a66" stroke-width="2"/><path class="flame" d="M37 40c6 8 6 16 0 20c-6-4-6-12 0-20z" fill="#ffe39a"/><path d="M18 76h38l-3 8H21z" fill="#6a4a2a"/><circle cx="37" cy="52" r="18" fill="#c48df0" opacity=".18"/></svg>
     <h2 class="lead">Where to tonight?</h2>
-    <p class="sublead">Swipe to choose, then step in</p>
+    <p class="sublead"><span class="narrow">Swipe to choose, then step in</span><span class="wide">Pick a door, then step in</span></p>
     <div class="doors" id="doors"></div>
     <div class="dots" id="doorDots"></div>
     <button class="enter" id="enter">Step in<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
