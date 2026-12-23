@@ -140,7 +140,7 @@ function goHome() {
   show('home'); setTitle('LILAC LANTERN', 'Escape games');
   $('doors').innerHTML = E.TYPE_ORDER.map((t, i) => {
     const ls = E.levelsOf(t), got = ls.filter(L => S.esc[L.id]).length;
-    return `<button class="door" data-type="${t}" data-i="${i}" aria-label="${E.TYPES[t].name}: ${got} of ${ls.length} built ${ls.length === 1 ? 'level' : 'levels'} escaped"><div class="arch">${thumbSvg(ls[0], t)}<span class="num">${got} of ${ls.length} escaped</span></div><b>${E.TYPES[t].name}</b><p>${E.TYPES[t].says}</p></button>`;
+    return `<button class="door" data-type="${t}" data-i="${i}" aria-label="${E.TYPES[t].name}: ${got} of ${ls.length} built ${ls.length === 1 ? 'level' : 'levels'} escaped"><div class="arch">${thumbSvg(ls[0], t)}<span class="num">${got} of ${ls.length} escaped</span><i class="shade"></i></div><b>${E.TYPES[t].name}</b><p>${E.TYPES[t].says}</p></button>`;
   }).join('');
   $('doorDots').innerHTML = E.TYPE_ORDER.map((t, i) => `<button data-i="${i}" aria-label="${E.TYPES[t].name}"></button>`).join('');
   door = Math.max(0, E.TYPE_ORDER.indexOf(S.type));
@@ -164,8 +164,10 @@ function shapeDoors() {
   shapeQueued = false;
   const box = $('doors'), c = box.scrollLeft + box.clientWidth / 2, fits = rowFits();
   for (const [i, d] of [...box.children].entries()) {
-    const k = fits ? (i === door ? 0 : .6) : Math.min(1, Math.abs(d.offsetLeft + d.offsetWidth / 2 - c) / (d.offsetWidth + 16));
-    d.style.setProperty('--k', (1 - .08 * k).toFixed(4)); d.style.setProperty('--o', (1 - .5 * k).toFixed(4));
+    const off = fits ? 0 : (d.offsetLeft + d.offsetWidth / 2 - c) / (d.offsetWidth + 16);   // -1 one place left .. +1 one place right
+    const k = fits ? (i === door ? 0 : .6) : Math.min(1, Math.abs(off));
+    d.style.setProperty('--k', k.toFixed(4)); d.style.setProperty('--px', (Math.max(-1, Math.min(1, off)) * -18).toFixed(2));
+    const dot = $('doorDots').children[i]; if (dot) dot.style.setProperty('--on', (1 - k).toFixed(4));
   }
 }
 const queueShape = () => { if (!shapeQueued) { shapeQueued = true; requestAnimationFrame(shapeDoors); } };
