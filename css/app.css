@@ -5,6 +5,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;text-wrap:pretty}
 h1,h2,h3,button{text-wrap:balance}
 html,body{height:100%;margin:0}
+/* a game, not a page: no pinch or double-tap zoom, and a double tap or long press never selects words or opens the copy menu */
+html{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{overflow:hidden;color:var(--ink);font:16px/1.4 Rubik,system-ui,sans-serif;background:linear-gradient(transparent calc(100% - 40px),var(--nav)) fixed,#07040b}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}

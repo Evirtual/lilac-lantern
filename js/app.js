@@ -91,6 +91,8 @@ function fitOne(el, min = 10) {   // one line, smaller if it must: never a word 
   while (el.scrollWidth > el.clientWidth + .5 && fs > min && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
 }
 function setTitle(t, sub) { $('tTitle').textContent = t; $('tSub').textContent = sub; fitOne($('tTitle'), 11); }
+// iPhone Safari ignores user-scalable=no: stop its pinch gestures here (the CSS already stops double-tap zoom)
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 const bare = svg => svg.replace(/<\/?svg[^>]*>/g, '');
 
 // ---------- a scene picture: the view, darkness with the light cut out, glints, and the spots to tap ----------

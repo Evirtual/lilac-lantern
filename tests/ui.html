@@ -178,6 +178,9 @@ function checkCard(sel, label) {
     eq(getComputedStyle($('backBtn')).visibility, 'hidden', 'no back button on the main screen (its place is kept)');
     const doors = qa('.door');
     eq(doors.map(c => c.dataset.type).join(), 'rooms,boxes,dark', 'the kinds');
+    const hs = W.getComputedStyle(W.document.documentElement), ws = W.getComputedStyle(q('.door b'));
+    ok(/user-scalable=no/.test(W.document.querySelector('meta[name=viewport]').content) && hs.touchAction === 'pan-x pan-y', `no pinch or double-tap zoom (touch-action ${hs.touchAction})`);
+    ok(ws.userSelect === 'none' && hs.webkitTouchCallout !== 'default', `a double tap or long press selects no words (user-select ${ws.userSelect})`);
     eq(doors.map(c => c.querySelector('b').textContent).join(), 'Rooms,Puzzle boxes,Lights out', 'their names');
     for (const c of doors) { const L1 = E().levelsOf(c.dataset.type); ok(c.querySelector('.arch svg rect'), 'a picture in each doorway'); eq(c.querySelector('.num').textContent, `0 of ${L1.length} escaped`, 'progress counts built levels'); }
     ok(!doors[0].classList.contains('side') && doors[1].classList.contains('side'), 'the first doorway is in front');
