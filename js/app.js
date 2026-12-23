@@ -452,6 +452,9 @@ function escaped() {
 const CEL_COL = { rooms: '#c9a0ff', boxes: '#ffc83a', dark: '#7ad8ff' };
 const CEL_ART = '<svg viewBox="0 0 100 100"><defs><linearGradient id="celK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#f2c14a"/><stop offset="1" stop-color="#a8680e"/></linearGradient></defs>'
   + '<g transform="rotate(-35 50 50)"><circle cx="30" cy="50" r="17" fill="none" stroke="url(#celK)" stroke-width="9"/><rect x="45" y="45" width="44" height="10" rx="3" fill="url(#celK)"/><rect x="72" y="53" width="7" height="13" rx="1.5" fill="url(#celK)"/><rect x="82" y="53" width="6" height="10" rx="1.5" fill="url(#celK)"/><circle cx="30" cy="50" r="17" fill="none" stroke="#7a4a08" stroke-width="1.5" opacity=".5"/></g></svg>';
+// the phone's status bar takes the colour of what fills the top of the screen, so the celebration has no seam above it
+const statusBar = c => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c; };
+const PAGE_BAR = document.querySelector('meta[name=theme-color]')?.content || '#120b1a';
 function celebrate(L, run, before, isBest) {
   return new Promise(resolve => {
     const el = $('cel'), t = run.elapsed, calm = still();
@@ -461,7 +464,7 @@ function celebrate(L, run, before, isBest) {
     const hints = run.hintsUsed === 0 ? 'No hints used' : plural(run.hintsUsed, 'hint') + ' used';
     const best = !before ? ['First escape', ''] : isBest ? [`New best time, was ${E.fmtTime(before.t)}`, 'new'] : [`Best ${E.fmtTime(before.t)}`, ''];
     $('celSub').replaceChildren(...[[hints, ''], best].map(([txt, cls]) => Object.assign(document.createElement('span'), { textContent: txt, className: cls })));
-    el.hidden = false; el.classList.remove('in', 'pulse'); void el.offsetWidth; el.classList.add('in');
+    el.hidden = false; el.classList.remove('in', 'pulse'); void el.offsetWidth; el.classList.add('in'); statusBar('#000000');
     fitOne($('celTitle')); fitOne($('celPlace'));
     SND.win();
     // gold keys falling behind the words
@@ -504,7 +507,7 @@ function celebrate(L, run, before, isBest) {
     const tap = () => {
       if (counting) { rate = Math.max(rate, (1 - pos) / 600); return; }
       if (!fast && performance.now() - shownAt < 700) return;   // the time stays up a moment before a tap can close it
-      alive = false; el.hidden = true; el.onclick = null; removeEventListener('keydown', key, true); resolve();
+      alive = false; el.hidden = true; statusBar(PAGE_BAR); el.onclick = null; removeEventListener('keydown', key, true); resolve();
     };
     const key = e => { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); tap(); } };
     el.onclick = tap; addEventListener('keydown', key, true);

@@ -225,12 +225,15 @@ function checkCard(sel, label) {
       await sleep(20);
       ok(run().escaped, 'escaped');
       ok(!$('cel').hidden, 'the celebration covers the screen'); ok($('done').hidden, 'the card waits behind it');
+      const bar = () => W.document.querySelector('meta[name=theme-color]').content;
+      eq(bar(), '#000000', 'the phone\u2019s status bar turns the celebration\u2019s black, with no seam');
       eq(txt('celTitle'), 'Escaped!', 'celebration title');
       eq(txt('celPlace'), `${Lv.name} \u00b7 level ${Lv.n}`, 'which level');
       eq(txt('celTime'), E().fmtTime(run().elapsed), 'the escape time');
       eq(qa('#celSub span').map(x => x.textContent).join(' | '), 'No hints used | First escape', 'hints and best');
       await click($('cel'));
       ok($('cel').hidden && !$('done').hidden, 'a tap closes it and the card shows');
+      eq(bar(), '#120b1a', 'and goes back to the page\u2019s colour');
       ok(/^\d+:\d\d \u00b7 no hints$/.test(txt('dLine')), 'time and hints: ' + txt('dLine'));
       const nx = E().nextLevel(Lv);
       eq(txt('dMore'), nx ? `Next: ${nx.name}` : `That was the last ${E().TYPES[Lv.type].name.toLowerCase()} level built so far, and you have escaped them all. More are coming.`, 'what comes next, honestly');
