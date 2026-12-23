@@ -10,16 +10,17 @@ table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;bor
 #sum{font-weight:700;margin:8px 0}
 </style></head><body>
 <h1>Lilac Lantern 18 &mdash; UI tests</h1>
-<p>Plays the real app in a frame through its <code>?test</code> hook: the main screen and level screens, every level escaped by
-tapping through the screen, the torch beam, the shelf, hints, pause and the clock, reload and a damaged save, restart and
-reset with their confirm steps, settings, and layout at 355&times;640, 412&times;915 and 1280&times;800.
+<p>Plays the real app in a frame through its <code>?test</code> hook: the doorways on the main screen, the lantern path of
+levels, every level escaped by tapping through the screen, the celebration, light in the dark, the shelf, locks, hints, pause
+and the clock, reload and a damaged save, restart and reset with their confirm steps, sound and settings, the header and the
+Menu drawer, and layout at 355&times;640, 412&times;915 and 1280&times;800, including that nothing covers a thing you can tap.
 Your saved game is put back when the run ends. Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</code>.</p>
 <div id="sum">Running&hellip;</div>
 <table id="out"></table>
 <iframe id="stage" title="app under test"></iframe>
 <script>
 const KEY = 'lilacLantern18';
-const LEVEL_IDS = ['guest', 'musicbox', 'cellar', 'kitchen', 'seachest', 'darkroom', 'study', 'slidebox', 'attic', 'greenhouse', 'clockwork', 'lighthouse'];   // every built level; the engine tests check this list is complete
+const LEVEL_IDS = ['inn', 'moonbox', 'lampshop'];   // every built level; the engine tests check this list is complete
 const backup = localStorage.getItem(KEY);
 const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
 addEventListener('pagehide', restore);   // leaving mid-run must not leave a test game behind
@@ -54,15 +55,24 @@ const tapSpot = async id => { ok(spotEl(id), `spot ${id} on screen (view ${run()
 const press = async k => svgClick(q(`#scene [data-pz="${k}"]`).lastElementChild);
 const tapItem = async it => click(q(`#inv [data-item="${it}"]`));
 const cap = () => txt('cap');
-// the torch beam follows the pointer: move it the way a mouse would
+// a point in the 360 x 640 picture, on the screen (the picture is cropped to fill, so this goes through its own transform)
+const onScreen = (x, y) => new W.DOMPoint(x, y).matrixTransform($('scene').getScreenCTM());
+// the light follows the pointer: move it the way a mouse would
 async function pointAt(x, y) {
-  const sc = $('scene'), r = sc.getBoundingClientRect();
-  sc.dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: r.left + x / 360 * r.width, clientY: r.top + y / 480 * r.height, pointerType: 'mouse' }));
+  const p = onScreen(x, y);
+  $('scene').dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: p.x, clientY: p.y, pointerType: 'mouse' }));
   await sleep(6);
 }
 const centre = (Lv, sp) => { const [x, y, w, h] = E().spotHit(Lv, run(), sp); return [x + w / 2, y + h / 2]; };
 const menu = async tab => { $('menuBtn').click(); await sleep(15); if (tab) { q('#mt-' + tab).click(); await sleep(10); } };
 const closeMenu = async () => { $('menuClose').click(); await sleep(15); };
+// the main screen: bring a kind's doorway to the middle, then step in
+async function pickKind(type) {
+  await click(q(`#doorDots [data-i="${E().TYPE_ORDER.indexOf(type)}"]`));
+  eq(W.__ll.door, E().TYPE_ORDER.indexOf(type), 'that doorway in the middle');
+  await click($('enter'));
+  eq(S().screen, 'levels', 'stepped in');
+}
 
 // walks to a view the way a player would: back out of close-ups, turn to its wall, step in
 async function goTo(view) {
@@ -84,17 +94,16 @@ async function solveLock(s) {
 async function playLevel(id, upTo = Infinity) {
   const Lv = E().level(id), plan = E().plan(Lv);
   for (const sid of plan.slice(0, upTo)) {
+    if (run().done[sid]) continue;   // already done by hand in the test
     const s = E().step(Lv, sid);
     if (s.kind === 'combine') { await tapItem(s.items[0]); if (run().held !== s.items[0]) await tapItem(s.items[0]); await tapItem(s.items[1]); ok(run().done[sid], `${id}.${sid}: combined`); ok(run().items.includes(s.make), 'made ' + s.make); continue; }
     if (s.kind === 'solve') { await goTo(s.view); await solveLock(s); ok(run().done[sid], `${id}.${sid}: lock opened (${cap()})`); continue; }
     const sp = E().spot(Lv, s.spot);
     await goTo(sp.view);
-    if (s.beam && id === 'guest' && run().flags.lamp) { await goTo('bed'); await tapSpot('lamp'); await goTo(sp.view); }
     if (s.kind === 'use' && run().held !== s.item) await tapItem(s.item);
     if (E().isDark(Lv, run(), sp.view)) await pointAt(...centre(Lv, sp));
     if (s.beam) await sleep(10); else await tapSpot(s.spot);
     ok(run().done[sid], `${id}.${sid}: done (caption: ${cap()})`);
-    if (s.beam && id === 'guest') { await goTo('bed'); await tapSpot('lamp'); }
   }
 }
 
@@ -102,7 +111,7 @@ const results = [];
 async function t(name, fn) {
   const row = out.insertRow();
   try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
-  catch (e) { const at = (e.stack || '').split('\n').filter(l => /ui\.html/.test(l)).slice(0, 3).map(l => (l.match(/:(\d+):\d+\)?$/) || [])[1]).join(' < '); row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')} (line ${at})</td>`; results.push(false); console.error(name, e); }
+  catch (e) { const at = (e.stack || '').split('\n').filter(l => /ui\.html/.test(l)).slice(0, 3).map(l => (l.match(/:(\d+):\d+\)?$/) || [])[1]).join(' < '); row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')} (line ${at})</td>`; results.push(false); }
 }
 
 // ---- layout checks ----
@@ -110,80 +119,107 @@ const rect = el => el.getBoundingClientRect();
 const inside = (a, b, pad = 0.5) => a.left >= b.left - pad && a.right <= b.right + pad && a.top >= b.top - pad && a.bottom <= b.bottom + pad;
 const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
 const mid = r => (r.left + r.right) / 2;
+const shown = el => el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0';
+const cutOff = el => el.scrollWidth > el.clientWidth + 1;
 function checkPage(label) {
   const d = W.document.documentElement, vw = W.innerWidth, vh = W.innerHeight;
   ok(d.scrollHeight <= vh && d.scrollWidth <= vw, `${label}: page scrolls (${d.scrollWidth}x${d.scrollHeight} in ${vw}x${vh})`);
-  const h = q('.title h1');
-  ok(h.scrollWidth <= h.clientWidth + 1, `${label}: title cut off`);
+  ok(!cutOff(q('.title h1')), `${label}: title cut off`);
+  ok(!cutOff(q('.title small')), `${label}: subtitle cut off`);
+  // the header: Menu then Back on the left, Rules then Sound on the right, the title on the middle line, the same everywhere
+  const app = rect($('app')), axis = mid(app), m = rect($('menuBtn')), s = rect($('soundBtn')), r = rect($('rulesBtn')), b = rect($('backBtn'));
+  ok(m.left < b.left && b.right < r.left && r.left < s.left, `${label}: header order Menu, Back, Rules, Sound`);
+  ok(Math.abs((m.left - app.left) - (app.right - s.right)) <= 1, `${label}: header buttons sit the same distance from each side`);
+  ok(Math.abs(mid(rect(q('.title'))) - axis) <= 1, `${label}: title on the middle line`);
+  for (const el of [m, s, r, b]) ok(el.top >= 0 && el.left >= app.left - .5 && el.right <= app.right + .5, `${label}: header button on screen`);
+  return { m, s };
 }
+// in play: nothing leaves the screen, controls never cover each other, and nothing covers a thing you can tap
 function checkLayout(label) {
   checkPage(label);
-  const vw = W.innerWidth, vh = W.innerHeight, view = { left: 0, top: 0, right: vw, bottom: vh };
-  const parts = ['.top', '#stage', '#nav', '#inv', '#tools'].map(s => [s, rect(q(s))]);
-  for (const [s, r] of parts) ok(inside(r, view), `${label}: ${s} leaves the screen`);
+  const vw = W.innerWidth, vh = W.innerHeight, scr = { left: 0, top: 0, right: vw, bottom: vh }, app = rect($('app'));
+  const parts = [['header', q('.top .side.l')], ['header right', q('.top .side.r')], ['title', q('.title')], ['step back', $('zoomOut')], ['clock', $('pauseBtn')],
+    ['turn left', $('turnL')], ['turn right', $('turnR')], ['wall name', $('where')], ['shelf', $('inv')], ['hint lamp', $('hintBtn')]].filter(([, el]) => shown(el)).map(([n, el]) => [n, rect(el)]);
+  for (const [n, r] of parts) ok(inside(r, scr) && inside(r, app, 1), `${label}: ${n} leaves the screen`);
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) ok(!overlap(parts[i][1], parts[j][1]), `${label}: ${parts[i][0]} overlaps ${parts[j][0]}`);
-  const axis = mid(rect(q('.top'))), v = rect($('view'));
-  ok(Math.abs(v.width / v.height - .75) < .01, `${label}: picture is ${v.width.toFixed(1)}x${v.height.toFixed(1)}, not 3:4`);
-  ok(inside(v, rect($('stage')), 1), `${label}: picture leaves its space`);
-  ok(v.height >= vh * .45, `${label}: picture only ${v.height.toFixed(0)}px tall`);
-  for (const s of ['#view', '#nav', '#inv', '#tools', '#where']) ok(Math.abs(mid(rect(q(s))) - axis) <= 1.5, `${label}: ${s} is ${(mid(rect(q(s))) - axis).toFixed(1)}px off the centre line`);
-  // generous vertical spacing: at least 8px between the parts under the picture
-  const order = ['#stage', '#nav', '#inv', '#tools'].map(s => rect(q(s)));
-  for (let i = 1; i < order.length; i++) ok(order[i].top - order[i - 1].bottom >= 8, `${label}: only ${(order[i].top - order[i - 1].bottom).toFixed(1)}px between parts`);
-  if (!$('cap').classList.contains('on')) return;
-  const c = rect($('cap'));
-  ok(inside(c, v, 1), `${label}: caption leaves the picture`);
+  ok(Math.abs(mid(rect($('where'))) - mid(app)) <= 1.5, `${label}: wall name on the middle line`);
+  ok(Math.abs((rect($('turnL')).left - app.left) - (app.right - rect($('turnR')).right)) <= 1, `${label}: turn arrows mirror each other`);
+  ok(rect($('view')).height >= vh * .55, `${label}: picture only ${rect($('view')).height.toFixed(0)}px tall`);
+  // every spot's middle is on the picture and nothing lies over it
+  const vr = rect($('view'));
+  for (const el of qa('#scene .hit')) {
+    const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(k => +el.getAttribute(k)), p = onScreen(x + w / 2, y + h / 2);
+    ok(p.x >= vr.left && p.x <= vr.right && p.y >= vr.top && p.y <= vr.bottom, `${label}: ${el.dataset.spot} is off the picture`);
+    const top = W.document.elementFromPoint(p.x, p.y);
+    ok(top && top.closest('#scene'), `${label}: ${el.dataset.spot} is covered by ${top && (top.id || top.className || top.tagName)}`);
+  }
+  for (const el of qa('#scene [data-pz]')) {
+    const b = el.getBBox(), p = onScreen(b.x + b.width / 2, b.y + b.height / 2), top = W.document.elementFromPoint(p.x, p.y);
+    ok(top && top.closest('#scene'), `${label}: lock control ${el.dataset.pz} is covered by ${top && (top.id || top.className || top.tagName)}`);
+  }
 }
-function checkSheet(id, label) {
+function checkCard(sel, label) {
   checkPage(label);
-  const s = rect(q(`#${id} .bsheet`));
-  ok(s.top >= -0.5 && s.bottom <= W.innerHeight + 1 && s.left >= -0.5 && s.right <= W.innerWidth + 0.5, `${label}: sheet fits the screen`);
-  for (const b of qa(`#${id} button, #${id} p, #${id} h2`)) {
+  const s = rect(q(sel));
+  ok(s.top >= -0.5 && s.bottom <= W.innerHeight + 1 && s.left >= -0.5 && s.right <= W.innerWidth + 0.5, `${label}: card fits the screen`);
+  for (const b of qa(`${sel} button, ${sel} p, ${sel} h2, ${sel} .fold`)) {
     if (!b.offsetParent) continue;
-    ok(inside(rect(b), s, 1), `${label}: ${b.textContent.slice(0, 30)} inside the sheet`);
-    ok(b.scrollWidth <= b.clientWidth + 1, `${label}: ${b.textContent.slice(0, 30)} not cut off`);
+    ok(inside(rect(b), s, 1.5), `${label}: ${b.textContent.slice(0, 30)} inside the card`);
+    ok(!cutOff(b), `${label}: ${b.textContent.slice(0, 30)} not cut off`);
   }
 }
 
 (async () => {
-  await t('first visit: the main screen offers three kinds of escape, each with its own picture and progress', async () => {
+  await t('first visit: the main screen has a doorway for each kind, with its picture and honest progress, and steps in', async () => {
     await open(412, 915);
     eq(S().screen, 'home', 'starts on the main screen');
     ok(!$('home').hidden && $('levels').hidden && $('play').hidden, 'only the main screen shows');
-    ok(getComputedStyle($('backBtn')).visibility === 'hidden', 'no back button on the main screen');
-    const cards = qa('.tcard');
-    eq(cards.map(c => c.dataset.type).join(), 'rooms,boxes,dark', 'the kinds');
-    eq(cards.map(c => c.querySelector('b').textContent).join(), 'Rooms,Puzzle boxes,Lights out', 'their names');
-    for (const c of cards) { ok(c.querySelector('.thumb svg rect'), 'a picture on each card'); ok(/0 of \d+ escaped/.test(c.querySelector('em').textContent), 'progress: ' + c.querySelector('em').textContent); }
+    eq(getComputedStyle($('backBtn')).visibility, 'hidden', 'no back button on the main screen (its place is kept)');
+    const doors = qa('.door');
+    eq(doors.map(c => c.dataset.type).join(), 'rooms,boxes,dark', 'the kinds');
+    eq(doors.map(c => c.querySelector('b').textContent).join(), 'Rooms,Puzzle boxes,Lights out', 'their names');
+    for (const c of doors) { const L1 = E().levelsOf(c.dataset.type); ok(c.querySelector('.arch svg rect'), 'a picture in each doorway'); eq(c.querySelector('.num').textContent, `0 of ${L1.length} escaped`, 'progress counts built levels'); }
+    ok(!doors[0].classList.contains('side') && doors[1].classList.contains('side'), 'the first doorway is in front');
+    await click(doors[1]);
+    eq(W.__ll.door, 1, 'tapping a side doorway brings it to the middle');
+    eq(S().screen, 'home', 'without stepping in yet');
+    await click(q('.door[data-i="1"]'));
+    eq(S().screen, 'levels', 'tapping the middle doorway steps in'); eq(S().type, 'boxes', 'to its kind');
+    await click($('backBtn'));
+    eq(W.__ll.door, 1, 'back on the main screen, the same doorway in front');
+    W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await sleep(10);
+    eq(W.__ll.door, 2, 'the arrow keys move between doorways');
+    await click($('enter')); eq(S().type, 'dark', 'Step in takes the one in front');
   });
 
-  await t('a kind shows its levels: built levels open in turn, and the screen says how many are built of the six planned', async () => {
+  await t('a kind shows its levels on a path: built levels open in turn, and the last stop says how many are built of those planned', async () => {
     await open(412, 915);
-    await click(q('[data-type="rooms"]'));
-    eq(S().screen, 'levels', 'level screen');
+    await pickKind('rooms');
     eq(txt('tTitle'), 'ROOMS', 'title');
-    const tiles = qa('.ltile');
-    eq(tiles.length, E().levelsOf('rooms').length, 'one tile per built level');
-    ok(!tiles[0].disabled, 'level 1 is open');
-    eq(tiles[0].querySelector('b').textContent, 'The Guest Room', 'its name');
-    eq(tiles[0].querySelector('small').textContent, 'Not escaped yet', 'its line');
-    eq(txt('lvFoot'), `${tiles.length} of 6 planned levels are built so far.`, 'how many are built, plainly');
-    for (const t of tiles.slice(1)) { ok(t.disabled, 'a later level waits'); eq(t.querySelector('small').textContent, 'Escape the one before', 'and says why'); }
-    S().esc.guest = 1; await click($('backBtn')); await click(q('[data-type="rooms"]'));
-    ok(!qa('.ltile')[1].disabled, 'escaping level 1 opens level 2'); delete S().esc.guest;
+    const ls = E().levelsOf('rooms'), nodes = qa('#path .node');
+    eq(nodes.length, ls.length + (ls.length < E().PLANNED ? 1 : 0), 'a stop per built level, and one for what is still to come');
+    const first = q('[data-level="inn"]');
+    ok(!first.disabled && first.classList.contains('now'), 'level 1 is open and glows as the next');
+    eq(first.querySelector('b').textContent, 'The Lantern Inn', 'its name');
+    eq(first.querySelector('.s').textContent, 'Next to escape', 'its line');
+    if (ls.length < E().PLANNED) { const soon = q('.node.soon'); eq(soon.querySelector('.s').textContent, `${ls.length} of ${E().PLANNED} built so far`, 'how many are built, plainly'); }
+    eq(txt('tSub'), `0 of ${ls.length} escaped`, 'subtitle counts what is built');
+    ok(q('#path svg path'), 'a path joins the stops');
     await click($('backBtn'));
     eq(S().screen, 'home', 'back to the main screen');
   });
 
   for (const id of LEVEL_IDS) {
-    await t(`${id}: escaped by tapping through the screen, with the time and hints on the card and the level marked escaped`, async () => {
+    await t(`${id}: escaped by tapping through the screen, with the celebration, the card, and the level marked escaped`, async () => {
       await open(412, 915);
       const Lv = E().level(id);
       for (const o of E().levelsOf(Lv.type)) if (o.n < Lv.n) S().esc[o.id] = 1;   // the levels before it, escaped
-      await click(q(`[data-type="${Lv.type}"]`));
+      await pickKind(Lv.type);
       await click(q(`[data-level="${id}"]`));
       eq(S().screen, 'play', 'playing'); eq(txt('tTitle'), Lv.name.toUpperCase(), 'title');
+      eq(txt('tSub'), `${E().TYPES[Lv.type].name} \u00b7 ${Lv.n}`, 'subtitle');
       eq(run().view, Lv.walls[0], 'starts at the first wall');
+      eq(cap(), Lv.intro, 'a first line says what to do');
       await playLevel(id);
       await sleep(20);
       ok(run().escaped, 'escaped');
@@ -193,143 +229,152 @@ function checkSheet(id, label) {
       eq(txt('celTime'), E().fmtTime(run().elapsed), 'the escape time');
       eq(qa('#celSub span').map(x => x.textContent).join(' | '), 'No hints used | First escape', 'hints and best');
       await click($('cel'));
-      ok($('cel').hidden, 'a tap closes it');
-      ok(!$('done').hidden, 'the escaped card shows');
-      eq(txt('dTitle'), 'Escaped!', 'card title');
+      ok($('cel').hidden && !$('done').hidden, 'a tap closes it and the card shows');
       ok(/^\d+:\d\d \u00b7 no hints$/.test(txt('dLine')), 'time and hints: ' + txt('dLine'));
+      const nx = E().nextLevel(Lv);
+      eq(txt('dMore'), nx ? `Next: ${nx.name}` : `That was the last ${E().TYPES[Lv.type].name.toLowerCase()} level built so far, and you have escaped them all. More are coming.`, 'what comes next, honestly');
       eq(S().esc[id], 1, 'counted once');
       ok(S().best[id], 'best time kept');
       await click($('dLevels'));
-      ok(/^Best \d+:\d\d, no hints$/.test(q(`[data-level="${id}"] small`).textContent), 'level screen shows the best: ' + q(`[data-level="${id}"] small`).textContent);
+      ok(/^Best \d+:\d\d \u00b7 no hints$/.test(q(`[data-level="${id}"] .s`).textContent), 'the path shows the best: ' + q(`[data-level="${id}"] .s`).textContent);
+      ok(q(`[data-level="${id}"]`).classList.contains('done'), 'marked escaped');
       await click($('backBtn'));
-      eq(q(`[data-type="${Lv.type}"] em`).textContent, `${Lv.n} of ${E().levelsOf(Lv.type).length} escaped`, 'main screen counts it');
+      eq(q(`.door[data-type="${Lv.type}"] .num`).textContent, `${Lv.n} of ${E().levelsOf(Lv.type).length} escaped`, 'the main screen counts it');
     });
   }
 
   await t('the celebration tells a new best from an old one, and closes from the keyboard', async () => {
     const before = { t: 5999, h: 2 };
     await open(412, 915);
-    S().esc.cellar = 1; S().best.cellar = { ...before }; W.__ll.goPlay('cellar'); await playLevel('cellar'); await sleep(20);
+    S().esc.moonbox = 1; S().best.moonbox = { ...before }; W.__ll.goPlay('moonbox'); await playLevel('moonbox'); await sleep(20);
     eq(qa('#celSub span').map(x => x.textContent).join(' | '), `No hints used | New best time, was ${E().fmtTime(before.t)}`, 'a new best, and what it beat');
     ok(q('#celSub .new'), 'the new best stands out');
-    W.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(10);
+    W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(10);
     ok($('cel').hidden && !$('done').hidden, 'Enter closes it');
     await open(412, 915);
-    S().esc.cellar = 1; S().best.cellar = { t: 0, h: 0 }; W.__ll.goPlay('cellar'); await playLevel('cellar'); await sleep(20);
+    S().esc.moonbox = 1; S().best.moonbox = { t: 0, h: 0 }; W.__ll.goPlay('moonbox'); await playLevel('moonbox'); await sleep(20);
     eq(qa('#celSub span')[1].textContent, 'Best 0:00', 'not faster than the best: the best stands');
-    eq(S().best.cellar.t, 0, 'the best is kept');
+    eq(S().best.moonbox.t, 0, 'the best is kept');
     await click($('backBtn')); ok(!$('cel').hidden, 'Back does not skip the celebration');
   });
 
-  await t('searching: things wait behind other things, locked things say why, and glints mark what is left to find', async () => {
+  await t('searching: things wait under and behind other things, locked things say why, and glints mark what can be picked up', async () => {
     await open(412, 915);
-    W.__ll.goPlay('guest');
-    await goTo('wardrobe'); await tapSpot('doors');
-    eq(cap(), 'Locked. A dial with three symbols', 'the wardrobe says why');
-    eq(run().view, 'wardrobe', 'and stays shut');
-    await goTo('under');
-    ok(q('#scene .glint'), 'a glint under the bed');
-    await tapSpot('torchSpot');
-    eq(cap(), 'Wedged behind the shoebox', 'the torch is stuck behind the box');
-    ok(!run().items.includes('torch'), 'not taken yet');
-    await tapSpot('box');
-    await tapSpot('torchSpot');
-    ok(run().items.includes('torch'), 'taken once the box is moved');
-    ok(!spotEl('torchSpot'), 'gone from the picture');
-    await click($('zoomOut'));
-    eq(run().view, 'bed', 'the arrow steps back out');
+    W.__ll.goPlay('inn');
+    await goTo('door'); await tapSpot('coat');
+    eq(cap(), 'A coat on a high peg, out of reach', 'the coat says why');
+    await tapSpot('keyhole');
+    eq(cap(), 'Locked. A keyhole, and a brass lock above it', 'the door says why');
+    await goTo('window');
+    ok(!spotEl('matchSpot'), 'nothing to pick up on the seat yet');
+    await tapSpot('cushion');
+    eq(cap(), 'Under the cushion: a box of matches', 'the cushion hid something');
+    ok(spotEl('matchSpot') && q('#scene .glint'), 'the matches, glinting');
+    await tapSpot('matchSpot');
+    ok(run().items.includes('matches'), 'taken'); ok(!spotEl('matchSpot'), 'gone from the picture');
     await menu('play'); await click($('optGlint')); await closeMenu();
     eq(S().glint, false, 'glints off');
-    await tapSpot('drawer');
+    await goTo('hearth');
     eq(qa('#scene .glint').length, 0, 'no glints when turned off');
+    await goTo('caddy');
+    ok(shown($('zoomOut')), 'a close-up offers Step back'); ok($('turnL').disabled, 'and no turning');
+    await click($('zoomOut'));
+    eq(run().view, 'window', 'Step back steps out');
+    ok(!shown($('zoomOut')), 'no Step back on a wall');
   });
 
   await t('the shelf: hold, look up close, put away; two things that belong together combine, others just swap hands', async () => {
     await open(412, 915);
-    W.__ll.goPlay('guest');
-    await playLevel('guest', 4);   // torch and battery found
-    await tapItem('torch'); eq(run().held, 'torch', 'held');
-    ok(q('#inv [data-item="torch"]').classList.contains('held'), 'lifted on the shelf');
-    await tapItem('torch');
+    W.__ll.goPlay('inn');
+    await playLevel('inn', 4);   // poker, matches and the candle stub found
+    eq(qa('#inv .slot').length, 4, 'four places on the shelf');
+    await tapItem('matches'); eq(run().held, 'matches', 'held');
+    ok(q('#inv [data-item="matches"]').classList.contains('held'), 'lifted on the shelf');
+    await tapItem('matches');
     ok(!$('inspect').hidden, 'tapped again: a closer look');
-    eq(txt('iTitle'), 'Torch, no light', 'its name');
-    ok(q('#iPic svg'), 'its picture');
+    eq(txt('iTitle'), 'Matches', 'its name'); ok(q('#iPic svg'), 'its picture');
+    checkCard('#inspect .card', 'closer look');
     await click($('iDrop'));
     ok($('inspect').hidden && run().held === null, 'put away');
-    await tapItem('torch'); await tapItem('battery');
-    ok(run().items.includes('lit') && !run().items.includes('torch') && !run().items.includes('battery'), 'combined into a working torch');
-    eq(cap(), 'Click. The torch works', 'says so');
-    eq(run().held, 'lit', 'the new thing is in hand');
+    await tapItem('poker'); await tapItem('stub');
+    eq(run().held, 'stub', 'two things that do not go together: the other is held instead');
+    ok(run().items.includes('poker'), 'nothing lost');
+    await tapItem('matches');
+    ok(run().items.includes('candle') && !run().items.includes('matches') && !run().items.includes('stub'), 'combined into a lit candle');
+    eq(cap(), 'The wick takes. A small warm flame', 'says so');
+    eq(run().held, 'candle', 'the new thing is in hand');
   });
 
-  await t('the dark: nothing shows or answers outside the beam; the beam finds marks that only show in it', async () => {
+  await t('the dark: nothing shows or answers outside the light; a lantern reaches further than a candle and finds faint marks', async () => {
     await open(412, 915);
-    W.__ll.goPlay('cellar');
-    ok(E().isDark(L(), run(), 'shelves'), 'the cellar is dark');
+    W.__ll.goPlay('lampshop');
     ok(q('#scene [mask="url(#mDark)"]'), 'darkness drawn over the picture');
-    ok($('bHole'), 'with a beam cut out of it');
-    await pointAt(20, 460);
-    await tapSpot('jar');
-    eq(cap(), 'Too dark to see', 'a tap outside the beam finds nothing');
-    ok(!run().done.jar, 'jar untouched');
-    await pointAt(238, 200);
-    eq(+$('bHole').getAttribute('cx'), 238, 'the beam follows the pointer');
-    await tapSpot('jar');
-    ok(run().done.jar, 'in the beam, the jar opens');
-    await open(412, 915);
-    W.__ll.goPlay('guest');
-    await playLevel('guest', 5);   // the working torch
-    await tapSpot('lamp');
-    ok(E().isDark(L(), run(), 'bed'), 'lamp off: dark');
-    await pointAt(60, 400);
-    ok(!run().done.chalk, 'no chalk found away from it');
-    await pointAt(304, 150);
-    await sleep(20);
-    ok(run().done.chalk && run().items.includes('chalk'), 'holding the light on the wall finds the chalk marks');
-    await tapSpot('lamp');
-    ok(!E().isDark(L(), run(), 'bed'), 'lamp back on');
+    eq(+$('bHole').getAttribute('r'), L().light.candle, 'a candle-sized light');
+    await pointAt(300, 520);
+    await tapSpot('lanternSpot');
+    eq(cap(), 'Too dark to see. Bring the light closer', 'a tap outside the light finds nothing');
+    ok(!run().done.lantern, 'lantern untouched');
+    await pointAt(76, 300);
+    eq(+$('bHole').getAttribute('cx'), 76, 'the light follows the pointer');
+    await tapSpot('lanternSpot');
+    ok(run().done.lantern, 'in the light, the lantern is found');
+    await pointAt(180, 490); await tapSpot('under');
+    eq(cap(), 'Something glints under the counter. The candle doesn\u2019t reach', 'the candle is too small for under the counter');
+    await playLevel('lampshop', 4);   // the oil, then the lantern filled and lit
+    eq(+$('bHole').getAttribute('r'), L().light.lamp, 'now a lantern-sized light');
+    await goTo('shelves');
+    await pointAt(60, 520);
+    ok(!run().done.tags, 'no prices found away from them');
+    await pointAt(180, 276); await sleep(20);
+    ok(run().done.tags && run().items.includes('tags'), 'holding the lantern on the tags finds the pencilled prices');
+    await playLevel('lampshop', 9);
+    ok(!q('#scene [mask="url(#mDark)"]'), 'the power on: no more dark');
   });
 
-  await t('locks: wrong code and wrong order say so and start again; a solved lock steps back out', async () => {
+  await t('locks: a wrong code or order says so and starts again; a solved lock steps back out, unless it opened something to take', async () => {
     await open(412, 915);
-    W.__ll.goPlay('guest');
-    await goTo('keypad');
+    W.__ll.goPlay('inn');
+    await goTo('latch');
     for (const k of ['1', '2', '3', '4', 'OK']) await press(k);
-    eq(cap(), 'Wrong code', 'wrong code'); eq(run().pz.keypad.v, '', 'entry cleared'); ok(!run().done.keypad, 'still locked');
+    eq(cap(), 'Not that number', 'wrong code'); eq(run().pz.latch.v, '', 'entry cleared'); ok(!run().done.latch, 'still locked');
+    await press('C'); eq(run().pz.latch.v, '', 'C clears');
+    await goTo('caddy'); await solveLock(E().step(L(), 'caddy'));
+    ok(run().done.caddy, 'the caddy opens'); eq(run().view, 'caddy', 'and stays open in front of you: the key is inside');
+    ok(spotEl('winderSpot'), 'the clock key to take');
     await open(412, 915);
-    W.__ll.goPlay('cellar');
-    await playLevel('cellar', 4);   // the power on
-    await goTo('arrows');
-    await press('up'); await press('down');
-    eq(cap(), 'Wrong order. From the start', 'wrong order'); eq(run().pz.arrows.v.length, 0, 'starts again');
-    for (const k of L().painted) await press(k);
+    W.__ll.goPlay('moonbox');
+    await playLevel('moonbox', 6);   // the glass in the window
+    await goTo('phases');
+    await press('half'); await press('full');
+    eq(cap(), 'Wrong order. From the start', 'wrong order'); eq(run().pz.phases.v.length, 0, 'starts again');
+    for (const k of L().shown) await press(k);
     await sleep(20);
-    ok(run().done.arrows, 'solved');
-    eq(run().view, 'hatch', 'back out at the hatch');
+    ok(run().done.phases, 'solved'); eq(run().view, 'front', 'back out at the front');
   });
 
-  await t('hints: nudge, then where, then the answer, each opened by the player and counted once; the clock waits meanwhile', async () => {
+  await t('hints: a note that unfolds a nudge, then where, then the answer, each opened by the player and counted once; the clock waits', async () => {
     await open(412, 915);
-    W.__ll.goPlay('musicbox');
-    const s = E().step(L(), 'knob');
+    W.__ll.goPlay('moonbox');
+    const s = E().step(L(), E().plan(L())[0]);
     await click($('hintBtn'));
-    ok(!$('hints').hidden, 'hint sheet');
-    eq(qa('#tiers .tier').length, 3, 'three parts');
-    eq(qa('#tiers p:not(.lbl)').length, 0, 'nothing shown until asked');
-    await click($('hShow')); eq(qa('#tiers .tier p')[0].textContent, s.hints[0], 'nudge'); eq(txt('hintN'), '1', 'counted');
-    await click($('hShow')); eq(qa('#tiers .tier p')[1].textContent, s.hints[1], 'where');
-    await click($('hShow')); eq(qa('#tiers .tier p')[2].textContent, s.hints[2], 'answer');
+    ok(!$('hints').hidden, 'the note');
+    eq(qa('#tiers .fold').length, 3, 'three folds');
+    eq(qa('#tiers .fold.shut').length, 3, 'all folded until asked');
+    eq(qa('#tiers .fold.shut button:disabled').length, 2, 'only the first can be unfolded first');
+    await click($('hShow')); eq(qa('#tiers .fold:not(.shut)')[0].textContent, 'Nudge' + s.hints[0], 'nudge'); eq(txt('hintN'), '\u00b7 1', 'counted by the lamp');
+    await click($('hShow')); eq(qa('#tiers .fold:not(.shut)')[1].textContent, 'Where to look' + s.hints[1], 'where');
+    await click($('hShow')); eq(qa('#tiers .fold:not(.shut)')[2].textContent, 'The answer' + s.hints[2], 'answer');
     ok(!$('hShow'), 'nothing more to open'); eq(run().hintsUsed, 3, 'three counted');
-    const t0 = run().elapsed; await sleep(1150); eq(run().elapsed, t0, 'clock stopped while reading hints');
-    await click($('hintOk'));
-    await click($('hintBtn')); eq(run().hintsUsed, 3, 'opening again counts nothing'); await click($('hintOk'));
-    await playLevel('musicbox', 1);
-    await click($('hintBtn')); eq(qa('#tiers .tier p:not(.lbl)').length, 0, 'the next step starts fresh'); ok(/Hints opened in this level: 3/.test(txt('hNote')), txt('hNote')); await click($('hintOk'));
+    const t0 = run().elapsed; await sleep(1150); eq(run().elapsed, t0, 'clock stopped while reading');
+    await click($('hintX'));
+    await click($('hintBtn')); eq(run().hintsUsed, 3, 'opening again counts nothing'); await click($('hintX'));
+    await playLevel('moonbox', 1);
+    await click($('hintBtn')); eq(qa('#tiers .fold.shut').length, 3, 'the next step starts folded'); eq(txt('hNote'), 'Folds opened in this level: 3', 'the level total'); await click($('hintX'));
   });
 
   await t('the clock runs while playing and stops when paused or in the Menu', async () => {
     await open(412, 915);
-    W.__ll.goPlay('guest');
+    W.__ll.goPlay('inn');
     const t0 = run().elapsed; await sleep(1150); ok(run().elapsed > t0, 'runs');
     await click($('pauseBtn')); ok(!$('pauseCover').hidden, 'paused cover');
     const t1 = run().elapsed; await sleep(1150); eq(run().elapsed, t1, 'stopped when paused');
@@ -337,64 +382,81 @@ function checkSheet(id, label) {
     await menu(); const t2 = run().elapsed; await sleep(1150); eq(run().elapsed, t2, 'stopped in the Menu'); await closeMenu();
   });
 
-  await t('reload carries on in the same view with the same things; a damaged save starts clean', async () => {
+  await t('reload carries on in the same view with the same things; a damaged or old save starts clean, keeping only sound', async () => {
     await open(412, 915);
-    W.__ll.goPlay('guest');
-    await playLevel('guest', 2);
+    W.__ll.goPlay('inn');
+    await playLevel('inn', 3);
     const items = [...run().items], view = run().view;
     W.__ll.save();
     const saved = W.localStorage.getItem('lilacLantern18');
     await open(412, 915, saved);
     eq(S().screen, 'play', 'back in the level'); eq(run().view, view, 'same view'); eq(run().items.join(), items.join(), 'same things');
     ok(/^Carrying on/.test(cap()), 'says so: ' + cap());
-    await open(412, 915, '{"v":2,"screen":"play","cur":"nowhere","runs":{"guest":7}}');
+    await open(412, 915, '{"v":3,"screen":"play","cur":"nowhere","runs":{"inn":7}}');
     eq(S().screen, 'home', 'damaged save: the main screen');
     await open(412, 915, '{not json');
     eq(S().screen, 'home', 'unreadable save: the main screen');
-    await open(412, 915, JSON.stringify({ v: 1, theme: 'lilac', room: 'casino' }));
-    eq(S().screen, 'home', 'a save from the old game starts fresh');
+    await open(412, 915, JSON.stringify({ v: 2, sound: false, screen: 'play', cur: 'guest', esc: { guest: 1 } }));
+    eq(S().screen, 'home', 'a save from the game before starts fresh'); eq(Object.keys(S().esc).length, 0, 'its levels are gone'); eq(S().sound, false, 'but sound stays as it was');
   });
 
   await t('start again and reset all both ask first, and do what they say', async () => {
     await open(412, 915);
-    W.__ll.goPlay('guest');
-    await playLevel('guest', 3);
+    W.__ll.goPlay('inn');
+    await playLevel('inn', 3);
     await menu('play');
-    ok(/The Guest Room: \d+:\d\d on the clock, 3 of 16 steps done\./.test(txt('restartNote')), txt('restartNote'));
+    ok(/^The Lantern Inn: \d+:\d\d on the clock, 3 of 13 steps done\.$/.test(txt('restartNote')), txt('restartNote'));
     await click($('restart')); ok(!$('restartConfirm').hidden, 'asks first');
-    await click($('restartNo')); ok(!run().escaped && Object.keys(run().done).length === 3, 'kept');
+    await click($('restartNo')); ok(Object.keys(run().done).length === 3, 'kept');
     await click($('restart')); await click($('restartYes'));
     eq(Object.keys(run().done).length, 0, 'started again'); eq(run().items.length, 0, 'nothing carried');
-    S().esc.guest = 1; W.__ll.save();
-    await menu('more'); await click($('progReset')); ok(!$('progConfirm').hidden, 'asks first');
+    S().esc.inn = 1; W.__ll.save();
+    await menu('stats'); await click($('progReset')); ok(!$('progConfirm').hidden, 'asks first');
     await click($('progYes'));
     eq(S().screen, 'home', 'back to the main screen'); eq(Object.keys(S().esc).length, 0, 'progress cleared'); eq(Object.keys(S().runs).length, 0, 'levels cleared');
   });
 
-  await t('settings: sound and glints switch and are kept; the Menu reports progress plainly', async () => {
+  await t('sound: the speaker in the header, the M key and the Menu switch are one setting, kept; the Menu reports progress plainly', async () => {
     await open(412, 915);
+    eq($('soundBtn').getAttribute('aria-pressed'), 'true', 'sound starts on');
+    await click($('soundBtn'));
+    eq(S().sound, false, 'the speaker turns it off'); eq($('soundBtn').getAttribute('aria-label'), 'Sound off', 'and says so');
     await menu('play');
     ok($('levelPart').hidden, 'no level section outside a level');
-    await click($('optSound')); eq(S().sound, false, 'sound off'); eq($('optSound').getAttribute('aria-checked'), 'false', 'switch shows it');
-    await closeMenu();
+    eq($('optSound').getAttribute('aria-checked'), 'false', 'the Menu switch agrees');
+    await click($('optSound')); eq(S().sound, true, 'the switch turns it back on'); await closeMenu();
+    eq($('soundBtn').getAttribute('aria-pressed'), 'true', 'the speaker agrees');
+    W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'm', bubbles: true })); await sleep(10);
+    eq(S().sound, false, 'M turns it off');
     await open(412, 915, W.localStorage.getItem('lilacLantern18'));
     eq(S().sound, false, 'kept after a reload');
-    await menu('more');
-    eq(txt('progNote').split('.')[0], `0 of ${E().LEVELS.length} levels escaped`, 'progress note');
+    await click($('rulesBtn')); await sleep(10);
+    ok($('menu').open && !$('tab-rules').hidden, 'the ? button opens the rules'); await closeMenu();
     await menu('stats');
-    eq(qa('#statsTable tr').length, E().LEVELS.length + 1, 'a row per level');
+    eq(txt('progNote').split('.')[0], `0 of ${E().LEVELS.length} built levels escaped`, 'progress note');
+    eq(qa('#statCards .kcard').length, 3, 'a card per kind');
+    eq(qa('#statCards .srow').length, E().LEVELS.length, 'a row per built level');
+    for (const t of E().TYPE_ORDER) ok(qa('#statCards .fine').some(p => p.textContent === `${E().levelsOf(t).length} of ${E().PLANNED} planned levels built so far`), t + ': how many are built');
     await closeMenu();
   });
 
   for (const [w, h] of [[355, 640], [412, 915], [1280, 800]]) {
-    await t(`layout ${w}\u00d7${h}: main screen, levels, every view of every level, the shelf, hints, a closer look, paused, escaped, and the Menu`, async () => {
+    await t(`layout ${w}\u00d7${h}: main screen, the path, every view of every level, the shelf, hints, a closer look, paused, escaped, and the Menu`, async () => {
       await open(w, h);
-      checkPage('home');
-      for (const c of qa('.tcard')) ok(inside(rect(c), rect($('home')), 1), 'type card fits');
-      const ax = mid(rect(q('.top')));
-      ok(Math.abs(mid(rect($('types'))) - ax) <= 1.5, 'cards centred');
-      await click(q('[data-type="rooms"]'));
-      checkPage('levels'); for (const c of qa('.ltile')) ok(inside(rect(c), rect($('levels')), 1), 'level tile fits');
+      const home = checkPage('home');
+      const app = rect($('app'));
+      const front = q('.door:not(.side)');
+      ok(inside(rect(front), app, 1), 'the doorway in front fits');
+      ok(Math.abs(mid(rect(front)) - mid(app)) <= 1.5, 'and sits on the middle line');
+      for (const el of qa('.door:not(.side) b, .door:not(.side) .num')) ok(!cutOff(el), 'doorway words fit: ' + el.textContent);
+      ok(inside(rect($('enter')), app) && rect($('enter')).bottom <= h, 'Step in on screen');
+      ok(!overlap(rect($('enter')), rect(front)) && !overlap(rect($('doorDots')), rect(front)), 'Step in and the dots clear of the doorway');
+      await pickKind('rooms');
+      const lv = checkPage('levels');
+      eq(Math.round(lv.m.left), Math.round(home.m.left), 'the Menu button does not move'); eq(Math.round(lv.s.left), Math.round(home.s.left), 'nor the speaker');
+      const nodes = qa('#path .node');
+      for (const n of nodes) ok(inside(rect(n), app, 1), 'a stop on the path fits across');
+      for (let i = 1; i < nodes.length; i++) ok(!overlap(rect(nodes[i]), rect(nodes[i - 1])), 'stops do not overlap');
       for (const id of LEVEL_IDS) {
         await open(w, h);
         W.__ll.goPlay(id);
@@ -403,52 +465,53 @@ function checkSheet(id, label) {
         // every view, in the state the way out reaches it
         const plan = E().plan(Lv), seen = new Set();
         for (let i = 0; i < plan.length && seen.size < Object.keys(Lv.views).length; i++) {
-          // the level as it stands after the first i steps of the way out
           const r = E().freshRun(Lv);
           for (const sid of plan.slice(0, i)) E().apply(Lv, r, E().step(Lv, sid));
           S().runs[id] = r; W.__ll.goPlay(id);
           for (const v of Object.keys(Lv.views)) {
             if (seen.has(v) || !E().route(Lv, v).taps.every(sp => E().spotShown(Lv, run(), E().spot(Lv, sp)) && E().canGo(run(), E().spot(Lv, sp)))) continue;
             await goTo(v); checkLayout(`${id} ${v}`); seen.add(v);
-            ok(qa("#scene .hit").every(el => { const bb = el.getBBox(); return bb.x >= 0 && bb.y >= 0 && bb.x + bb.width <= 360 && bb.y + bb.height <= 480; }), `${id} ${v}: spots inside the picture`);
           }
         }
         eq(seen.size, Object.keys(Lv.views).length, `${id}: every view checked`);
+        const pl = checkPage(id); eq(Math.round(pl.m.left), Math.round(home.m.left), 'the Menu button stays put in play');
       }
       await open(w, h);
-      W.__ll.goPlay('guest');
-      await playLevel('guest', 5);
+      W.__ll.goPlay('inn');
+      await playLevel('inn', 5);
       checkLayout('carrying');
-      await click($('hintBtn')); await click($('hShow')); await click($('hShow')); await click($('hShow')); checkSheet('hints', 'hints'); await click($('hintOk'));
-      if (run().held !== 'lit') await tapItem('lit');
-      await tapItem('lit'); ok(!$('inspect').hidden, 'a closer look');
-      checkSheet('inspect', 'closer look'); await click($('iKeep'));
-      await click($('pauseBtn')); checkLayout('paused'); ok(inside(rect(q('.pcard')), rect($('view'))), 'pause card fits'); await click($('resume'));
-      await open(w, h); W.__ll.goPlay('musicbox'); await playLevel('musicbox'); await sleep(20);
+      await click($('hintBtn')); await click($('hShow')); await click($('hShow')); await click($('hShow')); checkCard('#hints .paper', 'hints'); await click($('hintX'));
+      await tapItem('poker'); await tapItem('poker'); ok(!$('inspect').hidden, 'a closer look');
+      checkCard('#inspect .card', 'closer look'); await click($('iKeep'));
+      await click($('pauseBtn')); checkCard('#pauseCover .card', 'paused'); await click($('resume'));
+      await open(w, h); W.__ll.goPlay('moonbox'); await playLevel('moonbox'); await sleep(20);
       checkPage('celebration');
       const cb = rect(q('#cel .box')), cr = rect($('cel'));
       ok(Math.abs(cr.width - W.innerWidth) < 1 && Math.abs(cr.height - W.innerHeight) < 1 && cr.left === 0 && cr.top === 0, `celebration covers the whole screen (${cr.width}x${cr.height} at ${cr.left},${cr.top} in ${W.innerWidth}x${W.innerHeight})`);
       ok(cb.top >= 0 && cb.bottom <= W.innerHeight && cb.left >= -0.5 && cb.right <= W.innerWidth + 0.5, 'celebration words fit the screen');
-      for (const id of ['celTitle', 'celPlace', 'celTime']) { ok($(id).scrollWidth <= $(id).clientWidth + 1, id + ' on one line, not cut off'); ok(rect($(id)).height < parseFloat(getComputedStyle($(id)).fontSize) * 1.6, id + ' is one line'); }
+      for (const id of ['celTitle', 'celPlace', 'celTime']) { ok(!cutOff($(id)), id + ' on one line, not cut off'); ok(rect($(id)).height < parseFloat(getComputedStyle($(id)).fontSize) * 1.6, id + ' is one line'); }
       await click($('cel'));
-      ok(!$('done').hidden, 'escaped'); checkSheet('done', 'escaped');
+      ok(!$('done').hidden, 'escaped'); checkCard('#done .card', 'escaped');
       await click($('dLevels'));
+      // the Menu: a drawer at the app's left edge, beside its button, the same size on every tab
       await menu();
-      const sheet = rect(q('#menu .sheet'));
-      ok(sheet.top >= 0 && sheet.bottom <= W.innerHeight + 1 && sheet.left >= 0 && sheet.right <= W.innerWidth + 1, 'menu sheet fits the screen');
-      ok(new Set(qa('.mtab').map(b => Math.round(rect(b).top))).size === 1 && qa('.mtab').every(b => inside(rect(b), sheet)), 'menu tabs on one row');
-      for (const tb of qa('.mtab')) {
+      const dr = rect(q('#menu .drawer'));
+      ok(dr.top >= -0.5 && Math.abs(dr.bottom - h) <= 1 && Math.abs(dr.left - rect($('app')).left) <= 1 && dr.right <= W.innerWidth, 'the drawer runs full height from the app\u2019s left edge');
+      ok(new Set(qa('.tab').map(b => Math.round(rect(b).top))).size === 1 && qa('.tab').every(b => inside(rect(b), dr)), 'menu tabs on one row');
+      for (const tb of qa('.tab')) {
         tb.click(); await sleep(20);
-        for (const b of qa('.mpanel:not([hidden]) .opt, .mpanel:not([hidden]) tr, .mpanel:not([hidden]) .side')) {
+        const d2 = rect(q('#menu .drawer'));
+        ok(['left', 'top', 'width', 'height'].every(k => Math.abs(d2[k] - dr[k]) < .5), `the drawer keeps its size and place on ${tb.textContent}`);
+        const body = q('#menu .dbody:not([hidden])');
+        ok(body.scrollWidth <= body.clientWidth + 1, `${tb.textContent}: nothing wider than the drawer`);
+        for (const b of qa('#menu .dbody:not([hidden]) .opt, #menu .dbody:not([hidden]) .srow, #menu .dbody:not([hidden]) .soft, #menu .dbody:not([hidden]) .kcard')) {
           if (b.closest('[hidden]')) continue;
           b.scrollIntoView({ block: 'nearest' });
-          ok(inside(rect(b), rect(q('#menu .sheet'))), 'menu item fits: ' + b.textContent.slice(0, 40));
-          ok(b.scrollWidth <= b.clientWidth + 1, 'menu item not cut off: ' + b.textContent.slice(0, 40));
+          const br = rect(b), bo = rect(body);   // a card taller than the drawer scrolls; it must still fit across
+          ok(br.height > bo.height ? br.left >= bo.left - 1 && br.right <= bo.right + 1 : inside(br, bo, 1), 'menu item fits: ' + b.textContent.trim().slice(0, 40));
+          ok(!cutOff(b), 'menu item not cut off: ' + b.textContent.slice(0, 40));
         }
       }
-      // the stats table scrolls with the sheet: every row reachable (above), and never wider than the sheet
-      q('#mt-stats').click(); await sleep(20);
-      ok(rect($('statsTable')).width <= rect(q('#menu .sheet')).width, 'stats table fits the sheet across');
       await closeMenu();
     });
   }

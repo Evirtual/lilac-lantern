@@ -5,11 +5,12 @@
 const Engine = (() => {
   const LEVELS = (typeof LevelData !== 'undefined' ? LevelData : globalThis.LevelData);
   const TYPES = {
-    rooms: { name: 'Rooms', says: 'Search a room, wall by wall' },
+    rooms: { name: 'Rooms', says: 'Look around a room and find the way out' },
     boxes: { name: 'Puzzle boxes', says: 'Turn a box and open its secrets' },
-    dark: { name: 'Lights out', says: 'Search the dark with a torch' },
+    dark: { name: 'Lights out', says: 'Search the dark by candle and lantern' },
   };
   const TYPE_ORDER = ['rooms', 'boxes', 'dark'];
+  const PLANNED = 6;   // levels planned for each kind; fewer are built so far
   const byId = {};
   for (const L of LEVELS) byId[L.id] = L;
   const level = id => byId[id];
@@ -24,6 +25,8 @@ const Engine = (() => {
   });
   const needsMet = (run, s) => (s.needs || []).every(id => run.done[id]);
   const isDark = (L, run, view) => !!(L.dark && L.dark(run, view));
+  // how far the light you carry reaches in the dark: the brightest thing you have (0: no light)
+  const lightR = (L, run) => Math.max(0, ...Object.entries(L.light || {}).filter(([it]) => run.items.includes(it)).map(([, r]) => r));
   // a spot shows once its step is done, and a pick-up is gone once taken (unless more is still to do there)
   const spotShown = (L, run, sp) => (!sp.showAfter || !!run.done[sp.showAfter]) && (!sp.hideAfter || !run.done[sp.hideAfter])
     && !(L.steps.some(s => s.kind === 'take' && s.spot === sp.id && run.done[s.id]) && !L.steps.some(o => o.spot === sp.id && !run.done[o.id]) && !sp.say);
@@ -114,7 +117,7 @@ const Engine = (() => {
     if (run.done[s.id] || !needsMet(run, s)) return false;
     if (s.kind === 'use' && !run.items.includes(s.item)) return false;
     if (s.kind === 'combine') return s.items.every(i => run.items.includes(i));
-    if (s.beam && !run.items.includes(L.beam)) return false;
+    if (s.beam && !lightR(L, run)) return false;
     if (s.spot) { const sp = spot(L, s.spot); if (sp.showAfter && !run.done[sp.showAfter]) return false; }
     return reachable(L, run, viewOf(L, s));
   }
@@ -144,7 +147,7 @@ const Engine = (() => {
   const fmtTime = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
   const nextLevel = L => levelsOf(L.type).find(x => x.n === L.n + 1) || null;
 
-  return { LEVELS, TYPES, TYPE_ORDER, level, levelsOf, spot, step, freshRun, isDark, spotShown, spotHit, spotsIn, canGo, route, viewOf,
+  return { LEVELS, TYPES, TYPE_ORDER, PLANNED, level, levelsOf, spot, step, freshRun, isDark, lightR, spotShown, spotHit, spotsIn, canGo, route, viewOf,
     reachable, tap, combine, press, pzState, ready, nextStep, plan, hint, revealHint, fmtTime, nextLevel, apply };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

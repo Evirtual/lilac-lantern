@@ -1,10 +1,10 @@
-// Lilac Lantern 18: the screen. Main screen (kinds of escape), level select, and play: the picture, turning,
-// close-ups, the shelf of things you carry, the torch beam, locks, hints, the clock, saving and the Menu.
+// Lilac Lantern 18: the screen. The main screen (a doorway for each kind of escape), the lantern path of levels,
+// and play: the picture, turning, close-ups, the shelf of things you carry, light in the dark, locks, hints,
+// the clock, saving, the celebration and the Menu.
 (() => {
 const TEST = new URLSearchParams(location.search).has('test');
-const E = Engine, KEY = 'lilacLantern18';
+const E = Engine, KEY = 'lilacLantern18', VW = Art.W, VH = Art.H;
 const $ = id => document.getElementById(id);
-const NS = 'http://www.w3.org/2000/svg';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let fast = false;
 const still = () => fast || reduced.matches;
@@ -12,12 +12,13 @@ const wait = ms => (fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms
 $('defsIn').innerHTML = Art.DEFS;
 
 // ---------- saved state ----------
-const blank = () => ({ v: 2, sound: true, glint: true, screen: 'home', type: 'rooms', cur: null, runs: {}, best: {}, esc: {}, hints: {} });
+// v3: the game started over with new levels; saves from before are not carried over
+const blank = () => ({ v: 3, sound: true, glint: true, screen: 'home', type: 'rooms', cur: null, runs: {}, best: {}, esc: {}, hints: {} });
 let S;
 function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (!o || o.v !== 2) return blank();   // the old eighteen-room game's saves are not carried over
+    if (!o || o.v !== 3) return { ...blank(), ...(o && typeof o.sound === 'boolean' ? { sound: o.sound } : {}) };
     const s = { ...blank(), ...o };
     for (const id of Object.keys(s.runs)) if (!E.level(id)) delete s.runs[id];
     if (s.cur && !E.level(s.cur)) { s.cur = null; s.screen = 'home'; }
@@ -35,7 +36,9 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 const LV = () => E.level(S.cur);
 const RUN = () => (S.runs[S.cur] ||= E.freshRun(LV()));
-const unlocked = L => L.n === 1 || !!S.esc[E.levelsOf(L.type).find(x => x.n === L.n - 1)?.id];
+const prevOf = L => E.levelsOf(L.type).find(x => x.n === L.n - 1);
+const unlocked = L => L.n === 1 || !!S.esc[prevOf(L)?.id];
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 // ---------- sound: a few made-up tones, nothing downloaded ----------
 let actx = null;
@@ -63,52 +66,64 @@ const SND = {
   solve: () => tone([523, 659, 784, 1047], { dur: .22, vol: .1, type: 'triangle' }),
   win: () => tone([392, 523, 659, 784, 1047, 1319], { dur: .35, vol: .1, type: 'triangle', gap: .09 }),
   tick: () => tone([1200], { dur: .03, vol: .04, type: 'square' }),
-  tune: () => tone([784, 659, 698, 587, 523, 659, 784], { dur: .3, vol: .07, type: 'sine', gap: .16 }),
+  fold: () => tone([300], { dur: .18, vol: .06, noise: true }),
 };
+const SOUND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
+const SOUND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
+function drawSound() {
+  $('soundBtn').innerHTML = S.sound ? SOUND_ON : SOUND_OFF;
+  $('soundBtn').setAttribute('aria-pressed', S.sound); $('soundBtn').setAttribute('aria-label', S.sound ? 'Sound on' : 'Sound off');
+  $('soundBtn').title = (S.sound ? 'Sound on' : 'Sound off') + ' (M)';
+  $('optSound').setAttribute('aria-checked', S.sound);
+}
+function setSound(on) { S.sound = on; drawSound(); save(); if (on) SND.tap(); }
 
 // ---------- small helpers ----------
 let capT = 0;
-function cap(t, ms = 2600) {
+function cap(t, ms = 2800) {
   const c = $('cap'); if (!t) return;
   c.textContent = t; c.classList.add('on'); clearTimeout(capT); capT = setTimeout(() => c.classList.remove('on'), ms);
 }
 function shake() { const v = $('view'); v.classList.remove('shake'); void v.offsetWidth; v.classList.add('shake'); }
-const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+function fitOne(el, min = 10) {   // one line, smaller if it must: never a word left alone below
+  el.style.fontSize = '';
+  let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
+  while (el.scrollWidth > el.clientWidth + .5 && fs > min && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
+}
+function setTitle(t, sub) { $('tTitle').textContent = t; $('tSub').textContent = sub; fitOne($('tTitle'), 11); }
+const bare = svg => svg.replace(/<\/?svg[^>]*>/g, '');
 
-// ---------- a scene picture: the view, darkness with the torch beam cut out, glints, and the spots to tap ----------
-// for a thumbnail the beam sits still where it shows the most (dark levels would be black otherwise)
+// ---------- a scene picture: the view, darkness with the light cut out, glints, and the spots to tap ----------
+const lightR = (L, run) => E.lightR(L, run);
 function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
-  const dark = E.isDark(L, run, view);
-  const beamOn = !thumb && dark && hasBeam(L, run);
+  const dark = E.isDark(L, run, view), r = lightR(L, run);
+  const beamOn = !thumb && dark && r > 0;
   const step = L.steps.find(s => s.kind === 'solve' && s.view === view);
   const pz = step ? E.pzState(L, run, step) : null;
   let s = Scenes.view(L, view, { run, beam: beamOn, thumb, pz });
-  if (beamOn) s = `<defs><mask id="mReveal"><rect width="360" height="480" fill="#000"/><circle id="bIn" cx="${beam.x}" cy="${beam.y}" r="64" fill="url(#gBeamIn)"/></mask></defs>` + s;
+  if (beamOn) s = `<defs><mask id="mReveal"><rect width="${VW}" height="${VH}" fill="#000"/><circle id="bIn" cx="${beam.x}" cy="${beam.y}" r="${r}" fill="url(#gBeamIn)"/></mask></defs>` + s;
   if (dark) {
-    const [bx, by, br] = thumb ? (L.thumbBeam || [180, 200, 90]) : beamOn ? [beam.x, beam.y, 64] : [-200, -200, 0];
+    const [bx, by, br] = thumb ? (L.thumbBeam || [180, 300, 110]) : beamOn ? [beam.x, beam.y, r] : [-300, -300, 0];
     const mid = thumb ? 'mDarkT' + tid : 'mDark';
-    s += `<defs><mask id="${mid}"><rect width="360" height="480" fill="#fff"/><circle ${thumb ? '' : 'id="bHole"'} cx="${bx}" cy="${by}" r="${br}" fill="url(#gBeamHole)"/></mask></defs>`
-      + `<rect width="360" height="480" fill="#030208" opacity=".95" mask="url(#${mid})" pointer-events="none"/>`
+    s += `<defs><mask id="${mid}"><rect width="${VW}" height="${VH}" fill="#fff"/><circle ${thumb ? '' : 'id="bHole"'} cx="${bx}" cy="${by}" r="${br}" fill="url(#gBeamHole)"/></mask></defs>`
+      + `<rect width="${VW}" height="${VH}" fill="#030208" opacity=".99" mask="url(#${mid})" pointer-events="none"/>`
       + `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam)" style="mix-blend-mode:screen" pointer-events="none"/>`;
   }
   if (thumb) return s;
-  // glints on things still to be found, now and then
+  // glints on things still to be picked up, now and then
   if (S.glint && !dark) for (const sp of E.spotsIn(L, run, view)) {
     if (!sp.glint) continue;
     const st = L.steps.find(x => x.spot === sp.id && x.kind === 'take');
-    if (!st || run.done[st.id]) continue;
+    if (!st || run.done[st.id] || (st.needs || []).some(n => !run.done[n])) continue;
     const [gx, gy] = sp.glint, delay = ((gx * 7 + gy * 3) % 40) / 10;
-    s += `<path class="glint" style="animation-delay:${delay}s" d="M${gx} ${gy - 7}l1.6 5.4 5.4 1.6-5.4 1.6-1.6 5.4-1.6-5.4-5.4-1.6 5.4-1.6z" fill="#fff8e0"/>`;
+    s += `<path class="glint" style="animation-delay:${delay}s" d="M${gx} ${gy - 8}l1.8 6.2 6.2 1.8-6.2 1.8-1.8 6.2-1.8-6.2-6.2-1.8 6.2-1.8z" fill="#fff8e0"/>`;
   }
   // the spots: biggest first, so a small thing on a big one stays tappable
   const spots = E.spotsIn(L, run, view).map(sp => [sp, E.spotHit(L, run, sp)]).sort((a, b) => b[1][2] * b[1][3] - a[1][2] * a[1][3]);
   for (const [sp, [x, y, w, h]] of spots) s += `<rect class="hit" data-spot="${sp.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
   return s;
 }
-function thumbSvg(L, tid) {
-  const run = E.freshRun(L);
-  return `<svg viewBox="0 0 360 480" aria-hidden="true">${sceneMarkup(L, run, L.walls[0], { thumb: true, tid })}</svg>`;
-}
+const thumbSvg = (L, tid) => `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneMarkup(L, E.freshRun(L), L.walls[0], { thumb: true, tid })}</svg>`;
 
 // ---------- screens ----------
 function show(screen) {
@@ -118,42 +133,83 @@ function show(screen) {
   if (screen !== 'play') stopClock();
   save();
 }
+
+// the main screen: a doorway for each kind, swiped between
+let door = 0;
 function goHome() {
-  show('home');
-  $('tTitle').textContent = 'LILAC LANTERN'; $('tSub').textContent = 'Escape games';
-  $('types').innerHTML = E.TYPE_ORDER.map(t => {
+  show('home'); setTitle('LILAC LANTERN', 'Escape games');
+  $('doors').innerHTML = E.TYPE_ORDER.map((t, i) => {
     const ls = E.levelsOf(t), got = ls.filter(L => S.esc[L.id]).length;
-    return `<button class="tcard" data-type="${t}"><div class="thumb">${thumbSvg(ls[0], t)}</div><div><b>${E.TYPES[t].name}</b><span>${E.TYPES[t].says}</span><em>${got} of ${ls.length} escaped</em></div></button>`;
+    return `<button class="door" data-type="${t}" data-i="${i}" aria-label="${E.TYPES[t].name}: ${got} of ${ls.length} built ${ls.length === 1 ? 'level' : 'levels'} escaped"><div class="arch">${thumbSvg(ls[0], t)}<span class="num">${got} of ${ls.length} escaped</span></div><b>${E.TYPES[t].name}</b><p>${E.TYPES[t].says}</p></button>`;
   }).join('');
+  $('doorDots').innerHTML = E.TYPE_ORDER.map((t, i) => `<button data-i="${i}" aria-label="${E.TYPES[t].name}"></button>`).join('');
+  door = Math.max(0, E.TYPE_ORDER.indexOf(S.type));
+  requestAnimationFrame(() => { centreDoor(door, false); markDoor(); });
+  markDoor();
 }
+function centreDoor(i, smooth = true) {
+  const d = $('doors').children[i]; if (!d) return;
+  const box = $('doors');
+  box.scrollTo({ left: d.offsetLeft - (box.clientWidth - d.offsetWidth) / 2, behavior: smooth && !still() ? 'smooth' : 'auto' });
+  door = i; markDoor();
+}
+function markDoor() {
+  [...$('doors').children].forEach((d, i) => { d.classList.toggle('side', i !== door); d.setAttribute('aria-current', i === door); });
+  [...$('doorDots').children].forEach((d, i) => d.classList.toggle('on', i === door));
+  S.type = E.TYPE_ORDER[door];
+}
+$('doors').addEventListener('scroll', () => {
+  const box = $('doors'), c = box.scrollLeft + box.clientWidth / 2;
+  let best = door, bd = 1e9;
+  [...box.children].forEach((d, i) => { const k = Math.abs(d.offsetLeft + d.offsetWidth / 2 - c); if (k < bd) { bd = k; best = i; } });
+  if (best !== door) { door = best; markDoor(); }
+}, { passive: true });
+$('doors').addEventListener('click', e => {
+  const d = e.target.closest('.door'); if (!d) return;
+  if (+d.dataset.i === door) { SND.tap(); goLevels(d.dataset.type); } else { SND.tap(); centreDoor(+d.dataset.i); }
+});
+$('doorDots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) centreDoor(+b.dataset.i); });
+$('enter').onclick = () => { SND.tap(); goLevels(E.TYPE_ORDER[door]); };
+
+// one kind's levels, along a lantern path; the last stop says how many are still to come
+const STEP_Y = 220;
 function goLevels(type) {
   S.type = type; show('levels');
-  const ls = E.levelsOf(type);
-  $('tTitle').textContent = E.TYPES[type].name.toUpperCase(); $('tSub').textContent = `${ls.length} ${ls.length === 1 ? 'level' : 'levels'}`;
-  $('lvLead').textContent = E.TYPES[type].says + '.';
-  $('lvGrid').innerHTML = ls.map(L => {
-    const open = unlocked(L), b = S.best[L.id];
-    const line = !open ? 'Escape the one before' : b ? `Best ${E.fmtTime(b.t)}, ${b.h ? b.h + (b.h === 1 ? ' hint' : ' hints') : 'no hints'}` : S.runs[L.id] && !S.runs[L.id].escaped ? 'In progress' : 'Not escaped yet';
-    return `<button class="ltile" data-level="${L.id}" ${open ? '' : 'disabled'}><div class="thumb"><span class="num">${L.n}</span>${open ? '' : `<span class="lockd">${lockIcon}</span>`}${thumbSvg(L, L.id)}</div><b>${L.name}</b><small>${line}</small></button>`;
-  }).join('');
-  $('lvFoot').textContent = ls.length < 6 ? `${ls.length} of 6 planned levels are built so far.` : '';
+  const ls = E.levelsOf(type), got = ls.filter(L => S.esc[L.id]).length;
+  setTitle(E.TYPES[type].name.toUpperCase(), `${got} of ${ls.length} escaped`);
+  const now = ls.find(L => unlocked(L) && !S.esc[L.id]);
+  const nodes = ls.map(L => {
+    const open = unlocked(L), b = S.best[L.id], r = S.runs[L.id];
+    const cls = !open ? 'lock' : S.esc[L.id] ? 'done' : L === now ? 'now' : '';
+    const line = !open ? `Escape ${prevOf(L).name} first` : b ? `Best ${E.fmtTime(b.t)} \u00b7 ${b.h ? plural(b.h, 'hint') : 'no hints'}` : r && !r.escaped && (r.elapsed || Object.keys(r.done).length) ? `In progress \u00b7 ${E.fmtTime(r.elapsed)}` : 'Next to escape';
+    return { html: `<button class="node ${cls}" data-level="${L.id}" ${open ? '' : 'disabled'}><span class="win">${thumbSvg(L, L.id)}</span><span class="n">${L.n}</span><b>${L.name}</b><span class="s">${line}</span></button>` };
+  });
+  if (ls.length < E.PLANNED) nodes.push({ html: `<div class="node soon" aria-label="More levels coming later: ${ls.length} of ${E.PLANNED} built so far"><span class="win"></span><span class="n">${ls.length + 1}</span><b>Coming later</b><span class="s">${ls.length} of ${E.PLANNED} built so far</span></div>` });
+  const w = Math.min(412, $('levels').clientWidth || 412), xs = i => (i % 2 ? .68 : .32) * w, ys = i => 24 + i * STEP_Y, h = ys(nodes.length - 1) + 200;
+  // the path runs from under one stop's words to the top of the next window
+  let d = '';
+  for (let i = 1; i < nodes.length; i++) { const y0 = ys(i - 1) + 172, y1 = ys(i) - 8; d += `M${xs(i - 1)} ${y0} C ${xs(i - 1)} ${y0 + 40}, ${xs(i)} ${y1 - 40}, ${xs(i)} ${y1}`; }
+  $('path').style.height = h + 'px';
+  $('path').innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="height:${h}px" aria-hidden="true"><path d="${d}" fill="none" stroke="#ffcf7a" stroke-opacity=".38" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/></svg>`
+    + nodes.map((n, i) => n.html.replace(/^<(button|div) class="node/, `<$1 style="left:${xs(i)}px;top:${ys(i)}px" class="node`)).join('');
+  const nowEl = now && $('path').querySelector(`[data-level="${now.id}"]`);
+  $('pathwrap').scrollTop = nowEl ? Math.max(0, nowEl.offsetTop - 120) : 0;
 }
+$('path').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b && !b.disabled) { SND.tap(); goPlay(b.dataset.level); } });
+
 function goPlay(id) {
   S.cur = id; const L = LV();
   if (S.runs[id] && S.runs[id].escaped) S.runs[id] = E.freshRun(L);
   const run = RUN();
   show('play');
-  $('tTitle').textContent = L.name.toUpperCase();
-  beam = { x: 200, y: 200 };
+  beam = { x: 180, y: 300 };
   drawAll();
-  if (!run.elapsed && !Object.keys(run.done).length) cap(L.type === 'dark' ? 'Dark. Move the torch to look around' : L.type === 'boxes' ? 'Turn the box. Tap what looks interesting' : 'Tap what looks interesting', 3200);
+  if (!run.elapsed && !Object.keys(run.done).length) cap(L.intro, 3400);
   startClock();
 }
 
 // ---------- playing ----------
-let beam = { x: 200, y: 200 };
-// a working torch you carry lights the dark, whatever you hold in your hand
-const hasBeam = (L, run) => !!L.beam && run.items.includes(L.beam);
+let beam = { x: 180, y: 300 };
 const isWall = v => LV().walls.includes(v);
 function drawScene() {
   const L = LV(), run = RUN();
@@ -165,10 +221,11 @@ function drawScene() {
   $('viewName').textContent = L.views[run.view].name;
   $('dots').innerHTML = L.walls.map(w => `<i class="${w === wall ? 'on' : ''}"></i>`).join('');
 }
+const SLOTS = 4;
 function drawShelf(pop) {
   const L = LV(), run = RUN();
   let h = '';
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < SLOTS; i++) {
     const it = run.items[i];
     h += it ? `<button class="slot${run.held === it ? ' held' : ''}${it === pop ? ' pop' : ''}" data-item="${it}" aria-pressed="${run.held === it}" aria-label="${L.items[it].name}${run.held === it ? ', held' : ''}">${Art.icon(it)}</button>` : '<div class="slot" aria-hidden="true"></div>';
   }
@@ -176,9 +233,10 @@ function drawShelf(pop) {
 }
 function drawTop() {
   const L = LV(), run = RUN();
-  $('tSub').textContent = `${E.TYPES[L.type].name} \u00b7 Level ${L.n}`;
+  setTitle(L.name.toUpperCase(), `${E.TYPES[L.type].name} \u00b7 ${L.n}`);
   $('clock').textContent = E.fmtTime(run.elapsed);
-  $('hintN').textContent = run.hintsUsed;
+  $('hintN').textContent = run.hintsUsed ? ` \u00b7 ${run.hintsUsed}` : '';
+  $('hintBtn').setAttribute('aria-label', `Hint (${plural(run.hintsUsed, 'hint')} opened so far)`);
 }
 function drawAll(pop) { drawScene(); drawShelf(pop); drawTop(); }
 
@@ -189,7 +247,7 @@ async function moveTo(view, dir, from) {
   $('cap').classList.remove('on');
   if (still()) { run.view = view; drawScene(); save(); return; }
   if (dir === 'in' || dir === 'out') {
-    const [x, y] = from || [180, 240], o = `${x / 3.6}% ${y / 4.8}%`;
+    const [x, y] = from || [VW / 2, VH / 2], o = `${x / VW * 100}% ${y / VH * 100}%`;
     sc.style.transformOrigin = o;
     await anim(sc, dir === 'in' ? [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.2)', opacity: 0 }] : [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.7)', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.4)' });
     run.view = view; drawScene(); save();
@@ -217,29 +275,27 @@ async function zoomOut() {
   busy = false;
 }
 
-// the beam covers a spot if its centre is near enough
+// the light covers a spot if the spot comes near enough its middle
 function beamCovers(L, run, sp) {
   const [x, y, w, h] = E.spotHit(L, run, sp);
   const cx = Math.max(x, Math.min(beam.x, x + w)), cy = Math.max(y, Math.min(beam.y, y + h));
-  return Math.hypot(cx - beam.x, cy - beam.y) < 46;
+  return Math.hypot(cx - beam.x, cy - beam.y) < lightR(L, run) * .8;
 }
 async function tapSpot(id) {
   const L = LV(), run = RUN(), sp = E.spot(L, id);
   if (busy || paused || run.escaped) return;
   const dark = E.isDark(L, run, sp.view);
-  const lit = !dark || (hasBeam(L, run) && beamCovers(L, run, sp));
+  const lit = !dark || (lightR(L, run) > 0 && beamCovers(L, run, sp));
   const r = E.tap(L, run, id, { lit });
   const [x, y, w, h] = E.spotHit(L, run, sp), mid = [x + w / 2, y + h / 2];
   switch (r.kind) {
     case 'go': busy = true; SND.tap(); await moveTo(r.go, 'in', mid); busy = false; return;
     case 'take': SND.take(); drawAll(r.step.item); cap(r.text); break;
-    case 'open': SND.open(); if (r.step.id === 'wind') SND.tune(); drawAll(); cap(r.text); break;
-    case 'use': SND.open(); drawAll(); cap(r.text); break;
-    case 'toggle': SND.click(); drawAll(); cap(r.text, 1400); break;
+    case 'open': case 'use': SND.open(); drawAll(); cap(r.text); break;
     case 'escape': SND.open(); drawAll(); cap(r.text); escaped(); break;
     case 'wrong': SND.wrong(); shake(); cap(r.text); break;
     case 'locked': SND.wrong(); cap(r.text); break;
-    case 'none': if (dark) cap('Too dark to see', 1600); break;
+    case 'none': if (dark) cap('Too dark to see. Bring the light closer', 1800); break;
     default: SND.tap(); cap(r.text);
   }
   save();
@@ -251,8 +307,8 @@ async function pressLock(key) {
   const r = E.press(L, run, s.id, s.pz.type === 'dial' ? +key : key);
   SND.click();
   drawScene();
-  if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Wrong code' : 'Wrong order. From the start', 1800); }
-  if (r.solved) { SND.solve(); cap(r.text); save(); busy = true; await wait(700); busy = false; if (RUN().view === s.view) await zoomOut(); drawAll(); }
+  if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
+  if (r.solved) { SND.solve(); cap(r.text); save(); busy = true; await wait(700); busy = false; if (RUN().view === s.view && !L.spots.some(sp => sp.view === s.view && sp.showAfter === s.id)) await zoomOut(); drawAll(); }
   save();
 }
 // a tap on the shelf: hold it; tap it again to look; tap another to put them together
@@ -270,32 +326,35 @@ function tapItem(it) {
   run.held = it; SND.tap(); drawAll(); save();
 }
 function openInspect(it) {
-  const L = LV();
-  $('iTitle').textContent = L.items[it].name;
-  $('iPic').innerHTML = Art.icon(it);
+  const L = LV(), item = L.items[it];
+  $('iTitle').textContent = item.name;
+  $('iPic').innerHTML = Art.icon(it) + (item.shows ? `<p>${typeof item.shows === 'string' ? item.shows.split('').join(' ') : item.shows.join(' ')}</p>` : '');
   $('inspect').hidden = false; $('iKeep').focus();
 }
 $('iDrop').onclick = () => { RUN().held = null; $('inspect').hidden = true; drawAll(); save(); };
 $('iKeep').onclick = () => { $('inspect').hidden = true; };
 $('inspect').onclick = e => { if (e.target.id === 'inspect') $('inspect').hidden = true; };
 
-// the torch beam follows the pointer (a little above a finger, so the finger doesn't hide it)
+// the light follows the pointer (a little above a finger, so the finger doesn't hide it)
 let beamT = 0;
+function toView(e) {
+  const sc = $('scene'), m = sc.getScreenCTM(); if (!m) return null;
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+  return [p.x, p.y - (e.pointerType === 'touch' ? 50 : 0)];
+}
 function moveBeam(e) {
   const L = LV(), run = RUN();
-  if (!hasBeam(L, run) || !E.isDark(L, run, run.view)) return;
-  const r = $('scene').getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width * 360, y = (e.clientY - r.top) / r.height * 480 - (e.pointerType === 'touch' ? 50 : 0);
-  setBeam(x, y);
+  if (S.screen !== 'play' || !lightR(L, run) || !E.isDark(L, run, run.view)) return;
+  const p = toView(e); if (p) setBeam(...p);
 }
 function setBeam(x, y) {
-  beam = { x: Math.max(0, Math.min(360, x)), y: Math.max(0, Math.min(480, y)) };
+  beam = { x: Math.max(0, Math.min(VW, x)), y: Math.max(0, Math.min(VH, y)) };
   for (const id of ['bHole', 'bIn', 'bWarm']) { const c = $(id); if (c) { c.setAttribute('cx', beam.x); c.setAttribute('cy', beam.y); } }
-  // marks that only show in the beam are found by holding the light on them
+  // marks that only show in the light are found by holding it on them
   const L = LV(), run = RUN();
   clearTimeout(beamT);
   const s = L.steps.find(x => x.beam && !run.done[x.id] && E.spot(L, x.spot).view === run.view && E.ready(L, run, x) && beamCovers(L, run, E.spot(L, x.spot)));
-  if (s) beamT = setTimeout(() => { if (hasBeam(L, RUN())) tapSpot(s.spot); }, fast ? 0 : 650);
+  if (s) beamT = setTimeout(() => { if (lightR(L, RUN())) tapSpot(s.spot); }, fast ? 0 : 650);
 }
 $('scene').addEventListener('pointermove', moveBeam);
 $('scene').addEventListener('pointerdown', moveBeam);
@@ -308,23 +367,21 @@ $('turnL').onclick = () => turn(-1);
 $('turnR').onclick = () => turn(1);
 $('zoomOut').onclick = zoomOut;
 
-// ---------- hints ----------
+// ---------- hints: a note that unfolds, one fold at a time ----------
+const FOLDS = ['Nudge', 'Where to look', 'The answer'];
 function drawHints() {
   const L = LV(), run = RUN(), h = E.hint(L, run);
-  if (!h) { $('tiers').innerHTML = ''; $('hNote').textContent = 'Nothing left to find.'; return; }
-  $('tiers').innerHTML = ['Nudge', 'Where', 'Answer'].map((name, i) => {
-    if (i < h.shown) return `<div class="tier"><i>${i + 1}</i><p>${h.texts[i]}</p></div>`;
-    if (i === h.shown) return `<div class="tier"><i>${i + 1}</i><button id="hShow">Show ${name.toLowerCase()}</button></div>`;
-    return `<div class="tier off"><i>${i + 1}</i><p class="lbl">${name}</p></div>`;
-  }).join('');
-  $('hNote').textContent = `Hints opened in this level: ${run.hintsUsed}`;
+  if (!h) { $('tiers').innerHTML = '<div class="fold">Nothing left to find.</div>'; $('hNote').textContent = ''; return; }
+  $('tiers').innerHTML = FOLDS.map((name, i) => i < h.shown ? `<div class="fold"><b>${name}</b>${h.texts[i]}</div>`
+    : `<div class="fold shut">${name}<button ${i === h.shown ? 'id="hShow"' : 'disabled'}>Unfold</button></div>`).join('');
+  $('hNote').textContent = `Folds opened in this level: ${run.hintsUsed}`;
   const b = $('hShow');
-  if (b) b.onclick = () => { E.revealHint(L, run); S.hints[L.id] = (S.hints[L.id] || 0) + 1; drawHints(); drawTop(); save(); $('hShow')?.focus(); };
+  if (b) b.onclick = () => { E.revealHint(L, run); S.hints[L.id] = (S.hints[L.id] || 0) + 1; SND.fold(); drawHints(); drawTop(); save(); ($('hShow') || $('hintX')).focus(); };
 }
-function openHints() { if (S.screen !== 'play' || RUN().escaped) return; drawHints(); $('hints').hidden = false; stopClock(); ($('hShow') || $('hintOk')).focus(); }
+function openHints() { if (S.screen !== 'play' || RUN().escaped || paused) return; drawHints(); $('hints').hidden = false; stopClock(); ($('hShow') || $('hintX')).focus(); }
 function closeHints() { $('hints').hidden = true; startClock(); }
 $('hintBtn').onclick = openHints;
-$('hintOk').onclick = closeHints;
+$('hintX').onclick = closeHints;
 $('hints').onclick = e => { if (e.target.id === 'hints') closeHints(); };
 
 // ---------- the clock: runs only while the level is on screen and being played ----------
@@ -349,13 +406,11 @@ function escaped() {
   const b = S.best[L.id], isBest = !b || run.elapsed < b.t;
   if (isBest) S.best[L.id] = { t: run.elapsed, h: run.hintsUsed };
   save();
-  const nx = E.nextLevel(L);
+  const nx = E.nextLevel(L), left = E.levelsOf(L.type).length - E.levelsOf(L.type).filter(x => S.esc[x.id]).length;
   setTimeout(() => celebrate(L, run, b, isBest).then(() => {
-    $('dTitle').textContent = 'Escaped!';
-    $('dLine').textContent = `${E.fmtTime(run.elapsed)} \u00b7 ${run.hintsUsed === 0 ? 'no hints' : run.hintsUsed === 1 ? '1 hint' : run.hintsUsed + ' hints'}`;
-    $('dBest').hidden = !(isBest && b);
+    $('dLine').textContent = `${E.fmtTime(run.elapsed)} \u00b7 ${run.hintsUsed === 0 ? 'no hints' : plural(run.hintsUsed, 'hint')}`;
+    $('dMore').textContent = nx ? `Next: ${nx.name}` : `That was the last ${E.TYPES[L.type].name.toLowerCase()} level built so far${left ? '' : ', and you have escaped them all'}. More are coming.`;
     $('dNext').textContent = nx ? 'Next level' : 'Other kinds';
-    $('rays').innerHTML = [...Array(12)].map((_, i) => `<path d="M50 50L${50 + 60 * Math.cos(i * Math.PI / 6 - .1)} ${50 + 60 * Math.sin(i * Math.PI / 6 - .1)}L${50 + 60 * Math.cos(i * Math.PI / 6 + .1)} ${50 + 60 * Math.sin(i * Math.PI / 6 + .1)}Z" fill="#ffe39a" opacity=".35"/>`).join('');
     $('done').hidden = false; $('dNext').focus();
   }), fast ? 0 : 700);
 }
@@ -367,18 +422,13 @@ function escaped() {
 const CEL_COL = { rooms: '#c9a0ff', boxes: '#ffc83a', dark: '#7ad8ff' };
 const CEL_ART = '<svg viewBox="0 0 100 100"><defs><linearGradient id="celK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#f2c14a"/><stop offset="1" stop-color="#a8680e"/></linearGradient></defs>'
   + '<g transform="rotate(-35 50 50)"><circle cx="30" cy="50" r="17" fill="none" stroke="url(#celK)" stroke-width="9"/><rect x="45" y="45" width="44" height="10" rx="3" fill="url(#celK)"/><rect x="72" y="53" width="7" height="13" rx="1.5" fill="url(#celK)"/><rect x="82" y="53" width="6" height="10" rx="1.5" fill="url(#celK)"/><circle cx="30" cy="50" r="17" fill="none" stroke="#7a4a08" stroke-width="1.5" opacity=".5"/></g></svg>';
-function fitOne(el) {   // one line, smaller if it must: never a word left alone below
-  el.style.fontSize = '';
-  let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
-  while (el.scrollWidth > el.clientWidth + .5 && fs > 10 && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
-}
 function celebrate(L, run, before, isBest) {
   return new Promise(resolve => {
     const el = $('cel'), t = run.elapsed, calm = still();
     el.style.setProperty('--rc', CEL_COL[L.type] || '#ffc83a');
     el.querySelector('.cart').innerHTML = CEL_ART;
     $('celPlace').textContent = `${L.name} \u00b7 level ${L.n}`;
-    const hints = run.hintsUsed === 0 ? 'No hints used' : run.hintsUsed === 1 ? '1 hint used' : run.hintsUsed + ' hints used';
+    const hints = run.hintsUsed === 0 ? 'No hints used' : plural(run.hintsUsed, 'hint') + ' used';
     const best = !before ? ['First escape', ''] : isBest ? [`New best time, was ${E.fmtTime(before.t)}`, 'new'] : [`Best ${E.fmtTime(before.t)}`, ''];
     $('celSub').replaceChildren(...[[hints, ''], best].map(([txt, cls]) => Object.assign(document.createElement('span'), { textContent: txt, className: cls })));
     el.hidden = false; el.classList.remove('in', 'pulse'); void el.offsetWidth; el.classList.add('in');
@@ -411,16 +461,16 @@ function celebrate(L, run, before, isBest) {
     // the time counts up to the escape time, ticking, then holds
     const tEl = $('celTime');
     let counting = !calm && t > 0, pos = 0, rate = 1 / Math.min(2600, 900 + t * 8), last = 0, lastTick = 0, shownAt = 0;
-    const show = v => { tEl.textContent = E.fmtTime(v); };
-    const done = () => { counting = false; show(t); shownAt = performance.now(); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); };
+    const showT = v => { tEl.textContent = E.fmtTime(v); };
+    const done = () => { counting = false; showT(t); shownAt = performance.now(); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); };
     const step = now => {
       if (!counting || !alive) return;
       pos = Math.min(1, pos + (now - last) * rate); last = now;
-      show(Math.floor(t * (1 - Math.pow(1 - pos, 3))));
+      showT(Math.floor(t * (1 - Math.pow(1 - pos, 3))));
       if (now - lastTick > 90) { SND.tick(); lastTick = now; }
       if (pos < 1) requestAnimationFrame(step); else done();
     };
-    if (counting) { show(0); setTimeout(() => { last = performance.now(); requestAnimationFrame(step); }, 450); } else done();
+    if (counting) { showT(0); setTimeout(() => { last = performance.now(); requestAnimationFrame(step); }, 450); } else done();
     const tap = () => {
       if (counting) { rate = Math.max(rate, (1 - pos) / 600); return; }
       if (!fast && performance.now() - shownAt < 700) return;   // the time stays up a moment before a tap can close it
@@ -433,47 +483,54 @@ function celebrate(L, run, before, isBest) {
 $('dLevels').onclick = () => { $('done').hidden = true; goLevels(LV().type); };
 $('dNext').onclick = () => { const nx = E.nextLevel(LV()); $('done').hidden = true; if (nx) goPlay(nx.id); else goHome(); };
 
-// ---------- header and lists ----------
+// ---------- header ----------
 $('backBtn').onclick = back;
 function back() {
   if (!$('done').hidden || !$('cel').hidden) return;
   if (S.screen === 'play') { if (!isWall(RUN().view)) return zoomOut(); setPause(false); save(); goLevels(LV().type); }
   else if (S.screen === 'levels') goHome();
 }
-$('types').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (b) { SND.tap(); goLevels(b.dataset.type); } });
-$('lvGrid').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b && !b.disabled) { SND.tap(); goPlay(b.dataset.level); } });
+$('soundBtn').onclick = () => setSound(!S.sound);
+$('rulesBtn').onclick = () => openMenu('rules');
 
-// ---------- menu ----------
+// ---------- menu: a drawer from the left ----------
 function openMenu(tab = 'play') {
   stopClock();
   $('levelPart').hidden = S.screen !== 'play';
-  if (S.screen === 'play') { const L = LV(), run = RUN(); $('restartNote').textContent = `${L.name}: ${E.fmtTime(run.elapsed)} on the clock, ${Object.keys(run.done).length} of ${L.steps.length} steps done.`; }
+  if (S.screen === 'play') { const L = LV(), run = RUN(), n = Object.keys(run.done).length; $('restartNote').textContent = `${L.name}: ${E.fmtTime(run.elapsed)} on the clock, ${n} of ${plural(L.steps.length, 'step')} done.`; }
   $('restartConfirm').hidden = true; $('restart').hidden = false; $('progConfirm').hidden = true; $('progReset').hidden = false;
-  $('optSound').setAttribute('aria-checked', S.sound); $('optGlint').setAttribute('aria-checked', S.glint);
+  drawSound(); $('optGlint').setAttribute('aria-checked', S.glint);
   drawStats();
   const n = Object.keys(S.esc).length;
-  $('progNote').textContent = `${n} of ${E.LEVELS.length} levels escaped. Resetting clears every level, time and hint count; settings stay.`;
+  $('progNote').textContent = `${n} of ${plural(E.LEVELS.length, 'built level')} escaped. Resetting clears every level, time and hint count; settings stay.`;
   selTab(tab);
   $('menu').showModal();
 }
 function selTab(tab) {
-  for (const b of document.querySelectorAll('.mtab')) { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
-  for (const p of document.querySelectorAll('.mpanel')) p.hidden = p.id !== 'tab-' + tab;
+  for (const b of document.querySelectorAll('.tab')) { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+  for (const p of document.querySelectorAll('#menu .dbody')) p.hidden = p.id !== 'tab-' + tab;
 }
 function drawStats() {
-  let h = '<tr><th>Level</th><th>Escaped</th><th>Best</th><th>Hints</th></tr>';
-  for (const t of E.TYPE_ORDER) for (const L of E.levelsOf(t)) {
-    const b = S.best[L.id];
-    h += `<tr><td>${E.TYPES[t].name} ${L.n}: ${L.name}</td><td>${S.esc[L.id] ? S.esc[L.id] + '\u00d7' : '\u2013'}</td><td>${b ? E.fmtTime(b.t) : '\u2013'}</td><td>${S.hints[L.id] || 0}</td></tr>`;
-  }
-  $('statsTable').innerHTML = h;
+  $('statCards').innerHTML = E.TYPE_ORDER.map(t => {
+    const ls = E.levelsOf(t), got = ls.filter(L => S.esc[L.id]).length;
+    const rows = ls.map(L => {
+      const b = S.best[L.id], h = S.hints[L.id] || 0;
+      return `<div class="srow"><span>${L.n}. ${L.name}</span><span class="t${b ? '' : ' no'}">${b ? E.fmtTime(b.t) : 'not yet'}</span>${S.esc[L.id] || h ? `<small>Escaped ${plural(S.esc[L.id] || 0, 'time')} \u00b7 ${plural(h, 'hint')} opened</small>` : ''}</div>`;
+    }).join('');
+    return `<div class="kcard"><div class="kh"><h3>${E.TYPES[t].name}</h3><em>${got} of ${ls.length} escaped</em></div><div class="bar"><i style="width:${ls.length ? got / ls.length * 100 : 0}%"></i></div>${rows}<p class="fine">${ls.length} of ${E.PLANNED} planned levels built so far</p></div>`;
+  }).join('');
 }
 $('menuBtn').onclick = () => openMenu();
 $('menuClose').onclick = () => $('menu').close();
 $('menu').addEventListener('close', () => { startClock(); if (S.screen === 'play') drawAll(); });
 $('menu').addEventListener('click', e => { if (e.target.id === 'menu') $('menu').close(); });
-document.querySelector('.mtabs').addEventListener('click', e => { const b = e.target.closest('.mtab'); if (b) selTab(b.dataset.tab); });
-$('optSound').onclick = () => { S.sound = !S.sound; $('optSound').setAttribute('aria-checked', S.sound); save(); };
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) selTab(b.dataset.tab); });
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  const tabs = [...document.querySelectorAll('.tab')], i = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true');
+  const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+  e.preventDefault(); const nb = tabs[(i + d + tabs.length) % tabs.length]; selTab(nb.dataset.tab); nb.focus();
+});
+$('optSound').onclick = () => setSound(!S.sound);
 $('optGlint').onclick = () => { S.glint = !S.glint; $('optGlint').setAttribute('aria-checked', S.glint); save(); };
 $('restart').onclick = () => { $('restart').hidden = true; $('restartConfirm').hidden = false; $('restartAsk').textContent = `Start ${LV().name} again? What you found and the clock go back to the start.`; $('restartNo').focus(); };
 $('restartNo').onclick = () => { $('restartConfirm').hidden = true; $('restart').hidden = false; };
@@ -492,21 +549,28 @@ document.addEventListener('keydown', e => {
     if (paused) { e.preventDefault(); return setPause(false); }
     e.preventDefault(); return back();
   }
-  if (S.screen !== 'play' || !$('hints').hidden || !$('inspect').hidden || !$('done').hidden) return;
+  if (!$('done').hidden || !$('cel').hidden) return;
+  if (lk === 'm') { e.preventDefault(); return setSound(!S.sound); }
+  if (k === '?') { e.preventDefault(); return openMenu('rules'); }
+  if (S.screen === 'home' && (k === 'ArrowLeft' || k === 'ArrowRight') && !e.target.closest('input')) { e.preventDefault(); return centreDoor(Math.max(0, Math.min(E.TYPE_ORDER.length - 1, door + (k === 'ArrowRight' ? 1 : -1)))); }
+  if (S.screen !== 'play' || !$('hints').hidden || !$('inspect').hidden) return;
   if (k === 'ArrowLeft') { e.preventDefault(); return turn(-1); }
   if (k === 'ArrowRight') { e.preventDefault(); return turn(1); }
   if (lk === 'h') { e.preventDefault(); return openHints(); }
   if (lk === 'p') { e.preventDefault(); return setPause(!paused); }
 });
+addEventListener('resize', () => { fitOne($('tTitle'), 11); if (S.screen === 'home') centreDoor(door, false); });
 
 // ---------- start where the player left off ----------
+drawSound();
 if (S.screen === 'play' && S.cur) { goPlay(S.cur); const run = RUN(); if (run.elapsed || Object.keys(run.done).length) cap(`Carrying on: ${E.fmtTime(run.elapsed)} on the clock`, 2600); }
 else if (S.screen === 'levels') goLevels(S.type);
 else goHome();
+document.fonts?.ready.then(() => fitOne($('tTitle'), 11));
 
 if (TEST) window.__ll = {
   get S() { return S; }, E, save, load,
-  get L() { return LV(); }, get run() { return RUN(); }, get paused() { return paused; }, get beam() { return beam; },
+  get L() { return LV(); }, get run() { return RUN(); }, get paused() { return paused; }, get beam() { return beam; }, get door() { return door; },
   set fast(v) { fast = !!v; document.documentElement.classList.toggle('fast', fast); },
   setBeam, goHome, goLevels, goPlay,
 };
