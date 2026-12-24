@@ -20,7 +20,7 @@ Your saved game is put back when the run ends. Serve the folder (<code>npm run s
 <iframe id="stage" title="app under test"></iframe>
 <script>
 const KEY = 'lilacLantern18';
-const LEVEL_IDS = ['inn', 'moonbox', 'lampshop', 'train', 'compass', 'theatre'];   // every built level; the engine tests check this list is complete
+const LEVEL_IDS = ['inn', 'moonbox', 'lampshop', 'train', 'compass', 'theatre', 'attic', 'hive', 'post'];   // every built level; the engine tests check this list is complete
 const backup = localStorage.getItem(KEY);
 const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
 addEventListener('pagehide', restore);   // leaving mid-run must not leave a test game behind
@@ -88,6 +88,7 @@ async function solveLock(s) {
   if (pz.type === 'dial') for (let k = 0; k < pz.answer.length; k++) for (let n = 0; (!st() || st().v[k] !== pz.answer[k]) && n < 10; n++) await press(k);
   if (pz.type === 'keypad') { for (const d of pz.answer) await press(d); await press('OK'); }
   if (pz.type === 'order') for (const k of pz.answer) await press(k);
+  if (pz.type === 'switches') for (let k = 0; k < pz.answer.length; k++) if ((st() ? st().v[k] : 0) !== pz.answer[k]) await press(k);
   await sleep(10);
 }
 // plays a whole level by its plan, through the screen
@@ -101,6 +102,7 @@ async function playLevel(id, upTo = Infinity) {
     const sp = E().spot(Lv, s.spot);
     await goTo(sp.view);
     if (s.kind === 'use' && run().held !== s.item) await tapItem(s.item);
+    if (s.lamp && run().held !== s.lamp) await tapItem(s.lamp);
     if (E().isDark(Lv, run(), sp.view)) await pointAt(...centre(Lv, sp));
     if (s.beam) await sleep(10); else await tapSpot(s.spot);
     ok(run().done[sid], `${id}.${sid}: done (caption: ${cap()})`);

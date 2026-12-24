@@ -109,7 +109,7 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
     const mid = thumb ? 'mDarkT' + tid : 'mDark';
     s += `<defs><mask id="${mid}"><rect width="${VW}" height="${VH}" fill="#fff"/><circle ${thumb ? '' : 'id="bHole"'} cx="${bx}" cy="${by}" r="${br}" fill="url(#gBeamHole)"/></mask></defs>`
       + `<rect width="${VW}" height="${VH}" fill="#030208" opacity=".99" mask="url(#${mid})" pointer-events="none"/>`
-      + `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam)" style="mix-blend-mode:screen" pointer-events="none"/>`;
+      + `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam${!thumb && L.steps.some(x => x.lamp && x.lamp === run.held) ? 'Uv' : ''})" style="mix-blend-mode:screen" pointer-events="none"/>`;   // a lamp held for its own marks tints the light
   }
   if (thumb) return s;
   // glints on things still to be picked up, now and then
@@ -336,7 +336,7 @@ async function tapSpot(id) {
 async function pressLock(key) {
   const L = LV(), run = RUN(), s = L.steps.find(x => x.kind === 'solve' && x.view === run.view);
   if (!s || busy || paused || run.done[s.id]) return;
-  const r = E.press(L, run, s.id, s.pz.type === 'dial' ? +key : key);
+  const r = E.press(L, run, s.id, s.pz.type === 'dial' || s.pz.type === 'switches' ? +key : key);
   SND.click();
   drawScene();
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
@@ -385,7 +385,7 @@ function setBeam(x, y) {
   // marks that only show in the light are found by holding it on them
   const L = LV(), run = RUN();
   clearTimeout(beamT);
-  const s = L.steps.find(x => x.beam && !run.done[x.id] && E.spot(L, x.spot).view === run.view && E.ready(L, run, x) && beamCovers(L, run, E.spot(L, x.spot)));
+  const s = L.steps.find(x => x.beam && !run.done[x.id] && (!x.lamp || run.held === x.lamp) && E.spot(L, x.spot).view === run.view && E.ready(L, run, x) && beamCovers(L, run, E.spot(L, x.spot)));
   if (s) beamT = setTimeout(() => { if (lightR(L, RUN())) tapSpot(s.spot); }, fast ? 0 : 650);
 }
 $('scene').addEventListener('pointermove', moveBeam);

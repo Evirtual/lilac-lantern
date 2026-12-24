@@ -47,8 +47,10 @@ test('every level is well formed: views, spots, steps and items all refer to rea
     for (const s of L.steps) {
       if (s.spot) assert.ok(E.spot(L, s.spot), `${L.id}.${s.id}: real spot`);
       for (const n of s.needs || []) assert.ok(E.step(L, n), `${L.id}.${s.id}: needs a real step`);
-      if (s.kind === 'solve') { assert.ok(L.views[s.view] && L.views[s.view].up, `${L.id}.${s.id}: a lock in a close-up`); assert.ok(['dial', 'keypad', 'order'].includes(s.pz.type)); }
+      if (s.kind === 'solve') { assert.ok(L.views[s.view] && L.views[s.view].up, `${L.id}.${s.id}: a lock in a close-up`); assert.ok(['dial', 'keypad', 'order', 'switches'].includes(s.pz.type)); }
       if (s.beam) assert.ok(L.light && L.dark, `${L.id}.${s.id}: found by light only where there is dark`);
+      if (s.lamp) assert.ok(s.beam && L.light[s.lamp] && (s.needs || []).some(n => E.step(L, n).item === s.lamp), `${L.id}.${s.id}: a mark for one light, which you have first`);
+      if (s.pz && s.pz.type === 'switches') assert.ok(s.pz.answer.some(Boolean) && s.pz.answer.every(x => x === 0 || x === 1), `${L.id}.${s.id}: switches start all off, and the answer is not that`);
       for (const it of [s.item, s.make, ...(s.items || [])].filter(Boolean)) assert.ok(L.items[it], `${L.id}.${s.id}: real item ${it}`);
     }
     // every item comes from one place and is used, apart from clues you look at and the lights
@@ -87,13 +89,14 @@ function play(L) {
       if (pz.type === 'dial') for (let k = 0; k < pz.answer.length; k++) while (st.v[k] !== pz.answer[k]) r = E.press(L, run, id, k);
       if (pz.type === 'keypad') { for (const d of pz.answer) E.press(L, run, id, d); r = E.press(L, run, id, 'OK'); }
       if (pz.type === 'order') for (const k of pz.answer) r = E.press(L, run, id, k);
+      if (pz.type === 'switches') pz.answer.forEach((x, k) => { if (st.v[k] !== x) r = E.press(L, run, id, k); });
       assert.ok(r.solved && run.done[id], `${L.id}.${id}: solved`);
       continue;
     }
     const sp = E.spot(L, s.spot);
     for (const t of E.route(L, sp.view).taps) assert.ok(E.canGo(run, E.spot(L, t)), `${L.id}.${id}: can step in to ${sp.view}`);
     if (E.isDark(L, run, sp.view)) assert.ok(E.lightR(L, run) > 0, `${L.id}.${id}: a light to see it by`);
-    run.held = s.kind === 'use' ? s.item : null;
+    run.held = s.kind === 'use' ? s.item : s.lamp || null;
     const r = E.tap(L, run, s.spot, { lit: true });
     assert.ok(run.done[id], `${L.id}.${id}: done by a tap (got ${r.kind}: ${r.text})`);
   }
@@ -131,6 +134,22 @@ test('the clues add up: what you find is the answer to its lock', () => {
   assert.equal(E.step(th, 'door').pz.answer, th.year, 'the year over the stage opens the stage door');
   assert.ok(E.spot(th, 'sign').say.includes(th.year), 'the sign says the year');
   assert.ok(th.light.lit > th.light.matches, 'the torch reaches further than a match');
+  const at = E.level('attic'), pad = E.step(at, 'padlock').pz;
+  assert.deepEqual(E.step(at, 'shutters').pz.answer, at.lit, 'the lit windows in the painting set the cabinet shutters');
+  assert.deepEqual(pad.answer.map(i => +pad.syms[i]), at.blobs.map(c => at.colours[c]), 'the palette’s colours, read as numbers by the colour tests, open the padlock');
+  assert.equal(new Set(Object.values(at.colours)).size, 4, 'every colour has its own number');
+  const hv = E.level('hive'), lidH = E.step(hv, 'lidDial').pz;
+  assert.deepEqual(lidH.answer.map(i => +lidH.syms[i]), ['right', 'back', 'left'].map(k => hv.bees[k]), 'the bees counted from the right open the lid');
+  for (const side of hv.walls) assert.equal((Scenes.view(hv, side, { run: E.freshRun(hv), pz: null }).match(/class="bee"/g) || []).length, hv.bees[side], `the ${side} side shows ${hv.bees[side]} bees`);
+  assert.deepEqual(E.step(hv, 'comb').pz.answer, hv.petals, 'the gold petals light the honeycomb');
+  const po = E.level('post');
+  assert.equal(E.step(po, 'safe').pz.answer, po.glow.map(i => po.stamps[i]).join(''), 'the stamps that glow, read in order, open the safe');
+  assert.deepEqual(E.step(po, 'power').pz.answer, po.night, 'the card in the safe sets the switches');
+  assert.equal(E.step(po, 'battery').spot, 'h' + po.box, 'the letter’s box holds the battery');
+  assert.ok(E.step(po, 'sack').say.includes('Box ' + po.box), 'the letter names that box');
+  const pr = E.freshRun(po); pr.items.push('uv', 'bikeLamp'); pr.done.uv = true; pr.held = 'bikeLamp';
+  assert.notEqual(E.tap(po, pr, 'stamps', { lit: true }).kind, 'open', 'the stamps keep their secret in ordinary light');
+  pr.held = 'uv'; assert.equal(E.tap(po, pr, 'stamps', { lit: true }).kind, 'open', 'and show it under the stamp lamp');
 });
 
 test('taps that cannot work yet say why, and the dark hides things', () => {
@@ -197,7 +216,7 @@ test('every view draws in every state on the way out, tall, with no broken numbe
         const svg = Scenes.view(L, v, { run, beam: true, pz: step ? E.pzState(L, run, step) : null });
         assert.ok(svg.length > 500, `${L.id}.${v}: drawn`);
         assert.ok(!/NaN|undefined|\[object/.test(svg), `${L.id}.${v}: clean SVG`);
-        if (step) assert.equal((svg.match(/data-pz="/g) || []).length, step.pz.type === 'keypad' ? 12 : step.pz.type === 'dial' ? step.pz.answer.length : step.pz.keys.length, `${L.id}.${v}: every control of the lock can be pressed`);
+        if (step) assert.equal((svg.match(/data-pz="/g) || []).length, step.pz.type === 'keypad' ? 12 : step.pz.type === 'dial' || step.pz.type === 'switches' ? step.pz.answer.length : step.pz.keys.length, `${L.id}.${v}: every control of the lock can be pressed`);
       }
     };
     check();

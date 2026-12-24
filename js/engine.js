@@ -62,7 +62,7 @@ const Engine = (() => {
     const dark = isDark(L, run, sp.view);
     if (dark && !lit) return { kind: 'none', text: '' };
     const pending = L.steps.filter(s => s.spot === spotId && !run.done[s.id]);
-    const s = pending.find(x => needsMet(run, x) && !(x.beam && !dark));
+    const s = pending.find(x => needsMet(run, x) && !(x.beam && !dark) && !(x.lamp && run.held !== x.lamp));   // lamp: a mark only that light, held, shows
     if (s) {
       if (s.kind === 'use' && run.held !== s.item) {
         if (run.held) return { kind: 'wrong', step: s, text: 'That doesn\u2019t fit here' };
@@ -88,10 +88,11 @@ const Engine = (() => {
   // ---------- locks ----------
   function pzState(L, run, s) {
     const pz = s.pz;
-    if (!run.pz[s.id]) run.pz[s.id] = pz.type === 'dial' ? { v: [...pz.start] } : pz.type === 'keypad' ? { v: '' } : { v: [] };
+    if (!run.pz[s.id]) run.pz[s.id] = pz.type === 'dial' ? { v: [...pz.start] } : pz.type === 'keypad' ? { v: '' } : pz.type === 'switches' ? { v: pz.answer.map(() => 0) } : { v: [] };
     return run.pz[s.id];
   }
-  // one press on a lock: a dial wheel (its index), a keypad key ('0'-'9', 'C', 'OK') or an order button (its key)
+  // one press on a lock: a dial wheel (its index), a keypad key ('0'-'9', 'C', 'OK'), an order button (its key)
+  // or a switch (its index): switches flip on and off, and open the lock once every one is set as the answer says
   function press(L, run, stepId, key) {
     const s = step(L, stepId), pz = s.pz, st = pzState(L, run, s);
     if (run.done[s.id]) return { solved: true, wrong: false, state: st, text: '' };
@@ -103,6 +104,9 @@ const Engine = (() => {
       if (key === 'C') st.v = '';
       else if (key === 'OK') { solved = st.v === pz.answer; wrong = !solved; if (wrong) st.v = ''; }
       else if (st.v.length < pz.answer.length) st.v += key;
+    } else if (pz.type === 'switches') {
+      st.v[key] = st.v[key] ? 0 : 1;
+      solved = st.v.every((x, i) => x === pz.answer[i]);
     } else if (pz.type === 'order') {
       st.v.push(key);
       if (st.v.some((k, i) => k !== pz.answer[i])) { wrong = true; st.v = []; }
