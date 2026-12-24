@@ -237,3 +237,18 @@ test('the browser tests play every built level', () => {
   assert.ok(m, 'tests/ui.html lists its levels');
   assert.deepEqual(JSON.parse(m[1].replace(/'/g, '"')), E.LEVELS.map(L => L.id), 'every level, in order');
 });
+
+test('a shared link shows a card: the sharing tags are there and the picture is a 1200 x 630 JPEG', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const meta = k => (html.match(new RegExp(`<meta (?:property|name)="${k}" content="([^"]*)"`)) || [])[1];
+  for (const k of ['og:type', 'og:title', 'og:description', 'og:url', 'og:image', 'og:image:alt', 'twitter:card']) assert.ok(meta(k), `${k} is set`);
+  assert.equal(meta('og:image'), meta('og:url') + 'og-image.jpg');
+  assert.equal(meta('twitter:card'), 'summary_large_image');
+  assert.equal(meta('og:image:width'), '1200'); assert.equal(meta('og:image:height'), '630');
+  const b = readFileSync(new URL('../og-image.jpg', import.meta.url));
+  assert.equal(b.readUInt16BE(0), 0xffd8, 'a JPEG');
+  let i = 2, size = null;
+  while (i < b.length && !size) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xc3) size = [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; else i += 2 + b.readUInt16BE(i + 2); }
+  assert.deepEqual(size, [1200, 630]);
+  assert.ok(b.length < 150000, `small enough to load fast (${b.length} bytes)`);
+});

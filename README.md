@@ -60,6 +60,7 @@ in the dark is a soft hole cut in a darkness layer, and marks that only show in 
 - `js/app.js`: screens, the scene, the shelf, the light in the dark, hints, clock, saving and the Menu
 - `sw.js`, `precache.json`, `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`: offline cache and install
 - `tools/icons.html` draws the icons (`?save` with `npm run serve` running writes them)
+- `tools/og.html` draws `og-image.jpg`, the 1200x630 picture a shared link shows, from the main screen's own doorways; "Save" downloads it
 
 ## Tests
 

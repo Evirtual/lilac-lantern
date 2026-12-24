@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Lilac Lantern 18 - link preview picture</title>
+<!-- Draws og-image.jpg (1200 x 630), the picture shown when the link is shared. Open it with npm run serve running:
+     the three doorways are the main screen's own pictures, taken from the game in a hidden frame. "Save" downloads the
+     JPEG; ?save=<address> instead PUTs it to that address (a local receiver that writes it into the project). -->
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500&display=swap" rel="stylesheet">
+<style>body{margin:16px;background:#222;color:#ddd;font:14px system-ui}canvas{display:block;width:600px;height:315px;margin:10px 0}iframe{position:absolute;left:-9999px;width:412px;height:915px}</style>
+</head><body>
+<a id="dl" download="og-image.jpg">Save</a> <span id="msg"></span>
+<canvas id="c" width="1200" height="630"></canvas>
+<iframe id="g"></iframe>
+<script>
+const W = 1200, H = 630, c = document.getElementById('c'), g = c.getContext('2d');
+const arch = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x, y + h - r); g.lineTo(x, y + w / 2); g.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.closePath(); };
+const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+
+async function draw(doors, defs) {
+  // a lilac night, warm under the lantern light, darker towards the edges
+  let bg = g.createRadialGradient(W / 2, 110, 0, W / 2, 200, 760);
+  bg.addColorStop(0, '#6a3f8a'); bg.addColorStop(.35, '#3a2350'); bg.addColorStop(.7, '#1a0f24'); bg.addColorStop(1, '#0d0814');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(W / 2, 430); g.scale(1, .5); bg = g.createRadialGradient(0, 0, 0, 0, 0, 560);
+  bg.addColorStop(0, '#ffcf7a38'); bg.addColorStop(1, '#ffcf7a00'); g.fillStyle = bg; g.fillRect(-600, -560, 1200, 1120); g.restore();
+  // the name and what it is
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = '92px Bungee'; g.fillStyle = '#5a2a10'; g.fillText('LILAC LANTERN 18', W / 2, 136 + 6);
+  g.save(); g.shadowColor = '#ffb84a99'; g.shadowBlur = 46; g.fillStyle = '#ffe39a'; g.fillText('LILAC LANTERN 18', W / 2, 136); g.restore();
+  g.font = '500 32px Rubik'; g.save(); g.shadowColor = '#000'; g.shadowBlur = 8; g.fillStyle = '#e6c9ff'; g.fillText('Free escape games by lantern light', W / 2, 192); g.restore();
+  // three doorways, the middle one a little higher, each with the game's own picture inside
+  const dw = 250, dh = 300, gap = 44, x0 = (W - 3 * dw - 2 * gap) / 2;
+  for (const [i, d] of doors.entries()) {
+    const x = x0 + i * (dw + gap), y = 232 - (i === 1 ? 14 : 0);
+    g.save(); g.shadowColor = '#000c'; g.shadowOffsetY = 24; g.shadowBlur = 40; arch(x - 8, y - 8, dw + 16, dh + 16, 26); g.fillStyle = '#3a2516'; g.fill(); g.restore();
+    arch(x - 8, y - 8, dw + 16, dh + 16, 26); g.strokeStyle = '#c49a5a88'; g.lineWidth = 2; g.stroke();
+    g.save(); arch(x, y, dw, dh, 20); g.clip(); g.fillStyle = '#000'; g.fillRect(x, y, dw, dh);
+    const pic = await img(d.src), k = Math.max(dw / 360, dh / 640) * 1.12, pw = 360 * k, ph = 640 * k;
+    g.drawImage(pic, x + (dw - pw) / 2, y + (dh - ph) / 2, pw, ph);
+    let sh = g.createLinearGradient(0, y + dh * .6, 0, y + dh); sh.addColorStop(0, '#0000'); sh.addColorStop(1, '#000b'); g.fillStyle = sh; g.fillRect(x, y, dw, dh);
+    sh = g.createRadialGradient(x + dw / 2, y, 0, x + dw / 2, y, dw * .8); sh.addColorStop(0, '#ffcf7a26'); sh.addColorStop(1, '#ffcf7a00'); g.fillStyle = sh; g.fillRect(x, y, dw, dh);
+    g.restore();
+    g.font = '30px Bungee'; g.fillStyle = '#0007'; g.fillText(d.name, x + dw / 2, y + dh + 52 + 3); g.fillStyle = '#f6effc'; g.fillText(d.name, x + dw / 2, y + dh + 52);
+  }
+}
+
+localStorage.removeItem('lilacLantern18');   // a fresh game, so the doorways show the main screen as a new player sees it
+document.getElementById('g').src = '../index.html?test';
+document.getElementById('g').onload = async () => {
+  const gw = document.getElementById('g').contentWindow, d = gw.document;
+  gw.__ll.goHome();
+  await document.fonts.load('92px Bungee'); await document.fonts.load('500 32px Rubik'); await document.fonts.load('30px Bungee');
+  const defs = d.getElementById('defsIn').innerHTML, ser = new XMLSerializer();
+  // each doorway's picture as a picture file of its own: the scene, with the shared gradients it uses
+  const doors = [...d.querySelectorAll('.door')].map(x => {
+    const s = x.querySelector('.arch svg').cloneNode(true);
+    s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', 720); s.setAttribute('height', 1280);
+    s.insertAdjacentHTML('afterbegin', `<defs>${defs}</defs>`);
+    return { name: x.querySelector('b').textContent.toUpperCase(), src: URL.createObjectURL(new Blob([ser.serializeToString(s)], { type: 'image/svg+xml' })) };
+  });
+  await draw(doors, defs);
+  c.toBlob(async b => {
+    document.getElementById('dl').href = URL.createObjectURL(b);
+    const to = new URLSearchParams(location.search).get('save');
+    let m = `drawn, ${b.size} bytes`;
+    if (to) { const r = await fetch(to, { method: 'PUT', body: b }); m += r.ok ? ', ' + await r.text() : `, saving failed (${r.status})`; }
+    document.getElementById('msg').textContent = m; document.title = m;
+  }, 'image/jpeg', .86);
+};
+</script></body></html>
