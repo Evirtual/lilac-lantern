@@ -104,9 +104,10 @@ function setSound(on) { S.sound = on; drawSound(); save(); if (on) SND.tap(); }
 
 // ---------- small helpers ----------
 let capT = 0;
+let capN = 0;   // counts captions shown, to tell whether something else was said since
 function cap(t, ms = 2800) {
   const c = $('cap'); if (!t) return;
-  c.textContent = t; c.classList.add('on'); clearTimeout(capT); capT = setTimeout(() => c.classList.remove('on'), ms);
+  capN++; c.textContent = t; c.classList.add('on'); clearTimeout(capT); capT = setTimeout(() => c.classList.remove('on'), ms);
 }
 function shake() { const v = $('view'); v.classList.remove('shake'); void v.offsetWidth; v.classList.add('shake'); }
 function fitOne(el, min = 10) {   // one line, smaller if it must: never a word left alone below
@@ -141,19 +142,42 @@ function fitScene() {
   if (S.screen !== 'play') return;
   const v = $('view').getBoundingClientRect(), w = v.width, h = v.height; if (!w || !h) return;
   const cover = Math.max(w / VW, h / VH);
-  let s, oy;
-  if (SIDE.matches) { s = Math.min(cover, (h - 2) / 480); oy = (h - 480 * s) / 2 - 80 * s; }
+  let s, oy, ox = null, pw;
+  if (SIDE.matches) {
+    s = Math.min(cover, (h - 2) / 480); oy = (h - 480 * s) / 2 - 80 * s;
+    pw = VW * s; $('app').style.setProperty('--pw', pw.toFixed(1) + 'px');   // the side columns are laid out by the whole picture's width
+    // a lock close-up on a phone on its side: the lock (and what is to tap there) fills the space between the side controls,
+    // so its wheels and keys are big enough for a thumb
+    const near = lockBounds();
+    if (near) {
+      const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), lft = Math.max(rr($('pauseBtn')).right, z.hidden ? 0 : rr(z).right) - v.left + 8;
+      const rgt = rr(document.querySelector('.shelf')).left - v.left - 8, top = 8, bot = rr($('viewName')).top - v.top - 4;
+      const zs = Math.min((rgt - lft) / (near[2] - near[0]), (bot - top) / (near[3] - near[1]), s * 1.35);
+      if (zs > s * 1.05 && rgt > lft && bot > top) { s = zs; ox = (lft + rgt) / 2 - (near[0] + near[2]) / 2 * s; oy = (top + bot) / 2 - (near[1] + near[3]) / 2 * s; }
+    }
+  }
   else {
     const c = $('pauseBtn').getBoundingClientRect().bottom - v.top, sh = document.querySelector('.shelf').getBoundingClientRect().top - v.top;
     s = Math.min(cover, (sh - c) / 413);
     oy = Math.min(Math.max((h - VH * s) / 2, c - 151 * s), sh - 564 * s);
+    pw = VW * s;
   }
-  const ox = (w - VW * s) / 2;
+  if (ox === null) ox = (w - VW * s) / 2;
   vb = [-ox / s, -oy / s, w / s, h / s];
   const box = vb.map(n => +n.toFixed(2)).join(' ');
   for (const id of ['scene', 'night', 'warm']) $(id).setAttribute('viewBox', box);
   document.body.classList.toggle('bars', s < cover - .001);
-  $('app').style.setProperty('--pw', (VW * s).toFixed(1) + 'px');
+  $('app').style.setProperty('--pw', pw.toFixed(1) + 'px');
+}
+// in a close-up with a lock: what must be seen and tapped there (the lock's controls and the things to tap), in picture units, with a margin
+function lockBounds() {
+  const L = LV(), run = RUN();
+  if (!L.views[run.view]?.up || !L.steps.some(x => x.kind === 'solve' && x.view === run.view)) return null;
+  const bs = [...$('scene').querySelectorAll('[data-pz]')].map(e => { const b = e.getBBox(); return [b.x, b.y, b.width, b.height]; })
+    .concat(E.spotsIn(L, run, run.view).map(sp => E.spotHit(L, run, sp))).filter(b => b[2] > 0 && b[3] > 0);
+  if (!bs.length) return null;
+  const m = 12;
+  return [Math.min(...bs.map(b => b[0])) - m, Math.min(...bs.map(b => b[1])) - m, Math.max(...bs.map(b => b[0] + b[2])) + m, Math.max(...bs.map(b => b[1] + b[3])) + m];
 }
 SIDE.addEventListener?.('change', () => { fitTitle(); fitScene(); });
 // iPhone Safari ignores user-scalable=no: stop its pinch gestures here (the CSS already stops double-tap zoom)
@@ -317,8 +341,8 @@ function drawScene() {
   $('scene').innerHTML = m.s; $('night').innerHTML = m.night; $('warm').innerHTML = m.glow;
   $('night').toggleAttribute('hidden', !m.night); $('warm').toggleAttribute('hidden', !m.glow);   // no layers, and no blending, in a lit room (an svg has no .hidden)
   $('scene').setAttribute('aria-label', L.views[run.view].name);
-  fitScene();
   $('zoomOut').hidden = isWall(run.view);
+  fitScene();
   const wi = L.walls.indexOf(run.view), wall = E.route(L, run.view).wall;
   $('turnL').disabled = $('turnR').disabled = wi < 0;
   $('viewName').textContent = L.views[run.view].name;
@@ -370,12 +394,15 @@ async function turn(d) {
   await moveTo(L.walls[(i + d + L.walls.length) % L.walls.length], d > 0 ? 'right' : 'left');
   busy = false;
 }
+let opened = null;   // a lock just opened in this close-up: what it said, to say again on the wall when stepping back
 async function zoomOut() {
   const L = LV(), run = RUN(), up = L.views[run.view].up;
   if (!up || busy) return;
+  const said = opened && opened.view === run.view && opened.n === capN ? opened.text : null; opened = null;
   busy = true; SND.tap();
   await moveTo(up, 'out');
   busy = false;
+  if (said) cap(said, 2400);   // stepping back clears the caption: say it again on the wall
 }
 
 // the light covers a spot if the spot comes near enough its middle
@@ -411,7 +438,17 @@ async function pressLock(key, dir = 1) {
   SND.click();
   drawScene();
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
-  if (r.solved) { SND.solve(); cap(r.text); save(); busy = true; await wait(700); busy = false; if (RUN().view === s.view && !L.spots.some(sp => sp.view === s.view && sp.showAfter === s.id)) { await zoomOut(); cap(r.text, 2400); } drawAll(); }   // stepping back clears the caption: say it again on the wall
+  if (r.solved) {
+    SND.solve(); cap(r.text); save(); drawAll();
+    // a lock that opened something to take stays open in front of you. Otherwise it steps back to its wall after a
+    // moment; taps in that moment still count (Step back goes at once), and if something else was said meanwhile, it stays
+    if (!L.spots.some(sp => sp.view === s.view && sp.showAfter === s.id)) {
+      const n = capN; opened = { view: s.view, text: r.text, n };
+      await wait(700);
+      if (RUN() === run && run.view === s.view && opened && opened.n === n && capN === n && !paused) await zoomOut();
+      drawAll();
+    }
+  }
   save();
 }
 // a tap on the shelf: hold it; tap it again to look; tap another to put them together

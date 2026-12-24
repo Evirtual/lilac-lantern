@@ -196,7 +196,7 @@ test('taps that cannot work yet say why, and the dark hides things', () => {
   assert.equal(E.tap(inn, run, 'clock').text, 'Stopped at twelve. A little keyhole in its face');
   assert.equal(E.tap(inn, run, 'caddySpot').kind, 'go', 'the caddy can be looked at closely from the start');
   assert.equal(E.tap(inn, run, 'cushion').kind, 'open');
-  assert.equal(E.tap(inn, run, 'cushion').text, 'A plain wooden seat', 'once lifted, it is just a seat');
+  assert.equal(E.tap(inn, run, 'cushion').text, 'The seat cushion, tossed on the floor', 'once lifted, it lies on the floor, and says so');
   const box = E.level('moonbox'), br = E.freshRun(box);
   assert.equal(E.tap(box, br, 'drawer').text, 'A drawer, held fast from inside');
   assert.equal(E.tap(box, br, 'plate').text, 'Four little brass moons. They won\u2019t press', 'the buttons wait for the glass');

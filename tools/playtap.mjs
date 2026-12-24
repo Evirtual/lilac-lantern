@@ -233,7 +233,7 @@ async function playLevel(page, cdp, id, size) {
         const isStep = ['take', 'open', 'use', 'escape'].includes(pred.kind);
         const want = isStep ? { done: pred.done.filter(x => !s.done.includes(x)), itemsAdd: pred.items.filter(x => !s.items.includes(x)), itemsDel: s.items.filter(x => !pred.items.includes(x)), cap: pred.text } : { cap: pred.text };
         await tapSpot(sid, want, `${label} sweep: ${sid} (${pred.kind})`);
-        if (!pred.text && pred.kind !== 'toggle') await record('note', `${v}: tapping ${sid} ${label === 'end' ? 'after its part is done ' : ''}says nothing (no caption, nothing happens)`);
+        if (!pred.text && pred.kind !== 'toggle') await record('fail', `${v}: tapping ${sid} ${label === 'end' ? 'after its part is done ' : ''}says nothing (no caption, nothing happens)`);   // every tap says something
       }
     }
   }

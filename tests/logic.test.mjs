@@ -134,3 +134,44 @@ test('a thing used up or joined into another is never still wanted elsewhere, wh
   }
   assert.deepEqual(bad, []);
 });
+
+// every state a player can be in: along the way out, and along random orders
+function everyState(L, walks = 40) {
+  const states = [], plan = E.plan(L);
+  for (let i = 0; i < plan.length; i++) { const r = E.freshRun(L); for (const sid of plan.slice(0, i)) E.apply(L, r, E.step(L, sid)); states.push(r); }
+  for (let w = 0; w < walks; w++) {
+    const rnd = rng(w + 11), r = E.freshRun(L);
+    for (let k = 0; k < 100; k++) { const can = L.steps.filter(s => !s.escape && E.ready(L, r, s)); if (!can.length) break; E.apply(L, r, can[Math.floor(rnd() * can.length)]); states.push(clone(r)); }
+  }
+  return states;
+}
+
+test('no tap is silent, none tells again what was just done, and no caption calls a place empty with a thing to take on it', () => {
+  // a tap on anything shown, with nothing in hand and the light on it, always says something; a used clue still
+  // says its clue (in other words than the step did), and "empty" is only said once what lay there is taken
+  const bad = new Set(), EMPTY = /\b(empty|nothing|only|just dust|no more)\b/i;
+  for (const L of E.LEVELS) for (const run of everyState(L)) for (const v of openViews(E, L, run)) for (const sp of E.spotsIn(L, run, v)) {
+    const c = clone(run); c.held = null;
+    const r = E.tap(L, c, sp.id, { lit: true });
+    if (r.kind === 'go' || r.kind === 'toggle' || r.kind === 'escape') continue;   // the way out has its celebration
+    if (!r.text) { bad.add(`${L.id}: ${v}/${sp.id} says nothing (done: ${Object.keys(run.done)})`); continue; }
+    if (r.kind === 'say' && L.steps.some(s => s.spot === sp.id && run.done[s.id] && s.say === r.text)) bad.add(`${L.id}: ${v}/${sp.id} says "${r.text}" again`);
+    if (EMPTY.test(r.text)) {
+      const [x, y, w, h] = E.spotHit(L, run, sp);
+      const lying = E.spotsIn(L, run, v).find(o => o !== sp && L.steps.some(s => s.spot === o.id && s.kind === 'take' && !run.done[s.id] && E.ready(L, run, s))
+        && (([a, b, ww, hh]) => a < x + w + 12 && a + ww > x - 12 && b < y + h + 12 && b + hh > y - 12)(E.spotHit(L, run, o)));
+      if (lying) bad.add(`${L.id}: ${v}/${sp.id} says "${r.text}" while ${lying.id} lies there to take`);
+    }
+  }
+  assert.deepEqual([...bad], []);
+});
+
+test('what a thing says after a change: keyed by real steps, short, no full stop, in the voice of the rest', () => {
+  for (const L of E.LEVELS) for (const sp of L.spots) {
+    for (const [id, t] of Object.entries(sp.sayAfter || {})) {
+      assert.ok(E.step(L, id), `${L.id}.${sp.id}: sayAfter names a step: ${id}`);
+      assert.ok(t.length > 5 && t.length <= 64 && !/\.$/.test(t), `${L.id}.${sp.id}: short, no full stop: ${t}`);
+    }
+    if (sp.say) assert.ok(sp.say.length <= 64 && !/\.$/.test(sp.say), `${L.id}.${sp.id}: short, no full stop: ${sp.say}`);
+  }
+});

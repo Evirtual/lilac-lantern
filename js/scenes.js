@@ -504,8 +504,9 @@ const Scenes = (() => {
       let s = compartment();
       // the luggage rack, the suitcase on it
       s += R(14, 132, 332, 5, 'url(#gGold)', 'rx="2"') + R(14, 142, 332, 3, 'url(#gGold)', 'rx="1.5"') + [30, 110, 190, 270, 340].map(x => Ln(x, 132, x - 4, 112, '#b68a3a', 2)).join('');
-      s += shadow(256, 132, 60, 4) + R(198, 88, 116, 46, '#9a5a2e', 'rx="6"') + R(198, 88, 116, 46, '#000', 'rx="6" filter="url(#fGrain)" opacity=".7"') + R(198, 100, 116, 4, '#4a2a12')
-        + R(222, 88, 7, 46, '#4a2a12') + R(284, 88, 7, 46, '#4a2a12') + R(240, 108, 32, 14, 'url(#gGold)', 'rx="2"') + [248, 256, 264].map(x => R(x - 2.5, 111, 5, 8, '#2a1a04', 'rx="1"')).join('') + glow(256, 110, 50, 'Warm', .35);
+      // on the right of the rack, clear of the clock chip over the top middle
+      s += '<g transform="translate(34 0)">' + shadow(256, 132, 60, 4) + R(198, 88, 116, 46, '#9a5a2e', 'rx="6"') + R(198, 88, 116, 46, '#000', 'rx="6" filter="url(#fGrain)" opacity=".7"') + R(198, 100, 116, 4, '#4a2a12')
+        + R(222, 88, 7, 46, '#4a2a12') + R(284, 88, 7, 46, '#4a2a12') + R(240, 108, 32, 14, 'url(#gGold)', 'rx="2"') + [248, 256, 264].map(x => R(x - 2.5, 111, 5, 8, '#2a1a04', 'rx="1"')).join('') + glow(256, 110, 50, 'Warm', .35) + '</g>';
       // the window: night fields, poles, far lights, rain
       s += R(52, 148, 256, 158, '#2a1808', 'rx="16"') + R(62, 158, 236, 138, 'url(#gNight)', 'rx="10"')
         + P('M62 254c40-18 70-14 100-4s60 6 90-8 36-4 46-2v56H62z', '#070a18') + P('M62 270c50-10 110-6 236-14v40H62z', '#04060e')

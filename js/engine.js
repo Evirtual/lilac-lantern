@@ -31,6 +31,9 @@ const Engine = (() => {
   const spotShown = (L, run, sp) => (!sp.showAfter || !!run.done[sp.showAfter]) && (!sp.hideAfter || !run.done[sp.hideAfter])
     && !(L.steps.some(s => s.kind === 'take' && s.spot === sp.id && run.done[s.id]) && !L.steps.some(o => o.spot === sp.id && !run.done[o.id]) && !sp.say);
   const spotHit = (L, run, sp) => (sp.moved && run.done[sp.moved.after] ? sp.moved.hit : sp.hit);
+  // what a spot says once things have changed there: sayAfter { step: text }, the last listed step that is done wins
+  const saidNow = (run, sp) => { let t = null; for (const [id, x] of Object.entries(sp.sayAfter || {})) if (run.done[id]) t = x; return t; };
+  const spotSay = (run, sp) => saidNow(run, sp) ?? sp.say ?? '';
   const spotsIn = (L, run, view) => L.spots.filter(sp => sp.view === view && spotShown(L, run, sp));
   const canGo = (run, sp) => !!sp.go && (!sp.goAfter || !!run.done[sp.goAfter]) && (!sp.goUntil || !run.done[sp.goUntil]);
   // the wall a view hangs off, and the spots to tap from that wall to reach it
@@ -67,15 +70,15 @@ const Engine = (() => {
       if (s.kind === 'use' && run.held !== s.item) {
         if (run.held) return { kind: 'wrong', step: s, text: 'That doesn\u2019t fit here' };
         if (canGo(run, sp)) return { kind: 'go', go: sp.go, text: '' };
-        return { kind: 'locked', step: s, text: s.locked || sp.say || '' };
+        return { kind: 'locked', step: s, text: saidNow(run, sp) || s.locked || sp.say || '' };
       }
       const text = apply(L, run, s);
       return { kind: s.escape ? 'escape' : s.kind, step: s, text };
     }
     if (canGo(run, sp)) return { kind: 'go', go: sp.go, text: '' };
     const blocked = pending.find(x => !needsMet(run, x));
-    if (blocked && blocked.locked) return { kind: 'locked', step: blocked, text: blocked.locked };
-    return { kind: 'say', text: sp.say || '' };
+    if (blocked && blocked.locked) return { kind: 'locked', step: blocked, text: saidNow(run, sp) || blocked.locked };
+    return { kind: 'say', text: spotSay(run, sp) };
   }
 
   // two things you carry, put together
@@ -176,7 +179,7 @@ const Engine = (() => {
   const fmtTime = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
   const nextLevel = L => levelsOf(L.type).find(x => x.n === L.n + 1) || null;
 
-  return { LEVELS, TYPES, TYPE_ORDER, PLANNED, level, levelsOf, spot, step, freshRun, isDark, lightR, spotShown, spotHit, spotsIn, canGo, route, viewOf,
+  return { LEVELS, TYPES, TYPE_ORDER, PLANNED, level, levelsOf, spot, step, freshRun, isDark, lightR, spotShown, spotHit, spotSay, spotsIn, canGo, route, viewOf,
     reachable, tap, combine, press, pzState, symsOf, gridFlip, gridPresses, ready, nextStep, plan, hint, revealHint, fmtTime, nextLevel, apply };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

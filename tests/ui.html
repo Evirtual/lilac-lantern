@@ -457,6 +457,23 @@ function checkCard(sel, label) {
     eq(run().view, 'door', 'stepped back to the door'); eq(cap(), s.say, 'the caption'); ok($('cap').classList.contains('on'), 'is showing');
   });
 
+  await t('the moment after a lock opens: taps still count (Step back goes at once, the key inside can be taken)', async () => {
+    await open(412, 915);
+    W.__ll.goPlay('inn');
+    const s = E().step(L(), 'latch');
+    await goTo('latch'); W.__ll.fast = false;
+    await solveLock(s); ok(run().done.latch, 'opened');
+    await click($('zoomOut')); await sleep(600);
+    eq(run().view, 'door', 'Step back, tapped at once, went at once (not after the moment)'); await sleep(400); eq(cap(), s.say, 'and the wall says what opened');
+    W.__ll.fast = true;
+    W.__ll.goPlay('inn'); await sleep(20);
+    await goTo('caddy'); W.__ll.fast = false;
+    await solveLock(E().step(L(), 'caddy'));
+    await tapSpot('winderSpot');
+    ok(run().items.includes('winder'), 'the clock key, tapped at once, is taken'); eq(run().view, 'caddy', 'still in front of the caddy');
+    W.__ll.fast = true;
+  });
+
   // ---- progress, as a player sees it ----
   const node = id => q(`#path [data-level="${id}"]`);
   const escape = async (id, secs) => { W.__ll.goPlay(id); run().elapsed = secs; await playLevel(id); await sleep(20); ok(!$('cel').hidden, id + ': the celebration'); await click($('cel')); ok(!$('done').hidden, id + ': the escaped card'); };
