@@ -389,7 +389,7 @@ async function pressLock(key, dir = 1) {
   SND.click();
   drawScene();
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
-  if (r.solved) { SND.solve(); cap(r.text); save(); busy = true; await wait(700); busy = false; if (RUN().view === s.view && !L.spots.some(sp => sp.view === s.view && sp.showAfter === s.id)) await zoomOut(); drawAll(); }
+  if (r.solved) { SND.solve(); cap(r.text); save(); busy = true; await wait(700); busy = false; if (RUN().view === s.view && !L.spots.some(sp => sp.view === s.view && sp.showAfter === s.id)) { await zoomOut(); cap(r.text, 2400); } drawAll(); }   // stepping back clears the caption: say it again on the wall
   save();
 }
 // a tap on the shelf: hold it; tap it again to look; tap another to put them together
@@ -400,7 +400,7 @@ function tapItem(it) {
     const r = E.combine(L, run, run.held, it);
     // no match: you simply hold the other thing instead
     if (r.ok) { SND.solve(); drawAll(r.step.make); cap(r.text); }
-    else { SND.tap(); run.held = it; drawAll(); }
+    else { SND.tap(); run.held = it; drawAll(); if (r.later) cap(r.text); }   // a pair that belongs together, but not yet, says why
     save(); return;
   }
   if (run.held === it) { openInspect(it); return; }

@@ -81,7 +81,11 @@ const Engine = (() => {
   // two things you carry, put together
   function combine(L, run, a, b) {
     const s = L.steps.find(x => x.kind === 'combine' && !run.done[x.id] && a !== b && x.items.includes(a) && x.items.includes(b) && needsMet(run, x));
-    if (!s || !s.items.every(i => run.items.includes(i))) return { ok: false, text: 'Those don\u2019t go together' };
+    if (!s || !s.items.every(i => run.items.includes(i))) {
+      // they do belong together, but not yet: say why, rather than that they never will
+      const later = L.steps.find(x => x.kind === 'combine' && !run.done[x.id] && a !== b && x.items.includes(a) && x.items.includes(b) && x.locked);
+      return { ok: false, later: !!later, text: later ? later.locked : 'Those don\u2019t go together' };
+    }
     return { ok: true, step: s, text: apply(L, run, s) };
   }
 
