@@ -24,6 +24,7 @@ function load() {
     if (s.cur && !E.level(s.cur)) { s.cur = null; s.screen = 'home'; }
     if (!E.TYPES[s.type]) s.type = 'rooms';
     if (s.screen === 'play' && !s.cur) s.screen = 'home';
+    if (s.screen === 'play' && s.runs[s.cur]?.escaped) s.screen = 'levels';   // closed after an escape: back on the map, the next level open, not in a replay
     for (const [id, r] of Object.entries(s.runs)) {
       const L = E.level(id);
       s.runs[id] = !r || typeof r !== 'object' || !Array.isArray(r.items) || !L.views[r.view] ? E.freshRun(L) : mend(L, r);

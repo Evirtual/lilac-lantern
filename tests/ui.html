@@ -492,7 +492,11 @@ function checkCard(sel, label) {
     ok(/^1 hint used \| New best time, was 1:4[01]$/.test(qa('#celSub span').map(x => x.textContent).join(' | ')), 'a faster escape is a new best: ' + qa('#celSub span').map(x => x.textContent).join(' | '));
     ok(S().best[rooms[0]].t <= 51 && S().best[rooms[0]].h === 1, 'the new best, with its hint');
     eq(S().esc[rooms[0]], 3, 'three escapes');
-    await click($('cel')); await click($('dNext'));
+    await click($('cel'));
+    await open(412, 915, W.localStorage.getItem(KEY));
+    eq(S().screen, 'levels', 'closed on the escaped card and opened again: on the map, not in a replay'); ok(node(rooms[1]).classList.contains('now'), 'with the next level to play');
+    await click(node(rooms[0])); await click($('backBtn')); eq(S().screen, 'levels', 'Back from a replay'); await click(node(rooms[0])); run().elapsed = 30; await playLevel(rooms[0]); await sleep(20); await click($('cel'));
+    eq(S().esc[rooms[0]], 4, 'four escapes'); await click($('dNext'));
     eq(S().cur, rooms[1], 'Next level goes to the one after'); eq(run().elapsed, 0, 'fresh');
   });
 

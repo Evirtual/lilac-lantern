@@ -101,7 +101,7 @@ await browser.close(); srv.close();
 
 // one line per problem, with every size and place it shows
 const g = new Map();
-for (const f of found) { const k = f.kind + '|' + f.msg.replace(/^(\w+ \w+) (fresh|half|done): /, '$1: ').replace(/\([-\d, ]+( in [-\d, ]+)?\)/g, '').replace(/\d+ x \d+ px/, 'N px'); const x = g.get(k) || { kind: f.kind, msg: f.msg, sizes: new Set(), shot: f.shot, n: 0 }; x.sizes.add(f.size); x.n++; g.set(k, x); }
+for (const f of found) { const k = f.kind + '|' + f.msg.replace(/^(\w+ \w+) (fresh|half|done): /, '$1: ').replace(/^\w+ \w+: (#\w+)/, 'in a level: $1').replace(/^home \w+ dots/, 'home dots').replace(/\([-\d, ]+( in [-\d, ]+)?\)/g, '').replace(/\d+ x \d+ px/, 'N px'); const x = g.get(k) || { kind: f.kind, msg: f.msg.replace(/^\w+ \w+ (fresh|half|done): (#\w+)/, 'in a level: $2'), sizes: new Set(), shot: f.shot, n: 0 }; x.sizes.add(f.size); x.n++; g.set(k, x); }
 const list = [...g.values()].sort((a, b) => (a.kind === 'fail' ? 0 : 1) - (b.kind === 'fail' ? 0 : 1));
 const fails = list.filter(x => x.kind === 'fail').length;
 await writeFile(out + '/fit.md', ['# Fit', '', `${fails} failures, ${list.length - fails} warnings. Bars: ${o['no-insets'] ? 'none' : 'upright 32 above, 24 below; sideways 32 each side, 16 below'}.`, '',

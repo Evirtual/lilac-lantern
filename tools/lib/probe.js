@@ -61,6 +61,8 @@ window.__probe = (() => {
   function setState(id, done, view, extra = {}) {
     const Lv = E().level(id), r = E().freshRun(Lv);
     for (const sid of done) { const s = E().step(Lv, sid); if (s && !r.done[sid]) E().apply(Lv, r, s); }
+    // a lock opened shows its answer, as it does once a player has opened it
+    for (const s of Lv.steps) if (s.kind === 'solve' && r.done[s.id]) r.pz[s.id] = { v: s.pz.type === 'keypad' ? s.pz.answer : [...s.pz.answer] };
     r.escaped = false; Object.assign(r, extra); r.view = view || r.view;
     ll().S.runs[id] = r; ll().goPlay(id); $('cap').classList.remove('on');
     for (const id of ['hints', 'inspect', 'done', 'cel', 'pauseCover']) if ($(id)) $(id).hidden = true;
