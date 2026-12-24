@@ -176,8 +176,10 @@ function lockBounds() {
   const bs = [...$('scene').querySelectorAll('[data-pz]')].map(e => { const b = e.getBBox(); return [b.x, b.y, b.width, b.height]; })
     .concat(E.spotsIn(L, run, run.view).map(sp => E.spotHit(L, run, sp))).filter(b => b[2] > 0 && b[3] > 0);
   if (!bs.length) return null;
-  const m = 12;
-  return [Math.min(...bs.map(b => b[0])) - m, Math.min(...bs.map(b => b[1])) - m, Math.max(...bs.map(b => b[0] + b[2])) + m, Math.max(...bs.map(b => b[1] + b[3])) + m];
+  // room round the controls: above them sits what they show (a keypad's display, an order lock's lamps), below them
+  // the caption that appears over the bottom of the scene
+  const st = L.steps.find(x => x.kind === 'solve' && x.view === run.view), m = 12, up = st.pz.type === 'keypad' ? 96 : Array.isArray(st.pz.syms?.[0]) ? 200 : 64, down = 84;   // a clock lock shows its face above the wheels
+  return [Math.min(...bs.map(b => b[0])) - m, Math.max(0, Math.min(...bs.map(b => b[1])) - up), Math.max(...bs.map(b => b[0] + b[2])) + m, Math.min(VH, Math.max(...bs.map(b => b[1] + b[3])) + down)];
 }
 SIDE.addEventListener?.('change', () => { fitTitle(); fitScene(); });
 // iPhone Safari ignores user-scalable=no: stop its pinch gestures here (the CSS already stops double-tap zoom)
