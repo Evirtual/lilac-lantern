@@ -15,7 +15,7 @@ function draw(size, maskable) {
   if (maskable) g.fillRect(0, 0, s, s); else { g.beginPath(); g.roundRect(0, 0, s, s, s * .2); g.fill(); }
   if (!maskable) { g.lineWidth = s * .018; g.strokeStyle = '#c48df088'; g.beginPath(); g.roundRect(s * .03, s * .03, s * .94, s * .94, s * .18); g.stroke(); }
   const k = maskable ? .8 : 1;
-  g.save(); g.translate(s / 2, s / 2); g.scale(k * 1.08, k * 1.08); g.translate(-s / 2, -s * .515);
+  g.save(); g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s * .515);
   // warm glow
   const glow = g.createRadialGradient(s * .5, s * .56, 0, s * .5, s * .56, s * .42);
   glow.addColorStop(0, '#ffd27a88'); glow.addColorStop(1, '#ffd27a00');
