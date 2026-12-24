@@ -99,6 +99,8 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 #play{background:#000}
 #view{position:absolute;left:0;right:0;top:0;bottom:calc(var(--shelf) - 30px);overflow:hidden}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+/* a lock with wheels: a swipe turns a wheel, so the phone must not take it as a scroll */
+#scene:has(.pzk[aria-label^="Wheel"]){touch-action:none}
 /* the room, then the darkness, then the warm light screened over both; isolated, so the light blends with those alone,
    as it did when all three were one picture */
 #stage{position:absolute;inset:0;isolation:isolate}

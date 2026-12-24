@@ -133,7 +133,8 @@ const Art = (() => {
         + R(x - w / 2 - 3, cy - 68, w + 6, 136, '#1c1208', 'rx="12"') + R(x - w / 2, cy - 64, w, 128, face, 'rx="10"')
         + T(x, cy - 42, 15, dim, sy[prev], 'font-family="Georgia,serif"') + T(x, cy + 2, sy[v].length > 1 ? 26 : 32, ink, sy[v], 'font-family="Georgia,serif"') + T(x, cy + 44, 15, dim, sy[next], 'font-family="Georgia,serif"')
         + R(x - w / 2, cy - 64, w, 128, 'url(#gWheelShade)', 'rx="10" pointer-events="none"')
-        + R(x - w / 2 - 3, cy - 68, w + 6, 136, 'transparent') + '</g>';
+        // the taps: the symbol above the window turns the wheel back to it; the window and the one below turn it on
+        + R(x - w / 2 - 3, cy - 68, w + 6, 46, 'transparent', 'data-dir="-1"') + R(x - w / 2 - 3, cy - 22, w + 6, 90, 'transparent', 'data-dir="1"') + '</g>';
     }
     return s + R(cx - n * gap / 2, cy - 20, n * gap, 2, '#fff', 'opacity=".22" pointer-events="none"') + R(cx - n * gap / 2, cy + 22, n * gap, 2, '#000', 'opacity=".25" pointer-events="none"');
   }

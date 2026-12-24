@@ -382,10 +382,10 @@ async function tapSpot(id) {
   save();
 }
 // a press on a lock in a close-up
-async function pressLock(key) {
+async function pressLock(key, dir = 1) {
   const L = LV(), run = RUN(), s = L.steps.find(x => x.kind === 'solve' && x.view === run.view);
   if (!s || busy || paused || run.done[s.id]) return;
-  const r = E.press(L, run, s.id, s.pz.type === 'dial' || s.pz.type === 'switches' || s.pz.type === 'grid' ? +key : key);
+  const r = E.press(L, run, s.id, s.pz.type === 'dial' || s.pz.type === 'switches' || s.pz.type === 'grid' ? +key : key, dir);
   SND.click();
   drawScene();
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
@@ -439,8 +439,17 @@ function setBeam(x, y) {
 }
 $('scene').addEventListener('pointermove', moveBeam);
 $('scene').addEventListener('pointerdown', moveBeam);
+// a wheel turns by a tap on the symbol wanted, or by a swipe: up brings the one below into the window, down the one above
+let swipe = null;
+$('scene').addEventListener('pointerdown', e => { const k = e.target.closest('.pzk[data-pz]'); swipe = k && /^Wheel/.test(k.getAttribute('aria-label')) ? { k: k.dataset.pz, y: e.clientY, used: false } : null; });
+$('scene').addEventListener('pointermove', e => {
+  if (!swipe) return; const dy = e.clientY - swipe.y;
+  if (Math.abs(dy) > 22) { swipe.used = true; swipe.y = e.clientY; pressLock(swipe.k, dy < 0 ? 1 : -1); }
+});
 $('scene').addEventListener('click', e => {
-  const k = e.target.closest('[data-pz]'); if (k) { pressLock(k.dataset.pz); return; }
+  if (swipe && swipe.used) { swipe = null; return; }
+  swipe = null;
+  const k = e.target.closest('[data-pz]'); if (k) { pressLock(k.dataset.pz, +(e.target.closest('[data-dir]')?.dataset.dir || 1)); return; }
   const sp = e.target.closest('[data-spot]'); if (sp) tapSpot(sp.dataset.spot);
 });
 $('inv').addEventListener('click', e => { const b = e.target.closest('[data-item]'); if (b) tapItem(b.dataset.item); });

@@ -108,15 +108,15 @@ const Engine = (() => {
     if (!run.pz[s.id]) run.pz[s.id] = pz.type === 'dial' ? { v: [...pz.start] } : pz.type === 'keypad' ? { v: '' } : pz.type === 'switches' || pz.type === 'grid' ? { v: pz.answer.map(() => 0) } : { v: [] };
     return run.pz[s.id];
   }
-  // one press on a lock: a dial wheel (its index), a keypad key ('0'-'9', 'C', 'OK'), an order button (its key)
+  // one press on a lock: a dial wheel (its index; dir -1 turns it back a symbol), a keypad key ('0'-'9', 'C', 'OK'), an order button (its key)
   // or a switch (its index): switches flip on and off, and open the lock once every one is set as the answer says;
   // or a star of a grid (its index), which flips its neighbours too
-  function press(L, run, stepId, key) {
+  function press(L, run, stepId, key, dir = 1) {
     const s = step(L, stepId), pz = s.pz, st = pzState(L, run, s);
     if (run.done[s.id]) return { solved: true, wrong: false, state: st, text: '' };
     let solved = false, wrong = false;
     if (pz.type === 'dial') {
-      st.v[key] = (st.v[key] + 1) % symsOf(pz, key).length;
+      const n = symsOf(pz, key).length; st.v[key] = (st.v[key] + (dir < 0 ? n - 1 : 1)) % n;
       solved = st.v.every((x, i) => x === pz.answer[i]);
     } else if (pz.type === 'keypad') {
       if (key === 'C') st.v = '';

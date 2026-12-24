@@ -107,6 +107,15 @@ test('every level can be played to the end by tapping, holding and pressing', ()
   for (const L of E.LEVELS) assert.ok(play(L).escaped, L.id);
 });
 
+test('a wheel turns both ways, and round past either end', () => {
+  for (const L of E.LEVELS) for (const st of L.steps.filter(x => x.kind === 'solve' && x.pz.type === 'dial')) {
+    const run = E.freshRun(L); for (const n of st.needs || []) run.done[n] = true;
+    const n = (Array.isArray(st.pz.syms[0]) ? st.pz.syms[0] : st.pz.syms).length, v0 = st.pz.start[0];
+    E.press(L, run, st.id, 0, -1); assert.equal(run.pz[st.id].v[0], (v0 + n - 1) % n, `${L.id}.${st.id}: back one`);
+    E.press(L, run, st.id, 0, 1); assert.equal(run.pz[st.id].v[0], v0, `${L.id}.${st.id}: on one`);
+  }
+});
+
 test('the clues add up: what you find is the answer to its lock', () => {
   const inn = E.level('inn'), dial = E.step(inn, 'caddy').pz;
   assert.deepEqual(dial.answer.map(i => dial.syms[i]), inn.word, 'the letters in the window set the tea caddy');
