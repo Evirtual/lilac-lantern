@@ -13,7 +13,7 @@ table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;bor
 <p>Plays the real app in a frame through its <code>?test</code> hook: the doorways on the main screen, the lantern path of
 levels, every level escaped by tapping through the screen, the celebration, light in the dark, the shelf, locks, hints, pause
 and the clock, reload and a damaged save, restart and reset with their confirm steps, sound and settings, the header and the
-Menu drawer, and layout at 28 screen sizes from 280&times;653 to 3440&times;1440, including that nothing covers a thing you can tap (<code>?only=layout</code> runs just those).
+Menu (the whole screen up to 600 wide, a panel in the middle when wider), and layout at 28 screen sizes from 280&times;653 to 3440&times;1440, including that nothing covers a thing you can tap (<code>?only=layout</code> runs just those).
 Your saved game is put back when the run ends. Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</code>.</p>
 <div id="sum">Running&hellip;</div>
 <table id="out"></table>
@@ -71,7 +71,9 @@ const menu = async tab => { $('menuBtn').click(); await sleep(15); if (tab) { q(
 const closeMenu = async () => { $('menuClose').click(); await sleep(15); };
 // the main screen: bring a kind's doorway to the middle, then step in
 async function pickKind(type) {
-  await click(q(`#doorDots [data-i="${E().TYPE_ORDER.indexOf(type)}"]`));
+  const sel = `#doorDots [data-i="${E().TYPE_ORDER.indexOf(type)}"]`;
+  for (let n = 0; !q(sel) && n < 100; n++) await sleep(20);   // a slow load draws the doorways a moment later
+  await click(q(sel));
   eq(W.__ll.door, E().TYPE_ORDER.indexOf(type), 'that doorway in the middle');
   await click($('enter'));
   eq(S().screen, 'levels', 'stepped in');
@@ -467,6 +469,30 @@ function checkCard(sel, label) {
     await closeMenu();
   });
 
+  await t('up to 600 wide the Menu fills the screen; wider, it is a panel in the middle that a click beside closes', async () => {
+    for (const [w, h, full] of [[280, 653, true], [412, 915, true], [600, 960, true], [568, 320, true], [851, 393, false], [1100, 900, false], [1280, 800, false]]) {
+      await open(w, h); W.__ll.goPlay('inn');
+      await click($('menuBtn')); await sleep(30);
+      const d = q('#menu .drawer'), r = rect(d), s = W.getComputedStyle(d), bar = q('meta[name=theme-color]').content;
+      ok($('menu').matches(':modal'), w + 'x' + h + ': the Menu is a modal dialog, so Escape and the back button close it');
+      if (full) {
+        ok(Math.abs(r.left) < .5 && Math.abs(r.width - W.innerWidth) < .5 && Math.abs(r.height - W.innerHeight) < 1, `${w}x${h}: the Menu covers the screen (${r.width}x${r.height} at ${r.left})`);
+        ok(s.borderTopRightRadius === '0px' && s.boxShadow === 'none' && s.borderRightWidth === '0px', `${w}x${h}: no round corners, side border or shadow`);
+        eq(bar, '#2c1c3e', `${w}x${h}: the status bar takes the Menu's top colour`);
+      } else {
+        ok(Math.abs(r.left + r.right - W.innerWidth) < 1.5 && Math.abs(r.top + r.bottom - W.innerHeight) < 1.5 && r.width <= 523 && r.height <= 723 && r.top >= 15.5 && r.left >= 15.5, `${w}x${h}: a panel in the middle (${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)})`);
+        ok(parseFloat(s.borderTopRightRadius) > 10 && parseFloat(s.borderTopLeftRadius) > 10, `${w}x${h}: round corners`);
+        eq(bar, '#060409', `${w}x${h}: the status bar is dimmed`);
+        $('menu').dispatchEvent(new W.MouseEvent('click', { bubbles: true })); await sleep(20);
+        ok(!$('menu').open, w + 'x' + h + ': a click beside the panel closes it');
+        await click($('menuBtn')); await sleep(30);
+      }
+      await click($('menuClose')); await sleep(20);
+      ok(!$('menu').open, w + 'x' + h + ': the X closes the Menu');
+      eq(q('meta[name=theme-color]').content, '#120b1a', w + 'x' + h + ': the bar comes back after it');
+    }
+  });
+
   await t('every screen and every layer over it ends in the colour of the phone\u2019s bottom bar, and the status bar follows the layers', async () => {
     await open(412, 915);
     const css = (e, p) => W.getComputedStyle(e, p), bar = () => q('meta[name=theme-color]').content;
@@ -552,10 +578,11 @@ function checkCard(sel, label) {
       await click($('cel'));
       ok(!$('done').hidden, 'escaped'); checkCard('#done .card', 'escaped');
       await click($('dLevels'));
-      // the Menu: a drawer at the app's left edge, beside its button, the same size on every tab
+      // the Menu: the whole screen up to 600 wide, else a panel in the middle; the same size on every tab
       await menu();
       const dr = rect(q('#menu .drawer'));
-      ok(dr.top >= -0.5 && Math.abs(dr.bottom - h) <= 1 && Math.abs(dr.left - rect($('app')).left) <= 1 && dr.right <= W.innerWidth, 'the drawer runs full height from the app\u2019s left edge');
+      if (W.innerWidth <= 600) ok(Math.abs(dr.top) < .5 && Math.abs(dr.bottom - h) <= 1 && Math.abs(dr.left) < .5 && Math.abs(dr.right - W.innerWidth) < .5, 'up to 600 wide the Menu fills the screen');
+      else ok(dr.top >= 15.5 && dr.bottom <= h - 15.5 && dr.left >= 15.5 && dr.right <= W.innerWidth - 15.5 && Math.abs(dr.left + dr.right - W.innerWidth) < 1.5 && dr.width <= 523 && dr.height <= 723, `a wider screen has the Menu in the middle, 16px free round it (${Math.round(dr.width)}x${Math.round(dr.height)} at ${Math.round(dr.left)},${Math.round(dr.top)})`);
       ok(new Set(qa('.tab').map(b => Math.round(rect(b).top))).size === 1 && qa('.tab').every(b => inside(rect(b), dr)), 'menu tabs on one row');
       for (const tb of qa('.tab')) {
         tb.click(); await sleep(20);

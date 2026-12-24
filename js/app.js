@@ -500,10 +500,12 @@ const statusBar = c => { const m = document.querySelector('meta[name=theme-color
 const PAGE_BAR = document.querySelector('meta[name=theme-color]')?.content || '#120b1a';
 // with a popup, the pause cover or the Menu open, the top of the screen is the page under a dark layer: the bar follows it
 const DIM_BAR = '#060409';   // #120b1a under #000a
+const MENU_FULL = matchMedia('(max-width:600px)'), MENU_BAR = '#2c1c3e';   // a full-screen Menu: the bar takes its top colour
 function syncBar() {
-  const open = !$('cel').hidden ? '#000000' : $('menu').open || [...document.querySelectorAll('.dim')].some(d => !d.hidden) ? DIM_BAR : PAGE_BAR;
+  const open = !$('cel').hidden ? '#000000' : $('menu').open && MENU_FULL.matches ? MENU_BAR : $('menu').open || [...document.querySelectorAll('.dim')].some(d => !d.hidden) ? DIM_BAR : PAGE_BAR;
   if (document.querySelector('meta[name=theme-color]')?.content !== open) statusBar(open);
 }
+MENU_FULL.addEventListener?.('change', syncBar);
 new MutationObserver(syncBar).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
 function celebrate(L, run, before, isBest) {
   return new Promise(resolve => {
