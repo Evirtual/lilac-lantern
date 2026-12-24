@@ -336,7 +336,7 @@ function checkCard(sel, label) {
   await t('the dark: nothing shows or answers outside the light; a lantern reaches further than a candle and finds faint marks', async () => {
     await open(412, 915);
     W.__ll.goPlay('lampshop');
-    ok(q('#scene [mask="url(#mDark)"]'), 'darkness drawn over the picture');
+    ok(q('#night:not([hidden]) [mask="url(#mDark)"]'), 'darkness drawn over the picture');
     eq(+$('bHole').getAttribute('r'), L().light.candle, 'a candle-sized light');
     await pointAt(300, 520);
     await tapSpot('lanternSpot');
@@ -356,7 +356,7 @@ function checkCard(sel, label) {
     await pointAt(180, 276); await sleep(20);
     ok(run().done.tags && run().items.includes('tags'), 'holding the lantern on the tags finds the pencilled prices');
     await playLevel('lampshop', 9);
-    ok(!q('#scene [mask="url(#mDark)"]'), 'the power on: no more dark');
+    ok(!q('#stage [mask="url(#mDark)"]') && $('night').hasAttribute('hidden'), 'the power on: no more dark');
   });
 
   await t('locks: a wrong code or order says so and starts again; a solved lock steps back out, unless it opened something to take', async () => {

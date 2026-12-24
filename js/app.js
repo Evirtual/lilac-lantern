@@ -128,7 +128,8 @@ function fitScene() {
   }
   const ox = (w - VW * s) / 2;
   vb = [-ox / s, -oy / s, w / s, h / s];
-  $('scene').setAttribute('viewBox', vb.map(n => +n.toFixed(2)).join(' '));
+  const box = vb.map(n => +n.toFixed(2)).join(' ');
+  for (const id of ['scene', 'night', 'warm']) $(id).setAttribute('viewBox', box);
   document.body.classList.toggle('bars', s < cover - .001);
   $('app').style.setProperty('--pw', (VW * s).toFixed(1) + 'px');
 }
@@ -146,14 +147,16 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
   const pz = step ? E.pzState(L, run, step) : null;
   let s = Scenes.view(L, view, { run, beam: beamOn, thumb, pz });
   if (beamOn) s = `<defs><mask id="mReveal"><rect width="${VW}" height="${VH}" fill="#000"/><circle id="bIn" cx="${beam.x}" cy="${beam.y}" r="${r}" fill="url(#gBeamIn)"/></mask></defs>` + s;
+  let night = '', glow = '';
   if (dark) {
     const [bx, by, br] = thumb ? (L.thumbBeam || [180, 300, 110]) : beamOn ? [beam.x, beam.y, r] : [-300, -300, 0];
     const mid = thumb ? 'mDarkT' + tid : 'mDark';
-    s += `<defs><mask id="${mid}"><rect width="${VW}" height="${VH}" fill="#fff"/><circle ${thumb ? '' : 'id="bHole"'} cx="${bx}" cy="${by}" r="${br}" fill="url(#gBeamHole)"/></mask></defs>`
-      + `<rect width="${VW}" height="${VH}" fill="#030208" opacity=".99" mask="url(#${mid})" pointer-events="none"/>`
-      + `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam${!thumb && L.steps.some(x => x.lamp && x.lamp === run.held) ? 'Uv' : ''})" style="mix-blend-mode:screen" pointer-events="none"/>`;   // a lamp held for its own marks tints the light
+    night = `<defs><mask id="${mid}"><rect width="${VW}" height="${VH}" fill="#fff"/><circle ${thumb ? '' : 'id="bHole"'} cx="${bx}" cy="${by}" r="${br}" fill="url(#gBeamHole)"/></mask></defs>`
+      + `<rect width="${VW}" height="${VH}" fill="#030208" opacity=".99" mask="url(#${mid})" pointer-events="none"/>`;
+    // a lamp held for its own marks tints the light. In a level the #warm layer screens it over the room; in a picture, the circle itself
+    glow = `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam${!thumb && L.steps.some(x => x.lamp && x.lamp === run.held) ? 'Uv' : ''})" ${thumb ? 'style="mix-blend-mode:screen" ' : ''}pointer-events="none"/>`;
   }
-  if (thumb) return s;
+  if (thumb) return s + night + glow;
   // glints on things still to be picked up, now and then
   if (S.glint && !dark) for (const sp of E.spotsIn(L, run, view)) {
     if (!sp.glint) continue;
@@ -165,7 +168,7 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
   // the spots: biggest first, so a small thing on a big one stays tappable
   const spots = E.spotsIn(L, run, view).map(sp => [sp, E.spotHit(L, run, sp)]).sort((a, b) => b[1][2] * b[1][3] - a[1][2] * a[1][3]);
   for (const [sp, [x, y, w, h]] of spots) s += `<rect class="hit" data-spot="${sp.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
-  return s;
+  return { s, night, glow };
 }
 const thumbSvg = (L, tid) => `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneMarkup(L, E.freshRun(L), L.walls[0], { thumb: true, tid })}</svg>`;
 
@@ -207,9 +210,10 @@ const rowFits = () => { const b = $('doors'); return b.scrollWidth <= b.clientWi
 function shapeDoors() {
   shapeQueued = false;
   const box = $('doors'), c = box.scrollLeft + box.clientWidth / 2, fits = rowFits();
+  // every place is read before anything is set: a read after a write makes the browser restyle and lay out again, once per doorway
+  const offs = [...box.children].map(d => fits ? 0 : (d.offsetLeft + d.offsetWidth / 2 - c) / (d.offsetWidth + 16));   // -1 one place left .. +1 one place right
   for (const [i, d] of [...box.children].entries()) {
-    const off = fits ? 0 : (d.offsetLeft + d.offsetWidth / 2 - c) / (d.offsetWidth + 16);   // -1 one place left .. +1 one place right
-    const k = fits ? (i === door ? 0 : .6) : Math.min(1, Math.abs(off));
+    const off = offs[i], k = fits ? (i === door ? 0 : .6) : Math.min(1, Math.abs(off));
     d.style.setProperty('--k', k.toFixed(4)); d.style.setProperty('--px', (Math.max(-1, Math.min(1, off)) * -18).toFixed(2));
     const dot = $('doorDots').children[i]; if (dot) dot.style.setProperty('--on', (1 - k).toFixed(4));
   }
@@ -287,7 +291,9 @@ let beam = { x: 180, y: 300 };
 const isWall = v => LV().walls.includes(v);
 function drawScene() {
   const L = LV(), run = RUN();
-  $('scene').innerHTML = sceneMarkup(L, run, run.view);
+  const m = sceneMarkup(L, run, run.view);
+  $('scene').innerHTML = m.s; $('night').innerHTML = m.night; $('warm').innerHTML = m.glow;
+  $('night').toggleAttribute('hidden', !m.night); $('warm').toggleAttribute('hidden', !m.glow);   // no layers, and no blending, in a lit room (an svg has no .hidden)
   $('scene').setAttribute('aria-label', L.views[run.view].name);
   fitScene();
   $('zoomOut').hidden = isWall(run.view);
@@ -318,7 +324,7 @@ function drawAll(pop) { drawScene(); drawShelf(pop); drawTop(); }
 // an animation that never holds the game up: a background tab may slow it to a crawl
 const anim = (el, kf, o) => Promise.race([el.animate(kf, o).finished.catch(() => {}), new Promise(r => setTimeout(r, o.duration + 120))]);
 async function moveTo(view, dir, from) {
-  const run = RUN(), sc = $('scene');
+  const run = RUN(), sc = $('stage');   // the room moves with its darkness and light
   $('cap').classList.remove('on');
   if (still()) { run.view = view; drawScene(); save(); return; }
   if (dir === 'in' || dir === 'out') {
@@ -529,7 +535,8 @@ function celebrate(L, run, before, isBest) {
     let alive = true;
     const drawKey = k => {
       ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a);
-      const g = ctx.createLinearGradient(-k.s, -k.s, k.s, k.s); g.addColorStop(0, '#fff6c0'); g.addColorStop(.5, '#f2c14a'); g.addColorStop(1, '#a8680e');
+      let g = k.g;   // a key's gold depends only on its size: made once, not 60 times a frame
+      if (!g) { g = k.g = ctx.createLinearGradient(-k.s, -k.s, k.s, k.s); g.addColorStop(0, '#fff6c0'); g.addColorStop(.5, '#f2c14a'); g.addColorStop(1, '#a8680e'); }
       ctx.strokeStyle = g; ctx.fillStyle = g; ctx.lineWidth = k.s * .45;
       ctx.beginPath(); ctx.arc(-k.s * 1.1, 0, k.s * .7, 0, 6.283); ctx.stroke();
       ctx.fillRect(-k.s * .4, -k.s * .22, k.s * 2.2, k.s * .44); ctx.fillRect(k.s * 1.2, k.s * .1, k.s * .35, k.s * .6); ctx.fillRect(k.s * 1.65, k.s * .1, k.s * .3, k.s * .45);

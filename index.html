@@ -63,7 +63,8 @@
   <!-- playing a level: the room fills the screen -->
   <section class="screen" id="play" aria-label="Level" hidden>
     <div id="view">
-      <svg id="scene" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Scene"></svg>
+      <!-- the darkness and the warm light over it are layers of their own: moving the light then repaints only them, not the room -->
+      <div id="stage"><svg id="scene" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Scene"></svg><svg id="night" class="over" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" aria-hidden="true" hidden></svg><svg id="warm" class="over" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" aria-hidden="true" hidden></svg></div>
     </div>
     <div class="chips">
       <button class="chip" id="zoomOut" aria-label="Step back" title="Step back (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>Step back</button>
