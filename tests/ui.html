@@ -100,7 +100,7 @@ async function playLevel(id, upTo = Infinity) {
   for (const sid of plan.slice(0, upTo)) {
     if (run().done[sid]) continue;   // already done by hand in the test
     const s = E().step(Lv, sid);
-    if (s.kind === 'combine') { await tapItem(s.items[0]); if (run().held !== s.items[0]) await tapItem(s.items[0]); await tapItem(s.items[1]); ok(run().done[sid], `${id}.${sid}: combined`); ok(run().items.includes(s.make), 'made ' + s.make); continue; }
+    if (s.kind === 'combine') { if (run().held !== s.items[0]) await tapItem(s.items[0]); await tapItem(s.items[1]); ok($('inspect').hidden, `${id}.${sid}: no close-up left open`); ok(run().done[sid], `${id}.${sid}: combined`); ok(run().items.includes(s.make), 'made ' + s.make); continue; }
     if (s.kind === 'solve') { await goTo(s.view); await solveLock(s); ok(run().done[sid], `${id}.${sid}: lock opened (${cap()})`); continue; }
     const sp = E().spot(Lv, s.spot);
     await goTo(sp.view);
@@ -253,13 +253,14 @@ function checkCard(sel, label) {
       eq(qa('#celSub span').map(x => x.textContent).join(' | '), 'No hints used | First escape', 'hints and best');
       await click($('cel'));
       ok($('cel').hidden && !$('done').hidden, 'a tap closes it and the card shows');
-      eq(bar(), '#120b1a', 'and goes back to the page\u2019s colour');
+      await sleep(10); eq(bar(), '#060409', 'the bar takes the dark layer behind the card');
       ok(/^\d+:\d\d \u00b7 no hints$/.test(txt('dLine')), 'time and hints: ' + txt('dLine'));
       const nx = E().nextLevel(Lv);
       eq(txt('dMore'), nx ? `Next: ${nx.name}` : `That was the last ${E().TYPES[Lv.type].name.toLowerCase()} level built so far, and you have escaped them all. More are coming.`, 'what comes next, honestly');
       eq(S().esc[id], 1, 'counted once');
       ok(S().best[id], 'best time kept');
-      await click($('dLevels'));
+      await click($('dLevels')); await sleep(10);
+      eq(bar(), '#120b1a', 'and goes back to the page\u2019s colour (still open: ' + (qa('.dim').filter(d => !d.hidden).map(d => d.id).join(', ') || 'none') + ')');
       ok(/^Best \d+:\d\d \u00b7 no hints$/.test(q(`[data-level="${id}"] .s`).textContent), 'the path shows the best: ' + q(`[data-level="${id}"] .s`).textContent);
       ok(q(`[data-level="${id}"]`).classList.contains('done'), 'marked escaped');
       await click($('backBtn'));
@@ -463,6 +464,28 @@ function checkCard(sel, label) {
     for (const t of E().TYPE_ORDER) ok(qa('#statCards .fine').some(p => p.textContent === `${E().levelsOf(t).length} of ${E().PLANNED} planned levels built so far`), t + ': how many are built');
     { const sel = W.getSelection(); sel.selectAllChildren($('menu')); const n = sel.toString().length; sel.removeAllRanges(); eq(n, 0, 'no words in the open Menu can be selected'); }
     await closeMenu();
+  });
+
+  await t('every screen and every layer over it ends in the colour of the phone\u2019s bottom bar, and the status bar follows the layers', async () => {
+    await open(412, 915);
+    const css = (e, p) => W.getComputedStyle(e, p), bar = () => q('meta[name=theme-color]').content;
+    const nav = css(W.document.documentElement).getPropertyValue('--nav').trim(), rgb = 'rgb(' + [1, 3, 5].map(i => parseInt(nav.slice(i, i + 2), 16)).join(', ') + ')';
+    const endsIn = (bg, c) => bg.trim().replace(/\)+$/, '').endsWith(c.replace(/\)$/, ''));   // the last colour of the gradient
+    const top = bar();
+    const a = css($('app'), '::after');
+    ok(a.position === 'absolute' && a.bottom === '0px' && endsIn(a.backgroundImage, rgb) && a.pointerEvents === 'none', 'the screens end in the bar: ' + a.backgroundImage);
+    W.__ll.goPlay('inn');
+    await click($('hintBtn')); await sleep(20);
+    ok(endsIn(css($('hints')).backgroundImage, 'rgba(0, 0, 0, 0)'), 'the dark layer behind the hint note fades out before the bar: ' + css($('hints')).backgroundImage);
+    ok(bar() !== top, 'the status bar darkens with it (' + bar() + ')'); await click($('hintX')); await sleep(20); eq(bar(), top, 'and comes back');
+    await click($('pauseBtn')); ok(endsIn(css($('pauseCover')).backgroundImage, 'rgba(0, 0, 0, 0)'), 'the pause cover fades out before the bar'); await click($('resume'));
+    await click($('menuBtn')); await sleep(20);
+    ok(endsIn(css(q('#menu .drawer')).backgroundImage, rgb), 'the Menu ends in the bar: ' + css(q('#menu .drawer')).backgroundImage);
+    ok(endsIn(css($('menu'), '::backdrop').backgroundImage, 'rgba(0, 0, 0, 0)'), 'the dark layer behind the Menu fades out: ' + css($('menu'), '::backdrop').backgroundImage);
+    ok(bar() !== top, 'the status bar darkens with the Menu'); $('menu').close(); await sleep(20); eq(bar(), top, 'and comes back after it');
+    $('cel').hidden = false; await sleep(20); const c = css($('cel'), '::after');
+    ok(endsIn(c.backgroundImage, rgb) && c.bottom === '0px' && parseFloat(c.height) > 150, 'the celebration ends in the bar: ' + c.backgroundImage);
+    eq(bar(), '#000000', 'the status bar goes black with the celebration'); $('cel').hidden = true; await sleep(20); eq(bar(), top, 'and comes back');
   });
 
   // phones upright, phones on their side, tablets and open folding phones, laptops and monitors

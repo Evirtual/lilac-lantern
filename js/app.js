@@ -491,6 +491,13 @@ const CEL_ART = '<svg viewBox="0 0 100 100"><defs><linearGradient id="celK" x1="
 // the phone's status bar takes the colour of what fills the top of the screen, so the celebration has no seam above it
 const statusBar = c => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c; };
 const PAGE_BAR = document.querySelector('meta[name=theme-color]')?.content || '#120b1a';
+// with a popup, the pause cover or the Menu open, the top of the screen is the page under a dark layer: the bar follows it
+const DIM_BAR = '#060409';   // #120b1a under #000a
+function syncBar() {
+  const open = !$('cel').hidden ? '#000000' : $('menu').open || [...document.querySelectorAll('.dim')].some(d => !d.hidden) ? DIM_BAR : PAGE_BAR;
+  if (document.querySelector('meta[name=theme-color]')?.content !== open) statusBar(open);
+}
+new MutationObserver(syncBar).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
 function celebrate(L, run, before, isBest) {
   return new Promise(resolve => {
     const el = $('cel'), t = run.elapsed, calm = still();
