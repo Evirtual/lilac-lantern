@@ -1,5 +1,5 @@
 {
-  "name": "lilac-lantern-18",
+  "name": "lilac-lantern",
   "private": true,
   "description": "Lilac Lantern: free-play escape game PWA. Three kinds of escape (rooms, puzzle boxes, lights out), each with its own levels: hidden things to search for, items to combine, locks and step-by-step hints.",
   "scripts": {

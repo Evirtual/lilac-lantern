@@ -1,4 +1,4 @@
-package io.github.evirtual.lilaclantern18;
+package io.github.evirtual.lilaclantern;
 
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;

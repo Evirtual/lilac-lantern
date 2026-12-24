@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Lilac Lantern</string>
     <string name="title_activity_main">Lilac Lantern</string>
-    <string name="package_name">io.github.evirtual.lilaclantern18</string>
-    <string name="custom_url_scheme">io.github.evirtual.lilaclantern18</string>
+    <string name="package_name">io.github.evirtual.lilaclantern</string>
+    <string name="custom_url_scheme">io.github.evirtual.lilaclantern</string>
 </resources>
