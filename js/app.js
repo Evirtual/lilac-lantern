@@ -107,7 +107,7 @@ function fitTitle() {
   let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;   // smaller until no word sticks out and it takes two lines at most
   while ((h.scrollWidth > h.clientWidth + .5 || h.offsetHeight > fs * 2.6) && fs > 10 && k++ < 20) { fs -= .5; h.style.fontSize = fs + 'px'; }
 }
-function setTitle(t, sub) { $('tTitle').textContent = t; $('tSub').textContent = sub; fitTitle(); fitScene(); }
+function setTitle(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitTitle(); fitScene(); }   // the main screen has the name alone, one line like the other games
 
 // the picture fits the space it has. It fills the view where it can, but the header, the clock and the shelf never sit
 // over the part of a room you can tap (y 80 to 560): on a short screen it shrinks, with a blur of the room at its sides.
@@ -181,7 +181,7 @@ function show(screen) {
 // the main screen: a doorway for each kind, swiped between
 let door = 0;
 function goHome() {
-  show('home'); setTitle('LILAC LANTERN', 'Escape games');
+  show('home'); setTitle('LILAC LANTERN');
   $('doors').innerHTML = E.TYPE_ORDER.map((t, i) => {
     const ls = E.levelsOf(t), got = ls.filter(L => S.esc[L.id]).length;
     return `<button class="door" data-type="${t}" data-i="${i}" aria-label="${E.TYPES[t].name}: ${got} of ${ls.length} built ${ls.length === 1 ? 'level' : 'levels'} escaped"><div class="arch">${thumbSvg(ls[0], t)}<span class="num">${got} of ${ls.length} escaped</span><i class="shade"></i></div><b>${E.TYPES[t].name}</b><p>${E.TYPES[t].says}</p></button>`;
