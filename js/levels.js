@@ -37,7 +37,7 @@ const LevelData = [
     spots: [
       // the window wall
       { id: 'pane', view: 'window', hit: [92, 134, 150, 186] },
-      { id: 'cushion', view: 'window', hit: [56, 340, 186, 40], say: 'A plain wooden seat', moved: { after: 'cushion', hit: [30, 486, 150, 44] } },
+      { id: 'cushion', view: 'window', hit: [56, 340, 186, 40], say: 'A plain wooden seat', moved: { after: 'cushion', hit: [28, 484, 164, 42] } },
       { id: 'matchSpot', view: 'window', hit: [128, 384, 70, 30], showAfter: 'cushion', glint: [160, 396] },
       { id: 'caddySpot', view: 'window', hit: [262, 262, 74, 54], go: 'caddy' },
       { id: 'desk', view: 'window', hit: [256, 320, 92, 148], say: 'A writing desk. Only dust in it' },
@@ -49,8 +49,8 @@ const LevelData = [
       { id: 'ashes', view: 'hearth', hit: [120, 384, 120, 76], say: 'Cold ashes. Nothing in them' },
       { id: 'lantern', view: 'hearth', hit: [22, 120, 56, 104], say: 'A hanging lantern. No oil in it' },
       // the door wall
-      { id: 'coat', view: 'door', hit: [26, 102, 82, 236], moved: { after: 'coatDown', hit: [20, 478, 120, 56] } },
-      { id: 'pocket', view: 'door', hit: [52, 486, 62, 40], showAfter: 'coatDown', glint: [84, 500] },
+      { id: 'coat', view: 'door', hit: [26, 102, 82, 236], moved: { after: 'coatDown', hit: [18, 486, 132, 46] } },
+      { id: 'pocket', view: 'door', hit: [70, 494, 60, 36], showAfter: 'coatDown', glint: [98, 512] },
       { id: 'latchSpot', view: 'door', hit: [196, 222, 48, 60], go: 'latch', goUntil: 'latch' },
       { id: 'keyhole', view: 'door', hit: [206, 292, 40, 56] },
       { id: 'jug', view: 'door', hit: [272, 280, 72, 186], say: 'A washstand. The jug is dry' },
@@ -236,10 +236,10 @@ const LevelData = [
       { id: 'handleSpot', view: 'case', hit: [110, 428, 140, 52], showAfter: 'caseDial', glint: [180, 454] },
       // the washbasin wall
       { id: 'mirror', view: 'basin', hit: [112, 128, 136, 136], say: 'Faint smears on the glass, as if a finger drew there' },
-      { id: 'tapSpot', view: 'basin', hit: [156, 272, 48, 34], say: 'The hot tap runs. Steam fogs the mirror' },
+      { id: 'tapSpot', view: 'basin', hit: [152, 264, 56, 34], say: 'The hot tap runs. Steam fogs the mirror' },
       { id: 'cupboard', view: 'basin', hit: [118, 354, 124, 104] },
       { id: 'sqKeySpot', view: 'basin', hit: [150, 392, 60, 36], showAfter: 'cupboard', glint: [180, 410] },
-      { id: 'lamp', view: 'basin', hit: [286, 150, 52, 70], say: 'A little reading lamp. The bulb is dead' },
+      { id: 'lamp', view: 'basin', hit: [284, 148, 56, 108], say: 'A little reading lamp. The bulb is dead' },
       // the door wall
       { id: 'vent', view: 'door', hit: [16, 96, 88, 36], say: 'The vent, open now. Just dust' },
       { id: 'cupKeySpot', view: 'door', hit: [38, 100, 44, 28], showAfter: 'vent', glint: [60, 114] },
@@ -432,24 +432,24 @@ const LevelData = [
     spots: [
       // the easel
       { id: 'sheet', view: 'easel', hit: [84, 136, 192, 200], say: 'A house at dusk. Some of its windows glow' },
-      { id: 'ragSpot', view: 'easel', hit: [96, 336, 72, 38], glint: [130, 352] },
-      { id: 'stool', view: 'easel', hit: [24, 400, 80, 100], say: 'A stool, spattered with every colour' },
-      { id: 'brushes', view: 'easel', hit: [264, 380, 70, 110], say: 'Brushes in a jar. Stiff with paint' },
+      { id: 'ragSpot', view: 'easel', hit: [98, 330, 68, 46], glint: [132, 352] },
+      { id: 'stool', view: 'easel', hit: [10, 394, 90, 110], say: 'A stool, spattered with every colour' },
+      { id: 'brushes', view: 'easel', hit: [262, 364, 86, 150], say: 'Brushes in a jar. Stiff with paint' },
       // the paint shelf
-      { id: 'palette', view: 'shelf', hit: [36, 166, 124, 96], say: 'Four old blobs of paint, in a row' },
-      { id: 'cabSpot', view: 'shelf', hit: [196, 160, 128, 124], go: 'cabinet' },
-      { id: 'jars', view: 'shelf', hit: [28, 290, 304, 34], say: 'Jars of paint, dried hard' },
-      { id: 'canvases', view: 'shelf', hit: [30, 372, 170, 148], say: 'Colour tests on the back, each with a number' },
-      { id: 'roll', view: 'shelf', hit: [232, 456, 108, 60], say: 'A roll of blank canvas' },
-      { id: 'turpsSpot', view: 'cabinet', hit: [70, 416, 100, 96], showAfter: 'shutters', glint: [120, 450] },
-      { id: 'knifeSpot', view: 'cabinet', hit: [186, 436, 116, 56], showAfter: 'shutters', glint: [244, 464] },
+      { id: 'palette', view: 'shelf', hit: [36, 160, 132, 106], say: 'Four old blobs of paint, in a row' },
+      { id: 'cabSpot', view: 'shelf', hit: [200, 176, 132, 122], go: 'cabinet' },
+      { id: 'jars', view: 'shelf', hit: [60, 258, 140, 36], say: 'Jars of paint, dried hard' },
+      { id: 'canvases', view: 'shelf', hit: [30, 356, 172, 148], say: 'Colour tests on the back, each with a number' },
+      { id: 'roll', view: 'shelf', hit: [226, 468, 116, 46], say: 'A roll of blank canvas' },
+      { id: 'turpsSpot', view: 'cabinet', hit: [72, 418, 96, 96], showAfter: 'shutters', glint: [120, 462] },
+      { id: 'knifeSpot', view: 'cabinet', hit: [190, 456, 110, 60], showAfter: 'shutters', glint: [244, 488] },
       // the trapdoor wall
-      { id: 'roundWin', view: 'hatch', hit: [226, 126, 88, 88], say: 'Rooftops in the rain. Far too high to climb' },
-      { id: 'trunk', view: 'hatch', hit: [22, 330, 120, 100], say: 'Old clothes and mothballs' },
-      { id: 'trap', view: 'hatch', hit: [92, 478, 176, 78] },
-      { id: 'lockSpot', view: 'hatch', hit: [154, 494, 52, 56], go: 'padlock', hideAfter: 'padlock' },
-      { id: 'board', view: 'hatch', hit: [276, 492, 76, 44], say: 'A loose board, lifted' },
-      { id: 'ringSpot', view: 'hatch', hit: [288, 498, 52, 34], showAfter: 'board', glint: [314, 515] },
+      { id: 'roundWin', view: 'hatch', hit: [136, 128, 88, 88], say: 'Rooftops in the rain. Far too high to climb' },
+      { id: 'trunk', view: 'hatch', hit: [10, 384, 126, 112], say: 'Old clothes and mothballs' },
+      { id: 'trap', view: 'hatch', hit: [108, 468, 144, 80] },
+      { id: 'lockSpot', view: 'hatch', hit: [150, 504, 60, 50], go: 'padlock', hideAfter: 'padlock' },
+      { id: 'board', view: 'hatch', hit: [252, 474, 66, 66], say: 'A loose board, lifted' },
+      { id: 'ringSpot', view: 'hatch', hit: [266, 506, 40, 30], showAfter: 'board', glint: [285, 522] },
     ],
     steps: [
       { id: 'sheet', kind: 'open', spot: 'sheet', say: 'Under the sheet: a painted house at dusk',

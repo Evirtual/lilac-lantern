@@ -47,7 +47,8 @@ const Scenes = (() => {
         + (done(st, 'caddy') ? P('M264 266l6-26h60l6 26z', '#2a4a36') : '');
       s += rug(520);
       // the cushion, knocked to the floor
-      if (done(st, 'cushion')) s += '<g transform="rotate(8 104 508)">' + P('M30 498c0-8 6-12 14-12h122c8 0 14 4 14 12v14c0 6-4 8-10 8H40c-6 0-10-2-10-8z', 'url(#gQuilt)', 'filter="url(#fCloth)"') + '</g>';
+      if (done(st, 'cushion')) s += shadow(108, 520, 80, 7, .6) + P('M48 494c2-5 6-7 12-7h108c8 0 12 2 14 7l8 18c2 6-1 9-8 9H38c-7 0-10-3-8-9z', 'url(#gQuilt)', 'filter="url(#fCloth)"')
+        + P('M32 512c40 3 120 3 156 0', 'none', 'stroke="#2a1838" stroke-opacity=".6" stroke-width="3"') + [76, 110, 144].map(x => E(x, 502, 2.6, 1.6, '#2a1838')).join('') + P('M54 492c36-3 90-3 120 0', 'none', 'stroke="#fff" stroke-opacity=".15" stroke-width="2"');
       s += sconce(26, 200) + innLight(26, 180) + P('M94 324h146l60 316H40z', 'url(#gMoon)', 'filter="url(#fSoft)" style="mix-blend-mode:screen" pointer-events="none"');
       return s + vignette();
     },
@@ -76,7 +77,9 @@ const Scenes = (() => {
       s += R(86, 262, 188, 208, 'url(#gStone)', 'filter="url(#fStone)"') + R(86, 262, 188, 208, 'url(#pBrick)', 'opacity=".7"')
         + P('M118 466V354c0-24 24-38 62-38s62 14 62 38v112z', '#0a0604') + P('M128 466V360c0-18 20-30 52-30s52 12 52 30v106z', '#140c08')
         + P('M122 460c10-26 30-36 58-36s48 10 58 36z', '#5a5450', 'filter="url(#fFuzz)"') + P('M140 460c8-14 22-20 40-20s32 6 40 20z', '#7a726c', 'filter="url(#fFuzz)" opacity=".7"')
-        + [140, 160, 180, 200, 220].map(x => R(x - 2, 430, 4, 34, '#1a1a1a')).join('') + R(130, 428, 100, 5, '#2a2a2a');
+        + [140, 160, 180, 200, 220].map(x => R(x - 2, 430, 4, 34, '#1a1a1a')).join('') + R(130, 428, 100, 5, '#2a2a2a')
+        // the stone hearth in front of it, on the floor
+        + P('M82 470h196l12 22H70z', 'url(#gStone)', 'filter="url(#fStone)"') + R(70, 492, 220, 4, '#0006') + Ln(82, 470, 278, 470, '#fff', 1, 'stroke-opacity=".15"');
       // the mantelpiece and what stands on it
       s += R(72, 248, 216, 16, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(72, 262, 216, 4, '#0007') + R(84, 264, 14, 22, 'url(#gWood)') + R(262, 264, 14, 22, 'url(#gWood)');
       s += shadow(180, 248, 40, 5) + P('M146 248v-70c0-24 14-34 34-34s34 10 34 34v70z', 'url(#gWood)', 'filter="url(#fWoodV)"') + R(140, 240, 80, 9, 'url(#gWoodLt)', 'rx="2"')
@@ -102,7 +105,19 @@ const Scenes = (() => {
       // the door
       s += R(114, 108, 142, 364, '#2a1a10') + R(122, 116, 126, 354, 'url(#gWood)', 'filter="url(#fWoodV)"');
       for (const [x, y, w, h] of [[134, 130, 44, 118], [192, 130, 44, 118], [134, 268, 44, 186], [192, 268, 44, 186]]) s += R(x, y, w, h, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(x, y, w, h, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"');
-      if (out) s += R(122, 116, 126, 354, '#fff2d0') + glow(185, 300, 300, 'White', 1) + P('M122 116l50-12v380l-50-14z', 'url(#gWood)', 'filter="url(#fWoodV)"');
+      if (out) {
+        // through the doorway: the landing, lit by its own candle, and the top of the stairs going down
+        s += '<clipPath id="litInnDoor"><rect x="122" y="116" width="126" height="354"/></clipPath><g clip-path="url(#litInnDoor)">'
+          + R(122, 116, 126, 304, 'url(#gWallInn)') + R(122, 116, 126, 304, 'url(#pStripe)') + R(122, 300, 126, 4, '#3e2a22') + R(122, 304, 126, 108, '#2a1810', 'opacity=".4"') + R(122, 404, 126, 10, '#3e2a22')
+          + R(122, 414, 126, 56, 'url(#gFloor)', 'filter="url(#fWood)"') + boards(414, 470, 180, 250) + P('M150 414h60l12 56h-84z', '#6a2228') + P('M156 414h48l10 56h-68z', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="1.5"')
+          + R(136, 190, 40, 32, 'url(#gGold)') + R(140, 194, 32, 24, '#3a4a5a') + P('M140 214l10-10 8 6 6-4 8 8v4h-32z', '#2a3a2a') + sconce(204, 236)
+          + Ln(226, 316, 262, 352, '#4a2c16', 6) + R(222, 312, 10, 102, 'url(#gWoodDk)') + R(220, 306, 14, 8, '#5a361d', 'rx="2"') + [238, 250].map(x => Ln(x, 322 + (x - 226), x, 404 + (x - 226) * .6, '#4a2c16', 3)).join('')
+          + R(122, 116, 126, 354, '#140a04', 'opacity=".15"') + '</g>'
+          + P('M122 470H248L292 566H82z', '#ffcf7a', 'opacity=".1" style="mix-blend-mode:screen" pointer-events="none"') + glow(190, 260, 160, 'Warm', .5)
+          // the door, swung open into the room on its hinges
+          + P('M122 116l50-12v380l-50-14z', 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M128 134l36-8v124l-36 6zM128 274l36-5v196l-36-8z', 'none', 'stroke="#1a0c04" stroke-opacity=".45" stroke-width="2"') + Ln(172, 104, 172, 484, '#1a0c04', 2, 'stroke-opacity=".6"')
+          + C(164, 300, 4.4, 'url(#gGold)') + R(160, 280, 8, 10, '#8a9098', 'rx="1"');
+      }
       else {
         // the brass push-button lock, and the keyhole under it
         s += shadow(220, 284, 26, 6) + R(198, 224, 44, 56, 'url(#gBrassBody)', 'rx="6"') + R(204, 230, 32, 10, '#1a1208', 'rx="2"');
@@ -120,8 +135,11 @@ const Scenes = (() => {
         + E(309, 330, 30, 7, 'url(#gEnamel)') + P('M296 330c-6-30 2-46 12-48 2-6 10-6 12 0 10 2 16 18 10 48z', 'url(#gEnamel)') + P('M326 296c10 2 10 14 2 18', 'none', 'stroke="#a4a89e" stroke-width="3"');
       s += rug(520, '#3a2a4a');
       if (done(st, 'coatDown')) {
-        s += '<g transform="rotate(-6 80 506)">' + P('M22 490c20-14 70-18 110-8 8 4 8 30-4 38-40 10-90 8-106-4-6-6-6-20 0-26z', 'url(#gCoat)', 'filter="url(#fCloth)"') + P('M54 494h50l-2 10H56z', '#1c2434') + '</g>';
-        if (!done(st, 'doorKey')) s += item('doorKey', 84, 500, .8, -20);
+        // the coat in a heap on the floor: a sleeve flung out, the collar, the pocket the key fell from
+        s += shadow(84, 524, 70, 7, .6) + P('M20 514c2-14 18-24 40-24 12-6 32-8 48-2 16 3 30 10 34 20 2 9-4 15-14 15-22 4-46 4-68 2-22-1-40-3-40-11z', 'url(#gCoat)', 'filter="url(#fCloth)"')
+          + P('M104 498c16-4 34 2 42 14-8 5-20 5-30 1z', '#2a3446', 'filter="url(#fCloth)"') + P('M30 506c8-8 22-12 34-8l-4 8c-10-2-20 0-26 6z', '#141a26')
+          + P('M60 500c4 8 4 16 0 24', 'none', 'stroke="#141a26" stroke-width="2"') + [[68, 504], [70, 516]].map(([x, y]) => E(x, y, 2.6, 1.8, '#c8a050')).join('') + P('M80 512h34l-2 7H82z', '#1c2434');
+        if (!done(st, 'doorKey')) s += item('doorKey', 98, 512, .66, -10);
       }
       s += innLight(360, 200);
       return s + vignette();
@@ -384,18 +402,23 @@ const Scenes = (() => {
       if (fog) s += R(112, 128, 136, 136, '#f2f2ee', 'rx="6" opacity=".62" filter="url(#fFuzz)"')
         + st.L.steam.map((k, i) => shape(k, 140 + i * 27, 196, 10, 'none', 'stroke="#5a6a76" stroke-width="3" stroke-linejoin="round" opacity=".9"')).join('');
       // the basin and its taps
-      s += shadow(180, 344, 80, 8, .5) + P('M110 300h140c0 28-30 44-70 44s-70-16-70-44z', 'url(#gEnamel)') + E(180, 300, 70, 12, '#e8eae6') + E(180, 302, 56, 8, '#b8bcb6')
-        + R(176, 276, 8, 22, 'url(#gSteel)', 'rx="3"') + P('M184 280h14v6h-8v6h-6z', 'url(#gSteel)') + C(166, 284, 6, '#c84a3a') + C(196, 270, 0.1, 'none');
+      // a little washstand cabinet: an enamel top with the bowl set into it, a fixed panel, the cupboard below
+      s += shadow(180, 462, 90, 6, .6) + R(104, 300, 152, 158, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(104, 300, 152, 158, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
+        + R(118, 312, 124, 34, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(118, 312, 124, 34, 'none', 'stroke="#1a0c04" stroke-opacity=".45" stroke-width="1.5"')
+        + P('M104 288h152l8 10H96z', '#eceae4') + R(96, 298, 168, 8, 'url(#gEnamel)') + R(96, 306, 168, 3, '#0007') + E(180, 293, 54, 4.6, '#9aa09a') + E(180, 294, 44, 3, '#7a807a')
+        + R(176, 270, 8, 22, 'url(#gSteel)', 'rx="3"') + P('M184 274h14v6h-8v6h-6z', 'url(#gSteel)') + C(166, 280, 6, '#c84a3a') + C(166, 280, 2, '#fff', 'opacity=".4"');
       if (fog) s += [0, 1, 2].map(i => P(`M${172 + i * 8} ${270 - i * 4}c-6-12 6-18 0-30`, 'none', 'stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round" filter="url(#fSoft)"')).join('');
       // the cupboard under it
       s += R(118, 354, 124, 104, '#0e0704', 'rx="3"');
       if (!open) s += R(120, 356, 59, 100, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(181, 356, 59, 100, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(173, 396, 14, 18, 'url(#gGold)', 'rx="2"') + C(180, 402, 2, '#1a0c04') + R(179, 402, 2, 6, '#1a0c04');
       else {
-        s += P('M120 356l-24 10v84l24 6z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M240 356l24 10v84l-24 6z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(122, 420, 116, 4, '#3a2414');
+        s += R(122, 420, 116, 4, '#3a2414') + P('M120 356L94 348V466L120 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M240 356L266 348V466L240 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"')
+          + P('M120 356L94 348V466L120 456zM240 356L266 348V466L240 456z', 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="1.5"');
         if (!done(st, 'squareKey')) s += item('squareKey', 180, 410, .9);
       }
       // the reading lamp
-      s += R(306, 210, 12, 18, 'url(#gGold)') + P('M290 152h44l8 58h-60z', '#7a2a2a') + P('M290 152h44l8 58h-60z', '#000', 'filter="url(#fCloth)" opacity=".4"');
+      s += R(304, 228, 16, 26, 'url(#gGold)', 'rx="4"') + C(312, 234, 1.6, '#5a3e10') + C(312, 248, 1.6, '#5a3e10') + R(309, 208, 6, 22, 'url(#gGold)') + E(312, 210, 24, 4, '#2a1a12')
+        + P('M290 152h44l8 58h-60z', '#7a2a2a') + P('M290 152h44l8 58h-60z', '#000', 'filter="url(#fCloth)" opacity=".4"') + E(312, 152, 22, 3, '#5a1a1a');
       return s + trainLamp() + vignette();
     },
     door(st) {
@@ -406,11 +429,22 @@ const Scenes = (() => {
       else {
         s += R(16, 96, 88, 36, '#05040a', 'rx="3"');
         if (!done(st, 'cupKey')) s += item('cupKey', 60, 114, .7, 10);
-        s += '<g transform="rotate(14 86 506)">' + R(36, 490, 100, 30, 'url(#gSteel)', 'rx="3"') + [0, 1, 2, 3].map(i => R(42, 494 + i * 6, 88, 3, '#3a4048')).join('') + '</g>';
+        s += shadow(84, 508, 54, 6, .5) + P('M40 494L124 490L136 516L46 522z', 'url(#gSteel)') + [0, 1, 2, 3].map(i => Ln(46 + i * 1.6, 498 + i * 5.6, 126 + i * 2.4, 494 + i * 5.6, '#3a4048', 2.4)).join('') + P('M46 522L136 516v3L46 525z', '#3a4048');
       }
       // the sliding door and its corridor window
-      s += R(86, 118, 188, 354, '#1a0e06') + (out ? R(94, 126, 172, 340, '#f6e6c0') + glow(180, 300, 260, 'Warm', 1) : '');
-      s += `<g${out ? ' transform="translate(150 0)"' : ''}>` + R(94, 126, 172, 340, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(120, 144, 120, 116, '#0a0c14') + R(120, 144, 120, 116, 'url(#gGlass)')
+      s += R(86, 118, 188, 354, '#1a0e06');
+      if (out) {
+        // slid back into the wall: the corridor, its windows on the night, a brass rail, the carpet running along
+        s += '<clipPath id="litTrainDoor"><rect x="94" y="126" width="172" height="340"/></clipPath><g clip-path="url(#litTrainDoor)">'
+          + R(94, 126, 172, 340, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(94, 126, 172, 22, '#e6d8bc') + R(94, 148, 172, 3, '#b89a5a')
+          + [[100, 172], [186, 172]].map(([x, y]) => R(x - 4, y - 4, 82, 104, '#2a1808', 'rx="10"') + R(x, y, 74, 96, 'url(#gNight)', 'rx="8"') + P(`M${x} ${y + 76}c20-8 40-6 74-12v32H${x}z`, '#05081a')
+            + [0, 1, 2, 3, 4].map(i => Ln(x + 8 + i * 15, y + 10 + (i * 23) % 50, x + 2 + i * 15, y + 22 + (i * 23) % 50, 'url(#gRain)', 1.1)).join('') + R(x, y, 74, 96, 'url(#gGlass)', 'rx="8" opacity=".5"')).join('')
+          + R(94, 300, 172, 5, 'url(#gGold)', 'rx="2"') + [120, 240].map(x => R(x - 2, 304, 4, 10, '#8a6420')).join('') + R(94, 318, 172, 112, '#000', 'opacity=".18"')
+          + R(94, 430, 172, 36, '#5a2236', 'filter="url(#fCloth)"') + R(94, 430, 172, 4, '#000', 'opacity=".4"') + Ln(94, 440, 266, 440, '#d6a94a', 1.5, 'stroke-opacity=".3"')
+          + glow(180, 140, 120, 'Warm', .7) + R(236, 126, 30, 340, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(236, 126, 3, 340, '#0008') + R(244, 280, 8, 44, '#1a1e22', 'rx="3"') + '</g>'
+          + P('M94 472H266L300 570H60z', '#ffcf7a', 'opacity=".08" style="mix-blend-mode:screen" pointer-events="none"');
+      }
+      else s += '<g>' + R(94, 126, 172, 340, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(120, 144, 120, 116, '#0a0c14') + R(120, 144, 120, 116, 'url(#gGlass)')
         + [...Array(7)].map((_, i) => R(120, 146 + i * 16, 120, 9, '#c8b48a', 'opacity=".85"')).join('') + R(120, 274, 120, 170, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2" rx="3"')
         + R(218, 286, 44, 62, 'url(#gSteel)', 'rx="5"') + R(231, 308, 18, 18, '#1a1e22', 'rx="2"') + R(236, 313, 8, 8, '#5a626c') + R(224, 330, 32, 8, '#3a4048', 'rx="4"') + '</g>';
       // the button panel by the door
@@ -646,16 +680,58 @@ const Scenes = (() => {
   };
 
   // ------------------------------------------------------------------ THE PAINTER'S ATTIC
-  // a room under the roof: rafters slope in at both sides, bare boards with old paint on them
+  // a room right under the roof, all seen from one eye height (the floorboards run to 180,250). The easel stands
+  // under the long slope of the roof, lit by a skylight; the shelf and the trapdoor walls are the two gable ends,
+  // their walls rising to a point under the ridge beam. A lamp on the paint shelf gives the warm light.
   const paint = { red: '#d83a2a', blue: '#3a6ad8', yellow: '#f0c020', green: '#3aa84a' };
-  const atticRoom = () => {
-    let s = room({ wall: 'url(#gWallCream)', paper: '', beams: true });
-    s += P('M0 86h96L0 300z', 'url(#gWoodDk)', 'filter="url(#fWood)"') + P('M360 86h-96l96 214z', 'url(#gWoodDk)', 'filter="url(#fWood)"')
-      + Ln(96, 86, 0, 300, '#7a5030', 5) + Ln(264, 86, 360, 300, '#7a5030', 5);
-    for (const [x, y, c] of [[60, 530, 'red'], [214, 598, 'blue'], [306, 566, 'yellow'], [140, 616, 'green'], [246, 520, 'red']]) s += E(x, y, 9, 4, paint[c], 'opacity=".5"');
-    return s;
+  const ATK = 232;                                                  // where the slope meets the low wall, easel side
+  const slopeX = (xk, y) => 180 + (xk - 180) * (709 - y) / (709 - ATK);   // rafters on the slope fan out toward you
+  const gableY = x => 44 + .8 * Math.abs(x - 180);                 // the gable's two roof edges
+  const toVP = (x, y, k) => [180 + (x - 180) * k, 250 + (y - 250) * k];  // a point slid toward you, along the boards
+  const atticFloor = (splats = [[60, 530], [214, 560], [312, 548], [140, 546], [246, 512]]) => {
+    let s = '<g clip-path="url(#cFloor470)">' + R(0, 470, W, H - 470, 'url(#gFloor)', 'filter="url(#fWood)"') + boards(470, H, 180, 250) + R(0, 470, W, 50, '#000', 'opacity=".35"') + '</g>';
+    const cols = ['red', 'blue', 'yellow', 'green', 'red'];
+    splats.forEach(([x, y], i) => { s += E(x, y, 8 + (y - 470) * .05, 2.4 + (y - 470) * .02, paint[cols[i]], 'opacity=".45"'); });
+    return s + R(0, 454, W, 18, '#3e2a22') + R(0, 454, W, 2.5, '#6a5046') + R(0, 471, W, 3, '#0006');
   };
-  const atticLight = () => glow(180, 30, 460, 'White', .3) + glow(-30, 380, 300, 'Warm', .35) + R(0, 0, W, H, '#1a1020', 'opacity=".12" pointer-events="none"');
+  // a gable end: plaster wall up to a point, the roof's underside on both sides, rafters and boards running at you
+  function atticGable() {
+    const wall = `M-20 ${gableY(-20)}L180 44L380 ${gableY(380)}V470H-20z`;
+    let s = R(0, 0, W, 470, 'url(#gWood)', 'filter="url(#fWood)"') + R(0, 0, W, 470, '#1a0c04', 'opacity=".35"');
+    // roof boards, running toward you from the gable edge
+    for (let x = -40; x <= 400; x += 22) { if (Math.abs(x - 180) < 14) continue; const y = gableY(x), [x2, y2] = toVP(x, y, 4); s += Ln(x, y, x2, y2, '#140a04', 1.2, 'stroke-opacity=".55"'); }
+    // rafters: the same slope as the gable edge, each one nearer, so higher and wider
+    [1.2, 1.55, 2.05, 2.8].forEach((k, i) => {
+      const a = toVP(-200, gableY(-200), k), b = toVP(180, 44, k), c = toVP(560, gableY(560), k);
+      s += P(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${c[0]} ${c[1]}`, 'none', `stroke="#2a1608" stroke-width="${8 + i * 5}" stroke-linejoin="bevel"`)
+        + P(`M${a[0]} ${a[1] + 4 + i * 2}L${b[0]} ${b[1] + 4 + i * 2}L${c[0]} ${c[1] + 4 + i * 2}`, 'none', 'stroke="#7a4a2a" stroke-opacity=".35" stroke-width="2"');
+    });
+    // the ridge beam, running away over your head
+    s += P('M168 44h24l6-44h-36z', 'url(#gWoodDk)', 'filter="url(#fWood)"') + Ln(169, 44, 163, 0, '#7a4a2a', 1.5, 'stroke-opacity=".5"');
+    // the plaster wall, darker up under the roof, with a trim along the edge
+    s += P(wall, 'url(#gWallCream)') + P(wall, '#000', 'filter="url(#fGrain)"') + P(`M-20 ${gableY(-20)}L180 44L380 ${gableY(380)}`, 'none', 'stroke="#000" stroke-opacity=".28" stroke-width="26" filter="url(#fSoft)"')
+      + P(`M-20 ${gableY(-20)}L180 44L380 ${gableY(380)}`, 'none', 'stroke="#5a3a22" stroke-width="7" stroke-linejoin="round"') + R(166, 32, 28, 16, '#3a2010', 'rx="2"');
+    return s;
+  }
+  // the long side: a low wall, then the slope of the roof coming over you, a skylight in it
+  function atticSlope() {
+    let s = R(0, 0, W, ATK, 'url(#gWood)', 'filter="url(#fWood)"') + R(0, 0, W, ATK, '#1a0c04', 'opacity=".3"');
+    for (let y = ATK - 16, d = 16; y > -10; d *= 1.18, y -= d) s += Ln(0, y, W, y, '#140a04', 1.2, 'stroke-opacity=".5"');   // boards, wider apart as they come nearer
+    // the skylight well, between two rafters
+    const q = (xk, y) => slopeX(xk, y);
+    s += P(`M${q(124, 150)} 150L${q(124, 26)} 26L${q(236, 26)} 26L${q(236, 150)} 150z`, '#3a2a20') + P(`M${q(132, 142)} 142L${q(132, 34)} 34L${q(228, 34)} 34L${q(228, 142)} 142z`, 'url(#gNight)');
+    for (let i = 0; i < 12; i++) { const x = q(140 + (i * 37) % 84, 40), y = 44 + (i * 29) % 92; s += Ln(x, y, x - 3, y + 12, 'url(#gRain)', 1.1); }
+    [[150, 70], [200, 112], [172, 128], [214, 58]].forEach(([x, y]) => { s += E(x, y, 2, 2.6, '#cfe0ff', 'opacity=".5"'); });
+    s += P(`M${q(132, 142)} 142L${q(132, 34)} 34L${q(228, 34)} 34L${q(228, 142)} 142z`, 'url(#gGlass)') + Ln(q(180, 142), 142, q(180, 34), 34, '#3a2a20', 4) + Ln(q(132, 88), 88, q(228, 88), 88, '#3a2a20', 4)
+      + P(`M${q(124, 150)} 150L${q(236, 150)} 150L${q(232, 156)} 156L${q(128, 156)} 156z`, '#5a3a22');
+    // rafters, thick near you, the skylight between two of them
+    for (const xk of [-70, 24, 118, 242, 336, 430]) s += P(`M${xk - 7} ${ATK}L${q(xk - 7, 0) - 4} 0H${q(xk + 7, 0) + 4}L${xk + 7} ${ATK}z`, 'url(#gWoodDk)', 'filter="url(#fWoodV)"') + Ln(xk + 7, ATK, q(xk + 7, 0) + 4, 0, '#7a4a2a', 1.4, 'stroke-opacity=".4"');
+    // the low wall under the slope, and the wall plate
+    s += R(0, ATK, W, 470 - ATK, 'url(#gWallCream)') + grain(0, ATK, W, 470 - ATK) + R(0, ATK, W, 40, '#000', 'opacity=".22"') + R(0, ATK - 8, W, 12, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, ATK + 4, W, 3, '#0006');
+    return s;
+  }
+  // light: the lamp on the paint shelf (lx: where it is from this side), cool night light from above
+  const atticLight = lx => glow(lx, 300, 440, 'Warm', .42) + glow(180, 60, 340, 'White', .16) + R(0, 0, W, H, '#1a1020', 'opacity=".14" pointer-events="none"');
   // the painting: a house at dusk with five windows in a row; lit: which glow
   function housePic(lit, x, y, w, h) {
     let s = R(x, y, w, h, 'url(#gDusk)') + C(x + w * .8, y + h * .2, 11, '#fff0c8', 'opacity=".9"') + glow(x + w * .8, y + h * .2, 40, 'Warm', .7)
@@ -664,114 +740,169 @@ const Scenes = (() => {
       + P(`M${x + 2} ${y + 86}L${x + w / 2} ${y + 40}L${x + w - 2} ${y + 86}z`, '#3a2228') + R(x + w * .66, y + 46, 14, 26, '#3a2228');
     lit.forEach((on, i) => { const wx = x + 20 + i * 32, wy = y + 102;
       s += R(wx, wy, 24, 30, on ? '#ffd36a' : '#1a2238') + (on ? glow(wx + 12, wy + 15, 22, 'Candle', .9) : '') + Ln(wx + 12, wy, wx + 12, wy + 30, '#3a2228', 2) + Ln(wx, wy + 15, wx + 24, wy + 15, '#3a2228', 2); });
-    return s + R(x, y, w, h, 'none', 'stroke="#c8a050" stroke-width="5"');
+    return s + R(x, y, w, h, '#000', 'filter="url(#fCloth)" opacity=".22"') + R(x - 3, y - 3, w + 6, h + 6, 'none', 'stroke="#efe6d0" stroke-width="4"') + R(x - 5, y - 5, w + 10, h + 10, 'none', 'stroke="#7a5a3a" stroke-width="1.5"');
   }
+  // the paint shelf's lamp: a little oil lamp with a glass chimney
+  const oilLamp = (x, y) => shadow(x, y + 2, 16, 3, .5) + E(x, y - 2, 13, 4, 'url(#gGold)') + P(`M${x - 10} ${y - 4}c0-14 20-14 20 0z`, 'url(#gGold)') + R(x - 3, y - 20, 6, 6, '#6a4a10')
+    + P(`M${x - 7} ${y - 16}c-4-10 0-18 3-24h8c3 6 7 14 3 24z`, '#fff6e0', 'opacity=".35"') + flame(x, y - 26, 1.1) + glow(x, y - 26, 90, 'Candle', .9);
+  // the palette: kidney-shaped, hung on a nail through its thumb hole
+  const palettePath = 'M42 214c0-30 26-48 62-48 32 0 58 16 58 40 0 14-10 18-22 22-9 3-9 13-3 19 7 8-3 19-27 19-40 0-68-20-68-52z';
+  // the house-shaped cabinet on the shelf: five little shutters, a door below; v: which shutters are open
+  function cabinetSmall(v, open) {
+    let s = shadow(266, 298, 62, 4, .55) + P('M202 216L266 180L330 216z', 'url(#gWoodDk)', 'filter="url(#fWood)"') + Ln(202, 216, 266, 180, '#7a4a2a', 2) + Ln(266, 180, 330, 216, '#2a1608', 2)
+      + R(208, 214, 116, 82, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(208, 214, 116, 82, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="1.5"');
+    v.forEach((o, i) => { const x = 214 + i * 21.5;
+      s += R(x, 224, 17, 26, '#140a04', 'rx="1"') + (o ? R(x + 2, 226, 13, 22, '#ffd36a') + glow(x + 8, 237, 14, 'Candle', .8) : R(x, 224, 17, 26, 'url(#gWoodLt)', 'rx="1"') + Ln(x + 2, 231, x + 15, 231, '#3a2010', 1) + Ln(x + 2, 238, x + 15, 238, '#3a2010', 1) + Ln(x + 2, 245, x + 15, 245, '#3a2010', 1)); });
+    s += open ? R(218, 258, 96, 32, '#140a04', 'rx="2"') + P('M218 258l-12-4v40l12-4z', 'url(#gWoodLt)') + R(244, 272, 10, 16, '#8a929c', 'opacity=".5"')
+      : R(218, 258, 96, 32, 'url(#gWoodLt)', 'rx="2" filter="url(#fWoodV)"') + R(222, 262, 88, 24, 'none', 'stroke="#1a0c04" stroke-opacity=".4"') + C(302, 274, 2.6, 'url(#gGold)');
+    return s;
+  }
+  // the canvases leaning on the wall, backs out: stretcher bars, a cross bar
+  const canvasBack = (x0, x1, top, bot, lean) => P(`M${x0} ${bot}L${x0 + lean} ${top}H${x1 - lean}L${x1} ${bot}z`, '#5a361d') + P(`M${x0 + 8} ${bot - 6}L${x0 + lean + 7} ${top + 7}H${x1 - lean - 7}L${x1 - 8} ${bot - 6}z`, '#d8ccb0', 'filter="url(#fCloth)"');
   const attic = {
     easel(st) {
-      let s = atticRoom();
-      // the easel: three legs, a ledge, a canvas
-      s += shadow(180, 520, 110, 10, .6) + Ln(132, 112, 92, 520, '#7a4a2a', 7) + Ln(228, 112, 268, 520, '#7a4a2a', 7) + Ln(180, 104, 180, 500, '#5a361d', 6)
-        + R(76, 336, 208, 12, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(76, 347, 208, 3, '#0007');
-      if (done(st, 'sheet')) s += housePic(st.L.lit, 84, 136, 192, 200);
-      else s += R(84, 136, 192, 200, '#efe6d0') + P('M76 128h208c4 70-4 140 6 214h-22c-6-16-12-6-18 4h-30c-8-14-14-12-22 0h-36c-6-12-14-14-22-2h-40c-8-70 2-150-24-216z', '#e8e0cc', 'filter="url(#fCloth)"')
-        + [110, 150, 200, 246].map(x => P(`M${x} 132c-4 60 6 140-2 206`, 'none', 'stroke="#a89a7c" stroke-opacity=".5" stroke-width="3"')).join('');
-      // the rag on the ledge
-      if (!done(st, 'rag')) s += P('M98 340c10-4 20 2 30-2 12-4 22 0 36 2l-4 30c-10 4-22-4-34 0-10 4-20 0-26-4z', '#c8b48a', 'filter="url(#fCloth)"') + C(142, 356, 3, '#3a6ad8', 'opacity=".6"') + C(116, 350, 2.4, '#d83a2a', 'opacity=".6"');
-      // the stool, and the brushes in a jar
-      s += shadow(64, 500, 40, 6) + Ln(36, 408, 28, 498, '#5a361d', 5) + Ln(92, 408, 100, 498, '#5a361d', 5) + Ln(64, 412, 64, 498, '#5a361d', 5) + E(64, 406, 40, 10, 'url(#gWoodLt)')
-        + [['red', 50, 402], ['blue', 76, 408], ['yellow', 62, 400]].map(([c, x, y]) => C(x, y, 3, paint[c], 'opacity=".8"')).join('');
-      s += shadow(298, 492, 30, 5) + ['#c8402a', '#3a6ad8', '#e0b04a', '#7a4a2a'].map((c, i) => Ln(286 + i * 8, 444, 280 + i * 12, 386 + (i % 2) * 8, c, 4)).join('')
-        + R(276, 430, 44, 60, '#a8c4c8', 'rx="6" opacity=".4"') + R(276, 430, 44, 60, 'url(#gGlass)', 'rx="6"');
-      if (done(st, 'sheet')) s += P('M140 524c20-20 70-28 120-18 14 6 18 20 4 28-50 12-110 8-124-10z', '#e8e0cc', 'filter="url(#fCloth)"');
-      return s + atticLight() + vignette();
+      const bare = done(st, 'sheet');
+      let s = atticSlope() + atticFloor([[40, 520], [214, 552], [312, 536], [134, 530], [246, 506]]);
+      // moonlight from the skylight, falling across the easel
+      s += P('M132 140L232 140L300 520L60 520z', 'url(#gGlowWhite)', 'opacity=".22" style="mix-blend-mode:screen" pointer-events="none"');
+      // the easel: two front legs, a back leg behind, the mast; the canvas stands on its ledge, held by a clamp
+      s += shadow(180, 520, 112, 9, .55) + Ln(180, 150, 182, 494, '#4a2c16', 6) + Ln(152, 98, 98, 522, '#7a4a2a', 7) + Ln(208, 98, 262, 522, '#7a4a2a', 7)
+        + Ln(180, 86, 180, 500, '#6a3e20', 8) + Ln(108, 446, 252, 446, '#6a3e20', 5);
+      if (bare) s += housePic(st.L.lit, 84, 136, 192, 200);
+      else {
+        s += R(84, 136, 192, 200, '#efe6d0') + P('M78 150c0-14 6-18 20-18h164c14 0 20 4 20 18l4 190c-10 4-18-4-26 2-10 6-18-2-30 2-10 4-20-4-30 0-12 4-22-2-34 2-12 4-22-6-34-2-10 4-20-2-30-2z', '#e8e0cc', 'filter="url(#fCloth)"')
+          + [104, 142, 186, 226, 262].map((x, i) => P(`M${x} 140c${i % 2 ? 4 : -4} 60 ${i % 2 ? -6 : 6} 130 ${i % 2 ? 2 : -2} 198`, 'none', 'stroke="#a89a7c" stroke-opacity=".45" stroke-width="3"')).join('')
+          + P('M86 146c40-10 150-10 188 0', 'none', 'stroke="#fff" stroke-opacity=".4" stroke-width="3"');
+      }
+      s += R(170, 124, 20, 22, '#5a361d', 'rx="3"') + R(170, 124, 20, 4, '#8a5a34', 'rx="2"') + C(180, 136, 2.4, '#2a1608');
+      // the ledge: a tray on the front legs, its top and its front
+      s += R(70, 334, 220, 6, '#b07a48') + R(70, 340, 220, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(70, 350, 220, 4, '#0006') + R(70, 334, 220, 1.5, '#e8c89a', 'opacity=".5"');
+      // the rag, hung over the front of the ledge
+      if (!done(st, 'rag')) s += P('M104 334c8-3 18 0 28-2s20-1 28 2l-2 8c1 10-1 20 2 30-8 4-16-2-24 1-8 3-16 0-24-3 2-10 0-22-6-30z', '#c8b48a', 'filter="url(#fCloth)"') + P('M106 342c14 2 34-2 50 0', 'none', 'stroke="#8a7650" stroke-width="1.4"')
+        + C(140, 356, 3, '#3a6ad8', 'opacity=".6"') + C(118, 362, 2.4, '#d83a2a', 'opacity=".6"');
+      // the stool, spattered
+      s += shadow(54, 502, 42, 6) + Ln(54, 410, 54, 490, '#4a2c16', 5) + Ln(24, 410, 16, 500, '#5a361d', 5) + Ln(84, 410, 92, 502, '#5a361d', 5) + Ln(22, 466, 88, 466, '#5a361d', 3)
+        + E(54, 410, 40, 7, '#4a2c16') + E(54, 406, 40, 9, 'url(#gWoodLt)') + [['red', 42, 404], ['blue', 66, 408], ['yellow', 52, 402]].map(([c, x, y]) => E(x, y, 3.4, 1.6, paint[c], 'opacity=".85"')).join('');
+      // a crate turned over, a jar of brushes and two tubes of paint on it
+      s += shadow(306, 514, 46, 6) + R(266, 452, 80, 60, 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M266 452l8-8h66l6 8z', '#8a5a34') + Ln(268, 472, 344, 472, '#1a0c04', 1.5, 'stroke-opacity=".6"') + Ln(268, 492, 344, 492, '#1a0c04', 1.5, 'stroke-opacity=".6"')
+        + ['#c8402a', '#3a6ad8', '#e0b04a', '#7a4a2a'].map((c, i) => Ln(292 + i * 6, 430, 284 + i * 10, 372 + (i % 2) * 10, c, 4)).join('')
+        + R(286, 404, 36, 46, '#a8c4c8', 'rx="5" opacity=".4"') + R(286, 404, 36, 46, 'url(#gGlass)', 'rx="5"') + R(286, 430, 36, 20, '#6a8a8a', 'rx="4" opacity=".35"')
+        + '<g transform="rotate(-8 334 444)">' + R(326, 438, 18, 6, '#efe6d0', 'rx="2"') + R(326, 438, 5, 6, paint.blue) + '</g>' + R(272, 442, 16, 5, '#efe6d0', 'rx="2"') + R(285, 442, 4, 5, paint.red);
+      // the sheet, pulled off, in a heap on the floor
+      if (bare) s += shadow(180, 532, 64, 6, .5) + P('M120 530c4-16 22-24 44-22 14-10 36-8 48 2 16 0 30 8 28 20-30 8-90 8-120 0z', '#e8e0cc', 'filter="url(#fCloth)"') + P('M140 520c14-6 30-4 44 2M180 512c10 4 20 10 24 18', 'none', 'stroke="#a89a7c" stroke-opacity=".6" stroke-width="2"');
+      return s + atticLight(420) + vignette();
     },
     shelf(st) {
       const clean = done(st, 'palette');
-      let s = atticRoom();
-      // the palette on its nail
-      s += C(98, 162, 3, '#3a3e44') + shadow(102, 268, 58, 6, .4)
-        + P('M38 214c0-32 30-48 66-48s56 18 56 40c0 14-12 18-24 22-10 4-8 16-2 22 6 8-4 18-26 18-42 0-70-20-70-54z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + E(126, 228, 9, 7, '#2a1a10');
-      if (clean) st.L.blobs.forEach((c, i) => { s += E(62 + i * 22, 200, 9, 8, paint[c]) + E(59 + i * 22, 197, 3, 2, '#fff', 'opacity=".4"'); });
-      else s += E(94, 208, 50, 30, '#4a3a26', 'filter="url(#fFuzz)" opacity=".9"') + E(80, 200, 20, 12, '#3a2a1a', 'opacity=".6"');
-      // the little cabinet, made like a house: five shutters in a row
+      let s = atticGable() + atticFloor();
+      // the palette, hung on a nail through its thumb hole
+      s += P(palettePath, '#000', 'opacity=".35" filter="url(#fSoft2)" transform="translate(4 6)"') + P(palettePath, 'url(#gWoodLt)', 'filter="url(#fWood)"') + P(palettePath, 'none', 'stroke="#3a2010" stroke-opacity=".5"')
+        + C(132, 186, 7, '#a89a7e') + C(132, 186, 7, '#000', 'opacity=".25"') + C(132, 181, 2.6, '#3a3e44') + Ln(132, 181, 132, 186, '#2a2e34', 2);
+      if (clean) st.L.blobs.forEach((c, i) => { s += E(64 + i * 22, 210, 9, 7, paint[c]) + E(61 + i * 22, 207, 3, 2, '#fff', 'opacity=".4"'); });
+      else s += E(96, 214, 46, 22, '#4a3a26', 'filter="url(#fFuzz)" opacity=".9"') + E(84, 208, 20, 10, '#3a2a1a', 'opacity=".6"');
+      // the shelf on two brackets: the lamp, the jars, the little cabinet
+      s += R(22, 290, 316, 6, '#a07048') + R(22, 296, 316, 9, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(22, 305, 316, 3, '#0007')
+        + [52, 308].map(x => P(`M${x - 3} 305h6l-1 30h-4z`, '#2a2e34') + C(x, 326, 1.4, '#8a929c')).join('');
+      ['#d83a2a', '#e0b04a', '#3a6ad8', '#7a3a8a', '#3aa84a', '#f0f0e0'].forEach((c, i) => { const x = 66 + i * 22, h = 22 + (i % 3) * 3;
+        s += R(x, 290 - h, 17, h, c, 'rx="3"') + R(x, 290 - h, 17, h, 'url(#gGlass)', 'rx="3"') + R(x - 1, 286 - h, 19, 5, '#5a5048', 'rx="1.5"') + R(x + 2, 290 - h + 6, 3, h - 10, '#fff', 'opacity=".25"'); });
+      s += oilLamp(42, 290);
       const sp = st.run.pz.shutters, v = done(st, 'shutters') ? st.L.lit : sp ? sp.v : [0, 0, 0, 0, 0];
-      s += shadow(260, 288, 60, 5, .5) + P('M190 186L260 152L330 186z', 'url(#gWoodDk)') + R(196, 184, 128, 100, 'url(#gWood)', 'filter="url(#fWoodV)"');
-      v.forEach((o, i) => { const x = 204 + i * 24; s += R(x, 200, 18, 28, o ? '#ffd36a' : 'url(#gWoodLt)') + (o ? '' : Ln(x + 2, 208, x + 16, 208, '#3a2010', 1) + Ln(x + 2, 216, x + 16, 216, '#3a2010', 1)); });
-      s += done(st, 'shutters') ? R(206, 242, 108, 36, '#140a04', 'rx="2"') + glow(260, 260, 40, 'Warm', .4) : R(206, 242, 108, 36, 'url(#gWoodLt)', 'rx="2"') + C(300, 260, 3, 'url(#gGold)');
-      // the shelf of jars
-      s += R(20, 324, 320, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(20, 334, 320, 3, '#0007');
-      ['#d83a2a', '#e0b04a', '#3a6ad8', '#7a3a8a', '#3aa84a', '#f0f0e0', '#2a2a2a', '#c8602a', '#5ab4c8'].forEach((c, i) => { const x = 32 + i * 33; s += R(x, 296, 24, 28, c, 'rx="4"') + R(x, 296, 24, 28, 'url(#gGlass)', 'rx="4"') + R(x - 1, 292, 26, 6, '#5a5048', 'rx="2"'); });
-      // the canvases, tied, or loose with their colour tests on show
-      s += shadow(116, 522, 90, 8, .6) + P('M30 520l18-140h132l14 140z', '#5a361d') + P('M40 520l16-130h124l12 130z', '#efe6d0');
-      if (!done(st, 'string')) s += P('M36 520l16-140h130l14 140z', '#d8ccb0') + R(52, 392, 128, 120, 'none', 'stroke="#7a4a2a" stroke-width="5" stroke-opacity=".6"') + Ln(30, 450, 196, 450, '#c8a86a', 3) + Ln(114, 380, 116, 520, '#c8a86a', 3) + C(115, 450, 5, '#c8a86a');
+      s += cabinetSmall(v, done(st, 'shutters'));
+      // the canvases, leaning on the wall: tied with string, or untied, the front one's back covered in colour tests
+      s += shadow(118, 502, 92, 7, .6) + canvasBack(34, 196, 368, 500, 12) + canvasBack(40, 192, 360, 500, 14);
+      s += P('M46 500L58 376H178L190 500z', '#6a4224') + P('M56 492L66 386H170L180 492z', '#e2d6ba', 'filter="url(#fCloth)"');
+      if (!done(st, 'string')) s += P('M57 438h122', 'none', 'stroke="#6a4224" stroke-width="7"') + P('M118 386v106', 'none', 'stroke="#6a4224" stroke-width="7"')
+        + P('M44 440c30 4 110 4 150-2M118 372c2 40 2 90 2 130', 'none', 'stroke="#c8a86a" stroke-width="3"') + P('M112 434c4 8 10 8 14 0M118 438l-8 14M120 438l9 12', 'none', 'stroke="#c8a86a" stroke-width="2.4"');
       else {
-        s += P('M48 520l14-128h120l12 128z', '#c8b48a') + R(62, 402, 112, 106, '#efe6d0') + R(62, 402, 112, 106, '#000', 'filter="url(#fGrain)"');
-        Object.entries(st.L.colours).forEach(([c, n], i) => { const x = 82 + (i % 2) * 52, y = 418 + Math.floor(i / 2) * 46; s += R(x, y, 26, 22, paint[c], 'filter="url(#fChalk)"') + T(x + 40, y + 11, 16, '#3a2410', n, 'font-family="Georgia,serif"'); });
-        s += P('M44 520c20-8 40 6 60-4', 'none', 'stroke="#c8a86a" stroke-width="3"');
+        s += P('M57 438h122', 'none', 'stroke="#6a4224" stroke-width="7"') + P('M118 386v106', 'none', 'stroke="#6a4224" stroke-width="7"');
+        Object.entries(st.L.colours).forEach(([c, n], i) => { const x = 70 + (i % 2) * 54, y = 398 + Math.floor(i / 2) * 50; s += R(x, y, 26, 24, paint[c], 'filter="url(#fChalk)"') + T(x + 38, y + 12, 17, '#3a2410', n, 'font-family="Georgia,serif"'); });
+        s += P('M70 506c16-6 30 4 44-2s20 2 30-2', 'none', 'stroke="#c8a86a" stroke-width="2.4"');
       }
-      // a roll of canvas
-      s += shadow(286, 510, 54, 6) + R(236, 466, 100, 40, '#e8e0cc', 'rx="20" filter="url(#fCloth)"') + R(236, 466, 100, 12, '#fff', 'rx="6" opacity=".25"') + E(316, 486, 12, 20, '#d0c6ae') + E(316, 486, 5, 8, '#8a7a5a');
-      return s + atticLight() + vignette();
+      // a roll of canvas on the floor
+      s += shadow(288, 512, 54, 5) + R(236, 476, 102, 32, '#e8e0cc', 'rx="16" filter="url(#fCloth)"') + R(244, 478, 90, 8, '#fff', 'rx="4" opacity=".25"') + E(238, 492, 9, 16, '#d0c6ae') + E(238, 492, 4, 7, '#8a7a5a');
+      return s + atticLight(40) + vignette();
     },
     hatch(st) {
       const out = done(st, 'out'), free = done(st, 'padlock');
-      let s = atticRoom();
-      // the round window
-      s += C(270, 170, 46, 'url(#gWoodLt)', 'filter="url(#fWood)"') + C(270, 170, 37, 'url(#gNight)')
-        + [...Array(9)].map((_, i) => { const x = 244 + (i * 17) % 52, y = 140 + (i * 23) % 56; return Ln(x, y, x - 3, y + 12, 'url(#gRain)', 1.1); }).join('')
-        + P('M234 196c12-10 22-6 34-12s24-4 38 2v6c-24 14-50 14-72 4z', '#05081a') + C(270, 170, 37, 'url(#gGlass)') + Ln(233, 170, 307, 170, '#5a361d', 4) + Ln(270, 133, 270, 207, '#5a361d', 4);
-      // a sketch pinned to the wall
-      s += R(70, 150, 60, 74, '#efe6d0', 'transform="rotate(-4 100 187)"') + P('M80 206c10-30 30-40 40-24', 'none', 'stroke="#3a3040" stroke-width="2" transform="rotate(-4 100 187)"') + C(100, 152, 3, '#d83a2a');
-      // the trunk
-      s += shadow(82, 432, 64, 8) + R(22, 352, 120, 78, 'url(#gWood)', 'rx="6" filter="url(#fWoodV)"') + P('M22 358c0-22 26-30 60-30s60 8 60 30z', 'url(#gWoodLt)', 'filter="url(#fWood)"')
-        + [46, 118].map(x => R(x - 5, 330, 10, 100, 'url(#gGold)', 'opacity=".8"')).join('') + R(74, 356, 16, 18, 'url(#gGold)', 'rx="2"');
-      // the trapdoor in the floor
-      s += P('M106 478h148l18 76H88z', '#1a0c04');
-      if (out) s += P('M112 482h136l15 68H97z', '#f6e2b0') + glow(180, 520, 120, 'Warm', 1) + P('M112 482l18-112h100l18 112z', 'url(#gWood)', 'filter="url(#fWoodV)"') + R(166, 400, 28, 8, '#3a3e44', 'rx="3"');
-      else {
-        s += P('M112 482h136l15 68H97z', 'url(#gWood)', 'filter="url(#fWood)"') + [140, 180, 220].map(x => Ln(x, 482, x + (x - 180) * .2, 550, '#1a0c04', 1.6, 'stroke-opacity=".6"')).join('')
-          + R(118, 488, 20, 8, '#3a3e44', 'rx="2"') + R(222, 488, 20, 8, '#3a3e44', 'rx="2"');
-        // the staple and its padlock, or the padlock lying open
-        s += P('M172 516v-10a8 8 0 0 1 16 0v10', 'none', 'stroke="#5a5e62" stroke-width="4"');
-        s += free ? '<g transform="rotate(30 214 534)">' + R(200, 522, 28, 26, 'url(#gIron)', 'rx="5"') + P('M206 522v-12a8 8 0 0 1 16 0', 'none', 'stroke="#8a929c" stroke-width="4"') + '</g>'
-          : P('M170 510v-10a10 10 0 0 1 20 0v10', 'none', 'stroke="#8a929c" stroke-width="4"') + R(162, 508, 36, 34, 'url(#gIron)', 'rx="6"') + [0, 1, 2, 3].map(i => R(166 + i * 7.5, 520, 5, 10, '#d8dee4', 'rx="1"')).join('');
+      let s = atticGable() + atticFloor([[40, 520], [300, 548], [332, 512], [70, 552], [96, 498]]);
+      // the round window up in the gable: rooftops in the rain
+      s += '<clipPath id="litRoundWin"><circle cx="180" cy="172" r="33"/></clipPath>' + shadow(182, 178, 44, 44, .3) + C(180, 172, 42, 'url(#gWoodLt)', 'filter="url(#fWood)"') + C(180, 172, 42, 'none', 'stroke="#2a1608" stroke-width="2"') + C(180, 172, 33, 'url(#gNight)')
+        + '<g clip-path="url(#litRoundWin)">' + P('M142 194h12v-14h8v8h14v-12l10-8 10 8v6h8v-10h6v12h18v40H142z', '#05081a') + R(186, 178, 4, 6, '#ffd36a', 'opacity=".7"') + R(160, 188, 3, 4, '#ffd36a', 'opacity=".5"') + '</g>'
+        + [...Array(10)].map((_, i) => { const x = 156 + (i * 17) % 48, y = 146 + (i * 23) % 44; return Ln(x, y, x - 3, y + 12, 'url(#gRain)', 1.1); }).join('')
+        + C(180, 172, 33, 'url(#gGlass)') + Ln(147, 172, 213, 172, '#5a361d', 4) + Ln(180, 139, 180, 205, '#5a361d', 4) + C(180, 172, 33, 'none', 'stroke="#1a0c04" stroke-width="2"') + glow(180, 172, 70, 'White', .2);
+      // a charcoal sketch pinned up: a jug and an apple
+      s += '<g transform="rotate(-3 88 270)">' + R(56, 226, 64, 84, '#efe6d0') + R(56, 226, 64, 84, '#000', 'filter="url(#fGrain)"')
+        + P('M76 296c-10-4-10-30-2-40h-2v-6h20v6h-2c8 10 8 36-2 40z', 'none', 'stroke="#3a3040" stroke-width="1.8"') + P('M94 262c8 0 8 16 0 18', 'none', 'stroke="#3a3040" stroke-width="1.8"')
+        + C(104, 292, 7, 'none', 'stroke="#3a3040" stroke-width="1.6"') + P('M104 285c0-4 2-6 4-6', 'none', 'stroke="#3a3040" stroke-width="1.4"') + Ln(66, 300, 112, 300, '#3a3040', 1.2) + P('M70 288l6 6M70 282l8 8M84 296l8-6M98 298l10-2', 'none', 'stroke="#3a3040" stroke-opacity=".5"') + C(88, 230, 3, '#d83a2a') + '</g>';
+      // a painter's smock on a peg
+      s += R(258, 206, 80, 8, 'url(#gWoodDk)', 'rx="2"') + C(298, 214, 4, '#3a2010') + C(318, 214, 3, '#3a2010') + P('M298 216c-8 0-20 6-28 14l-8 72 11 2 5-52 2 112h36l2-112 5 52 11-2-8-72c-8-8-20-14-28-14z', '#cfc6b0', 'filter="url(#fCloth)"')
+        + P('M290 218l8 16 8-16', 'none', 'stroke="#8a7a5a" stroke-width="2"') + P('M298 236v126M280 250l2 56M316 250l-2 56', 'none', 'stroke="#a89a7c" stroke-opacity=".55" stroke-width="2"') + R(286, 300, 14, 12, 'none', 'stroke="#a89a7c" stroke-opacity=".6"')
+        + [['blue', 284, 300], ['red', 306, 332], ['yellow', 292, 344], ['green', 312, 290]].map(([c, x, y]) => E(x, y, 3.4, 2.4, paint[c], 'opacity=".7"')).join('') + shadow(300, 368, 24, 4, .25);
+      // the trapdoor, hinged at its far edge; the lid, when open, lies back flat on the boards
+      const T0 = 500, T1 = 542, hw = y => 58 * (y - 250) / (T0 - 250), quad = (y0, y1, k = 1) => `M${180 - hw(y0) * k} ${y0}H${180 + hw(y0) * k}L${180 + hw(y1) * k} ${y1}H${180 - hw(y1) * k}z`;
+      s += P(quad(T0 - 3, T1 + 3, 1.06), '#1a0c04');
+      if (out) {
+        s += P(quad(T0, T1), '#f0d49a') + P(quad(T0, T0 + 14), '#3a2414') + P(quad(T0 + 14, T0 + 20), '#a07a4a', 'opacity=".6"') + glow(180, 530, 120, 'Warm', 1)
+          + [0, 1, 2].map(i => Ln(168, T0 + 12 + i * 11, 192, T0 + 12 + i * 11, '#5a361d', 3)).join('') + Ln(166, T0 + 2, 163, T1, '#5a361d', 4) + Ln(194, T0 + 2, 197, T1, '#5a361d', 4)
+          + '<g transform="rotate(70 238 534)">' + R(228, 526, 20, 18, 'url(#gIron)', 'rx="4"') + P('M232 526v-8a6 6 0 0 1 12 0', 'none', 'stroke="#8a929c" stroke-width="3"') + '</g>'
+          + P(quad(471, T0 - 2), 'url(#gWoodLt)', 'filter="url(#fWood)"') + [-28, 0, 28].map(d => Ln(180 + d * .9, 472, 180 + d, T0 - 3, '#1a0c04', 1.2, 'stroke-opacity=".5"')).join('')
+          + Ln(128, 486, 232, 486, '#4a2c16', 4) + R(170, 474, 20, 6, '#3a3e44', 'rx="2"') + [134, 226].map(x => R(x - 6, T0 - 4, 12, 6, '#3a3e44', 'rx="1"')).join('');
+      } else {
+        s += P(quad(T0, T1), 'url(#gWoodLt)', 'filter="url(#fWood)"') + [-33, -11, 11, 33].map(d => Ln(180 + d, T0, 180 + d * hw(T1) / hw(T0), T1, '#1a0c04', 1.4, 'stroke-opacity=".6"')).join('')
+          + [134, 226].map(x => R(x - 7, T0 - 2, 14, 6, '#3a3e44', 'rx="1"')).join('')
+          // the hasp over the near edge, its staple, the padlock through it, or lying open beside
+          + R(172, 520, 16, 22, '#3a3e44', 'rx="2"') + C(180, 538, 1.6, '#8a929c');
+        s += free ? '<g transform="rotate(70 214 532)">' + R(204, 524, 20, 18, 'url(#gIron)', 'rx="4"') + P('M208 524v-8a6 6 0 0 1 12 0', 'none', 'stroke="#8a929c" stroke-width="3"') + '</g>' + shadow(214, 542, 16, 3, .4)
+          : P('M172 528v-8a8 8 0 0 1 16 0v8', 'none', 'stroke="#8a929c" stroke-width="3.4"') + R(166, 526, 28, 24, 'url(#gIron)', 'rx="5"') + R(166, 526, 28, 4, '#fff', 'rx="2" opacity=".15"') + [0, 1, 2, 3].map(i => R(169.5 + i * 5.6, 535, 4, 8, '#d8dee4', 'rx="1"')).join('');
       }
-      // the loose board, and what is under it
-      if (!done(st, 'board')) s += R(278, 504, 72, 16, 'url(#gWoodLt)', 'filter="url(#fWood)" transform="rotate(-3 314 512)"') + R(278, 518, 72, 3, '#0008');
+      // the loose board, one of the floorboards; lifted, the gap below it and the joist
+      const bx = (xw, y) => 180 + (xw - 180) * (y - 250) / 220;
+      if (!done(st, 'board')) s += P(`M${bx(248, 480)} 480L${bx(282, 480)} 480L${bx(282, 534)} 534L${bx(248, 534)} 534z`, 'url(#gFloor)', 'filter="url(#fWood)"') + Ln(bx(248, 480), 480, bx(282, 480), 480, '#0c0604', 2) + Ln(bx(248, 534), 534, bx(282, 534), 534, '#0c0604', 2) + Ln(bx(265, 482), 482, bx(267, 534), 534, '#0c0604', 1, 'stroke-opacity=".3"') + C(bx(265, 528), 528, 1.4, '#3a3e44') + C(bx(265, 486), 486, 1.2, '#3a3e44');
       else {
-        s += R(280, 504, 66, 22, '#0c0604') + '<g transform="rotate(-24 300 500)">' + R(270, 470, 72, 16, 'url(#gWoodLt)', 'filter="url(#fWood)"') + '</g>';
-        if (!done(st, 'ring')) s += item('ring', 314, 515, .9);
+        s += P(`M${bx(248, 480)} 480L${bx(282, 480)} 480L${bx(282, 534)} 534L${bx(248, 534)} 534z`, '#0c0604') + Ln(bx(252, 508), 508, bx(278, 508), 508, '#3a2414', 3);
+        if (!done(st, 'ring')) s += E(bx(265, 522), 522, 11, 4.6, 'none', 'stroke="#3a3e44" stroke-width="3.4"') + E(bx(265, 522), 521, 11, 4.6, 'none', 'stroke="#8a929c" stroke-width="1" stroke-opacity=".7"') + Ln(bx(265, 522) + 10, 522, bx(265, 522) + 20, 527, '#3a3e44', 3);
+        // the board, prised up and leant on the wall in the corner
+        s += shadow(318, 490, 14, 3, .5) + P('M302 490L322 488L330 384L316 382z', 'url(#gFloor)', 'filter="url(#fWoodV)"') + P('M302 490L322 488L323 494L303 496z', '#2a1608') + Ln(316, 382, 302, 490, '#0c0604', 1.4, 'stroke-opacity=".5"');
       }
-      return s + atticLight() + vignette();
+      // the trunk, on the floor
+      s += shadow(74, 492, 66, 7) + R(14, 414, 118, 76, 'url(#gWood)', 'rx="5" filter="url(#fWoodV)"') + P('M14 420c0-22 26-32 59-32s59 10 59 32z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(14, 418, 118, 3, '#1a0c04', 'opacity=".6"')
+        + [36, 110].map(x => R(x - 5, 392, 10, 98, 'url(#gGold)', 'opacity=".8"')).join('') + R(65, 418, 16, 18, 'url(#gGold)', 'rx="2"') + C(73, 428, 2, '#2a1a04');
+      return s + atticLight(-60) + vignette();
     },
     cabinet(st) {
       const pz = lockOf(st, 'shutters').pz, open = done(st, 'shutters'), v = open ? pz.answer : st.pz.v;
       let s = R(0, 0, W, H, 'url(#gWallCream)') + grain(0, 0, W, H) + R(0, 0, W, H, '#000', 'opacity=".3"');
-      s += shadow(180, 548, 150, 16, .7) + P('M24 206L180 112L336 206z', 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(30, 204, 300, 336, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(30, 204, 300, 336, 'none', 'stroke="#1a0c04" stroke-opacity=".6" stroke-width="3"');
+      // the shelf board it stands on, and the house-shaped cabinet, near
+      s += R(0, 540, W, 14, '#a07048') + R(0, 554, W, 22, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(0, 576, W, 6, '#0007');
+      s += shadow(180, 544, 160, 10, .7) + P('M24 206L180 112L336 206z', 'url(#gWoodDk)', 'filter="url(#fWood)"') + Ln(24, 206, 180, 112, '#7a4a2a', 3) + R(30, 204, 300, 336, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(30, 204, 300, 336, 'none', 'stroke="#1a0c04" stroke-opacity=".6" stroke-width="3"');
       // five shutters, like the windows of a house
       v.forEach((o, i) => {
         const x = 46 + i * 56;
         s += `<g data-pz="${i}" class="pzk" role="button" aria-label="Shutter ${i + 1}: ${o ? 'open' : 'shut'}">` + R(x, 236, 44, 84, '#140a04', 'rx="3"');
-        s += o ? R(x + 4, 240, 36, 76, '#ffd36a', 'opacity=".85"') + glow(x + 22, 278, 40, 'Candle', .7) + R(x - 10, 238, 10, 80, 'url(#gWoodLt)') + R(x + 44, 238, 10, 80, 'url(#gWoodLt)')
+        s += o ? R(x + 4, 240, 36, 76, '#ffd36a', 'opacity=".85"') + glow(x + 22, 278, 40, 'Candle', .7) + R(x - 9, 238, 9, 80, 'url(#gWoodLt)') + R(x + 44, 238, 9, 80, 'url(#gWoodLt)') + C(x - 5, 278, 1.6, '#2a1608') + C(x + 49, 278, 1.6, '#2a1608')
           : R(x, 236, 44, 84, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + [250, 264, 278, 292, 306].map(y => Ln(x + 4, y, x + 40, y, '#3a2010', 1.4, 'stroke-opacity=".7"')).join('') + Ln(x + 22, 238, x + 22, 318, '#3a2010', 1.4);
         s += T(x + 22, 336, 12, '#e8d8b8', i + 1, 'font-family="Georgia,serif" opacity=".7"') + R(x - 6, 230, 56, 112, 'transparent') + '</g>';
       });
-      // the lower door: shut, or open on the tin and the knife
-      if (!open) s += R(56, 380, 248, 140, 'url(#gWoodLt)', 'rx="4" filter="url(#fWoodV)"') + R(68, 392, 224, 116, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + C(280, 450, 6, 'url(#gGold)');
+      // the lower door: shut, or swung open toward you on its left hinges, the tin and the knife inside
+      if (!open) s += R(56, 380, 248, 140, 'url(#gWoodLt)', 'rx="4" filter="url(#fWoodV)"') + R(68, 392, 224, 116, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + C(280, 450, 6, 'url(#gGold)') + [400, 500].map(y => R(52, y, 8, 14, '#3a3e44', 'rx="1"')).join('');
       else {
-        s += R(56, 380, 248, 140, '#120804', 'rx="4"') + R(56, 500, 248, 6, '#3a2010') + P('M56 380l-30 14v120l30 6z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"');
-        if (!done(st, 'turps')) s += item('turps', 120, 460, 1.9);
-        if (!done(st, 'knife')) s += item('knife', 244, 464, 1.6, 30);
+        s += R(56, 380, 248, 140, '#120804', 'rx="4"') + R(60, 384, 240, 20, '#000', 'opacity=".4"') + R(56, 500, 248, 20, '#2a1608') + R(56, 500, 248, 2, '#5a3a22')
+          + P('M56 380L18 368V534L56 520z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M56 380L18 368V534L56 520z', 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + C(28, 450, 6, 'url(#gGold)');
+        if (!done(st, 'turps')) s += shadow(120, 504, 30, 5, .6) + item('turps', 120, 466, 1.9);
+        if (!done(st, 'knife')) s += shadow(244, 504, 40, 4, .5) + item('knife', 244, 488, 1.6, 30);
       }
-      return s + glow(-30, 80, 420, 'Warm', .5) + vignette(.9);
+      return s + glow(-30, 300, 420, 'Warm', .5) + vignette(.9);
     },
     padlock(st) {
-      let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWood)"') + R(0, 0, W, H, '#000', 'opacity=".3"');
-      s += P('M100 250V170a80 80 0 0 1 160 0v80', 'none', 'stroke="url(#gSteel)" stroke-width="26"') + P('M100 250V170a80 80 0 0 1 160 0v80', 'none', 'stroke="#000" stroke-opacity=".25" stroke-width="4"');
+      // close to the trapdoor: its planks, the hasp, the padlock hanging through the staple
+      let s = R(0, 0, W, H, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + [60, 150, 240, 330].map(x => R(x - 2, 0, 4, H, '#1a0c04', 'opacity=".55"')).join('') + R(0, 0, W, H, '#000', 'opacity=".35"');
+      s += R(118, 0, 124, 150, 'url(#gIron)', 'rx="6"') + [28, 120].map(y => C(140, y, 6, '#2a2e34') + C(220, y, 6, '#2a2e34')).join('') + R(140, 52, 80, 70, '#000', 'opacity=".25" rx="6"');
+      s += P('M100 250V170a80 80 0 0 1 160 0v80', 'none', 'stroke="url(#gSteel)" stroke-width="26"') + P('M100 250V170a80 80 0 0 1 160 0v80', 'none', 'stroke="#000" stroke-opacity=".25" stroke-width="4"')
+        + P('M162 122V92a18 18 0 0 1 36 0v30', 'none', 'stroke="#2a2e34" stroke-width="10"') + P('M162 122V92a18 18 0 0 1 36 0v30', 'none', 'stroke="#8a929c" stroke-width="3" stroke-opacity=".6"');
       s += shadow(180, 540, 140, 16, .7) + R(44, 240, 272, 290, 'url(#gIron)', 'rx="28"') + R(44, 240, 272, 290, '#000', 'rx="28" filter="url(#fGrain)"') + R(44, 240, 272, 290, 'none', 'rx="28" stroke="#1a1c1e" stroke-width="3"')
         + R(60, 256, 240, 10, '#fff', 'rx="5" opacity=".12"');
       s += wheels(lockOf(st, 'padlock').pz, st.pz, 180, 390, { w: 44, gap: 56, face: 'url(#gSteel)', ink: '#1a1e22', dim: '#3a4048' });
-      return s + atticLight() + vignette(.9);
+      return s + glow(-60, 300, 440, 'Warm', .35) + vignette(.9);
     },
   };
 
@@ -1002,6 +1133,17 @@ const Scenes = (() => {
     for (let i = 0; i < teeth * 2; i++) { const a = (rot + i * 180 / teeth) * Math.PI / 180, q = i % 2 ? r : r + r * .16; d += (i ? 'L' : 'M') + f(cx + q * Math.cos(a)) + ' ' + f(cy + q * Math.sin(a)); }
     return P(d + 'z', fill, 'stroke="#5a3e10" stroke-width="1.2"') + C(cx, cy, r * .62, '#00000040') + C(cx, cy, r * .5, fill) + C(cx, cy, r * .14, '#2a1a04');
   }
+  // the shop door open: the wet street at night, the lamp that showed through the glass, the houses across the way;
+  // the door itself swung in on its hinges
+  const clockStreet = () => '<clipPath id="litClockDoor"><rect x="116" y="124" width="128" height="380"/></clipPath><g clip-path="url(#litClockDoor)">'
+    + R(116, 124, 128, 380, 'url(#gNight)') + C(150, 150, 1, '#fff', 'opacity=".6"') + C(226, 140, .9, '#fff', 'opacity=".5"')
+    + P('M116 250h22v-18h10v18h26l14-22 14 22h42v170H116z', '#0a0e1c') + [[124, 270], [150, 300], [196, 262], [222, 300], [130, 340], [206, 344]].map(([x, y], i) => R(x, y, 12, 16, i % 3 ? '#ffcf7a' : '#2a3048', 'opacity=".85"')).join('')
+    + R(116, 420, 128, 84, '#1c2230') + [432, 448, 468, 494].map(y => Ln(116, y, 244, y, '#000', 1.2, 'stroke-opacity=".45"')).join('') + R(116, 416, 128, 6, '#4a4e56')
+    + E(204, 470, 10, 30, '#ffe8a8', 'opacity=".18" filter="url(#fSoft)"') + Ln(204, 176, 204, 418, '#14161c', 4) + R(198, 414, 12, 6, '#14161c') + P('M194 156h20l-3 20h-14z', '#14161c') + C(204, 166, 6, '#ffe8a8') + glow(204, 166, 70, 'Warm', .9)
+    + [...Array(10)].map((_, i) => { const x = 122 + (i * 29) % 118, y = 140 + (i * 47) % 260; return Ln(x, y, x - 3, y + 14, 'url(#gRain)', 1.1); }).join('') + '</g>'
+    + R(110, 496, 140, 10, '#5a5650') + P('M116 504H244L272 600H88z', '#9fc0ff', 'opacity=".05" style="mix-blend-mode:screen" pointer-events="none"')
+    + P('M116 124L164 110V520L116 504z', 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M124 142l32-8v86l-32 6z', '#0e1a30') + P('M124 142l32-8v86l-32 6z', 'url(#gGlass)') + P('M124 380l32-4v110l-32-4z', 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
+    + Ln(164, 110, 164, 520, '#1a0c04', 2, 'stroke-opacity=".6"') + C(156, 316, 5, 'url(#gGold)');
   const clocks = {
     bench(st) {
       const oiled = done(st, 'gears');
@@ -1053,7 +1195,7 @@ const Scenes = (() => {
       s += R(146, 402, 68, 80, 'url(#gGlass)', 'rx="4"') + R(146, 402, 68, 80, 'none', 'rx="4" stroke="#b68a3a" stroke-width="2"');
       if (!going) s += R(146, 490, 68, 44, 'url(#gWoodLt)', 'rx="2" filter="url(#fWoodV)"') + C(204, 512, 3, 'url(#gGold)');
       else {
-        s += R(146, 490, 68, 44, '#0e0804', 'rx="2"') + P('M146 490l-20 6v44l20-6z', 'url(#gWoodLt)');
+        s += R(146, 490, 68, 44, '#0e0804', 'rx="2"') + P('M146 490l-24-6v56l24-6z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + C(128, 512, 2.6, 'url(#gGold)');
         if (!done(st, 'windKey')) s += item('windKey', 180, 514, .9, -10);
       }
       // watch cases on hooks; the cuckoo clock, its bird asleep
@@ -1071,15 +1213,15 @@ const Scenes = (() => {
       // the shelf by the door, with the oil can
       s += R(256, 226, 88, 8, 'url(#gWoodLt)') + R(256, 233, 88, 3, '#0007') + P('M264 234l6 20M336 234l-6 20', 'none', 'stroke="#3a2010" stroke-width="3"');
       if (!done(st, 'oil')) s += shadow(300, 228, 22, 3) + item('oilcan', 300, 204, 1.05);
-      s += C(318, 214, 9, 'url(#gGold)');
+      s += shadow(320, 227, 14, 2, .5) + R(309, 204, 22, 22, 'url(#gBrassBody)', 'rx="3"') + R(313, 200, 14, 5, '#8a6420', 'rx="2"') + C(320, 215, 7, '#f4ecd8') + Ln(320, 215, 320, 210, '#1a1a1a', 1.2) + Ln(320, 215, 324, 215, '#1a1a1a', 1.2);
       // the door, with glass at the top and the street lamp beyond
       s += R(108, 116, 144, 388, '#1a1008');
-      if (out) s += R(116, 124, 128, 380, '#101a34') + C(206, 176, 9, '#f4efd8') + P('M116 440c40-18 90-18 128 0v64H116z', '#070b18') + glow(180, 300, 220, 'White', .5);
-      s += `<g${out ? ' transform="translate(116 0) scale(.3 1) translate(-116 0)"' : ''}>` + R(116, 124, 128, 380, 'url(#gWood)', 'filter="url(#fWoodV)"')
+      if (out) s += clockStreet();
+      else s += '<g>' + R(116, 124, 128, 380, 'url(#gWood)', 'filter="url(#fWoodV)"')
         + R(132, 138, 96, 84, '#0e1a30') + C(204, 162, 6, '#ffe8a8') + glow(204, 162, 40, 'Warm', .8) + R(132, 138, 96, 84, 'url(#gGlass)') + R(178, 138, 4, 84, '#1a1008') + R(132, 178, 96, 4, '#1a1008')
         + R(132, 396, 96, 92, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"');
       // the clock lock on the door, and the big keyhole under it
-      s += shadow(180, 304, 30, 4) + C(180, 268, 32, 'url(#gGold)') + clockFace(180, 268, 26, free ? 3 : 12, free ? 45 : 0)
+      if (!out) s += shadow(180, 304, 30, 4) + C(180, 268, 32, 'url(#gGold)') + clockFace(180, 268, 26, free ? 3 : 12, free ? 45 : 0)
         + R(158, 330, 44, 56, 'url(#gBrassBody)', 'rx="6"') + C(180, 350, 6, '#1a0c04') + P('M176 350h8l2 18h-12z', '#1a0c04') + '</g>';
       // the umbrella stand
       s += shadow(300, 500, 36, 5) + R(270, 410, 60, 90, '#3a4a5a', 'rx="4"') + R(270, 410, 60, 8, '#5a6a7a', 'rx="3"') + Ln(284, 410, 278, 360, '#1a1a1a', 4) + P('M270 360c4-10 14-10 16 0', 'none', 'stroke="#1a1a1a" stroke-width="4"') + Ln(312, 410, 320, 380, '#7a1a1a', 4) + C(320, 378, 4, '#c99a3e');
