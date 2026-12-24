@@ -1,7 +1,7 @@
 # Lilac Lantern 18
 
-A free-play escape game in one page, played by lantern light. You search an old inn, a night train and a painter’s attic, open a
-lacquered puzzle box, a sea chest and a beehive box, and hunt through a dark lamp shop, a theatre and a post office by the light you can find. Things are hidden under, behind and inside other
+A free-play escape game in one page, played by lantern light. You search an old inn, a night train, a painter’s attic and a clockmaker’s shop, open a
+lacquered puzzle box, a sea chest, a beehive box and a star box, and hunt through a dark lamp shop, a theatre, a post office and a lighthouse by the light you can find. Things are hidden under, behind and inside other
 things, items combine, and locks need clues found elsewhere.
 Works offline and installs as an app (PWA). Free to play: no money, no ads, nothing to buy. Progress and settings are
 kept on your device under their own storage key (`lilacLantern18`), separate from Nightcap 21, Velvet River 6,
@@ -14,11 +14,11 @@ The main screen is a row of three lit doorways: swipe (or use the arrow keys) to
 
 | Kind | How it plays | Levels built |
 | --- | --- | --- |
-| Rooms | Turn between the walls of a room, step into close-ups (a tea caddy, a suitcase, the lock by the door), find and combine things | 1: The Lantern Inn<br>2: The Night Train<br>3: The Painter’s Attic |
-| Puzzle boxes | Turn one box to its four sides; slides, drawers, plates and feet open into more of the box | 1: The Moon Box<br>2: The Compass Box<br>3: The Beehive Box |
-| Lights out | The lights are off. A small flame lights a small circle where you point; a lantern or a torch reaches further. Get the lights on, then find the way out | 1: The Lamp Shop<br>2: The Little Theatre<br>3: The Post Office |
+| Rooms | Turn between the walls of a room, step into close-ups (a tea caddy, a suitcase, the lock by the door), find and combine things | 1: The Lantern Inn<br>2: The Night Train<br>3: The Painter’s Attic<br>4: The Clockmaker’s Shop |
+| Puzzle boxes | Turn one box to its four sides; slides, drawers, plates and feet open into more of the box | 1: The Moon Box<br>2: The Compass Box<br>3: The Beehive Box<br>4: The Star Box |
+| Lights out | The lights are off. A small flame lights a small circle where you point; a lantern or a torch reaches further. Get the lights on, then find the way out | 1: The Lamp Shop<br>2: The Little Theatre<br>3: The Post Office<br>4: The Lighthouse |
 
-Six levels per kind are planned; three per kind are built so far. The path, the stats and the escaped card all say so.
+Six levels per kind are planned; four per kind are built so far. The path, the stats and the escaped card all say so.
 
 ## Playing
 
@@ -29,8 +29,8 @@ Six levels per kind are planned; three per kind are built so far. The path, the 
 - In the dark, the light you carry lights a circle that follows your pointer or finger (drawn a little above the
   finger so it stays visible). A candle's circle is small; a lit lantern's is bigger and reaches what the candle can't.
   Some marks show only in its light.
-- Locks are worked in their close-ups: symbol wheels, a keypad, buttons pressed in order, and switches or shutters
-  that flip on and off until every one is set right. A wrong code or order starts again and says so.
+- Locks are worked in their close-ups: symbol wheels, a keypad, buttons pressed in order, switches or shutters
+  that flip on and off until every one is set right, and a panel of stars where each press also flips its neighbours. A wrong code or order starts again and says so.
 - Some marks show only under one light, held: the post office’s violet stamp lamp shows which stamps glow.
 - The **Hint** lamp opens a folded note about your next step, in three folds you open one at a time: a nudge, where to
   look, the answer. Each fold opened is counted, and the lamp shows how many.
@@ -77,7 +77,9 @@ price tags and the till, the ticket and the suitcase, the steamed mirror and the
 compass, the porthole's rim and the lid, the tape on the stage and the lighting board, the year over the stage and
 the stage door, the lit windows in the painting and the cabinet shutters, the palette’s colours read through the
 colour tests and the padlock, the bees counted from the right and the hive’s lid, the gold petals and the honeycomb,
-the glowing stamps and the safe, the card in the safe and the main switches); a mark that shows only under the stamp
+the glowing stamps and the safe, the card in the safe and the main switches, the one-handed clocks and the bench
+drawer, a quarter to four and the clock lock, the stars on the back and the star panel, the moons smallest first, the
+knotted ropes and the sea chest, the stencil's numbers and the bolts; the desk wall staying dark without a wall lamp); a mark that shows only under the stamp
 lamp held; taps that say why they can't work yet, and the dark hiding things until a big enough light
 comes; wrong codes and orders starting again; three short hints for every step; every view drawn in every state with
 clean SVG and every lock control pressable; the browser tests listing every level; and no dedication anywhere.

@@ -47,9 +47,9 @@ test('every level is well formed: views, spots, steps and items all refer to rea
     for (const s of L.steps) {
       if (s.spot) assert.ok(E.spot(L, s.spot), `${L.id}.${s.id}: real spot`);
       for (const n of s.needs || []) assert.ok(E.step(L, n), `${L.id}.${s.id}: needs a real step`);
-      if (s.kind === 'solve') { assert.ok(L.views[s.view] && L.views[s.view].up, `${L.id}.${s.id}: a lock in a close-up`); assert.ok(['dial', 'keypad', 'order', 'switches'].includes(s.pz.type)); }
+      if (s.kind === 'solve') { assert.ok(L.views[s.view] && L.views[s.view].up, `${L.id}.${s.id}: a lock in a close-up`); assert.ok(['dial', 'keypad', 'order', 'switches', 'grid'].includes(s.pz.type)); }
       if (s.beam) assert.ok(L.light && L.dark, `${L.id}.${s.id}: found by light only where there is dark`);
-      if (s.lamp) assert.ok(s.beam && L.light[s.lamp] && (s.needs || []).some(n => E.step(L, n).item === s.lamp), `${L.id}.${s.id}: a mark for one light, which you have first`);
+      if (s.lamp) assert.ok(s.beam && L.light[s.lamp] && (s.needs || []).some(n => E.step(L, n).item === s.lamp || E.step(L, n).make === s.lamp), `${L.id}.${s.id}: a mark for one light, which you have first`);
       if (s.pz && s.pz.type === 'switches') assert.ok(s.pz.answer.some(Boolean) && s.pz.answer.every(x => x === 0 || x === 1), `${L.id}.${s.id}: switches start all off, and the answer is not that`);
       for (const it of [s.item, s.make, ...(s.items || [])].filter(Boolean)) assert.ok(L.items[it], `${L.id}.${s.id}: real item ${it}`);
     }
@@ -90,6 +90,7 @@ function play(L) {
       if (pz.type === 'keypad') { for (const d of pz.answer) E.press(L, run, id, d); r = E.press(L, run, id, 'OK'); }
       if (pz.type === 'order') for (const k of pz.answer) r = E.press(L, run, id, k);
       if (pz.type === 'switches') pz.answer.forEach((x, k) => { if (st.v[k] !== x) r = E.press(L, run, id, k); });
+      if (pz.type === 'grid') for (const k of E.gridPresses(pz, st.v)) r = E.press(L, run, id, k);
       assert.ok(r.solved && run.done[id], `${L.id}.${id}: solved`);
       continue;
     }
@@ -150,6 +151,33 @@ test('the clues add up: what you find is the answer to its lock', () => {
   const pr = E.freshRun(po); pr.items.push('uv', 'bikeLamp'); pr.done.uv = true; pr.held = 'bikeLamp';
   assert.notEqual(E.tap(po, pr, 'stamps', { lit: true }).kind, 'open', 'the stamps keep their secret in ordinary light');
   pr.held = 'uv'; assert.equal(E.tap(po, pr, 'stamps', { lit: true }).kind, 'open', 'and show it under the stamp lamp');
+  // the clockmaker's shop
+  const ck = E.level('clocks'), dr = E.step(ck, 'drawer').pz, fc = E.step(ck, 'face').pz;
+  assert.deepEqual(dr.answer.map(i => +dr.syms[i]), ck.hands, 'the one-handed clocks I, II, III open the drawer');
+  assert.deepEqual(fc.answer.map((i, k) => +E.symsOf(fc, k)[i]), ck.time, 'a quarter to four sets the clock lock');
+  assert.ok(E.spot(ck, 'plate').say.includes('QUARTER TO FOUR') && E.step(ck, 'engrave').say.includes('QUARTER TO FOUR'), 'the plate says the time');
+  for (const [i, n] of ck.hands.entries()) assert.ok(Scenes.view(ck, 'clocks', { run: E.freshRun(ck), pz: null }).length > 0 && n >= 1 && n <= 12, 'clock ' + (i + 1) + ' points at an hour');
+  const cr = E.freshRun(ck); assert.equal(E.tap(ck, cr, 'drawerSpot').kind, 'say', 'the drawer stays shut while the gears are gummed');
+  // the star box
+  const sb = E.level('starbox'), gz = E.step(sb, 'stars').pz;
+  assert.deepEqual(gz.answer, sb.sky, 'the stars on the back set the star panel');
+  assert.ok(E.gridPresses(gz, gz.answer.map(() => 0)).length >= 3, 'the star panel takes a few presses, not one');
+  const v = gz.answer.map(() => 0); E.gridFlip(gz, v, 4); assert.deepEqual(v, [0, 1, 0, 1, 1, 1, 0, 1, 0], 'pressing the middle star flips it and its four neighbours');
+  const mz = E.step(sb, 'moons').pz;
+  assert.deepEqual(mz.answer, [...mz.keys].sort((a, b) => sb.sizes[mz.keys.indexOf(a)] - sb.sizes[mz.keys.indexOf(b)]), 'the moons wake smallest first');
+  assert.ok(E.spot(sb, 'card').say.includes('SMALLEST FIRST'), 'the card says smallest first');
+  // the lighthouse
+  const lh = E.level('lighthouse');
+  assert.deepEqual(E.step(lh, 'chest').pz.answer, lh.knots, 'the knots on the three ropes open the sea chest');
+  assert.equal(E.step(lh, 'bolts').pz.answer, lh.code, 'what the stencil throws opens the bolts');
+  assert.ok(E.step(lh, 'shine').say.includes(lh.code.split('').join(' ')), 'the wall shows that code');
+  const lr = E.freshRun(lh);
+  assert.ok(E.isDark(lh, lr, 'stove') && E.isDark(lh, lr, 'chest'), 'the stove corner starts dark, its close-up too');
+  lr.done.stoveLamp = true;
+  assert.ok(!E.isDark(lh, lr, 'stove') && !E.isDark(lh, lr, 'chest') && E.isDark(lh, lr, 'door') && E.isDark(lh, lr, 'desk'), 'the stove wall lamp lights that corner only');
+  lr.done.doorLamp = true; lr.items.push('lamp'); lr.held = 'lamp';
+  assert.ok(E.isDark(lh, lr, 'desk'), 'the desk wall has no lamp and stays dark');
+  assert.notEqual(E.tap(lh, lr, 'plaster', { lit: true }).kind, 'open', 'the plain lamp shows only a bare wall');
 });
 
 test('taps that cannot work yet say why, and the dark hides things', () => {
@@ -216,7 +244,7 @@ test('every view draws in every state on the way out, tall, with no broken numbe
         const svg = Scenes.view(L, v, { run, beam: true, pz: step ? E.pzState(L, run, step) : null });
         assert.ok(svg.length > 500, `${L.id}.${v}: drawn`);
         assert.ok(!/NaN|undefined|\[object/.test(svg), `${L.id}.${v}: clean SVG`);
-        if (step) assert.equal((svg.match(/data-pz="/g) || []).length, step.pz.type === 'keypad' ? 12 : step.pz.type === 'dial' || step.pz.type === 'switches' ? step.pz.answer.length : step.pz.keys.length, `${L.id}.${v}: every control of the lock can be pressed`);
+        if (step) assert.equal((svg.match(/data-pz="/g) || []).length, step.pz.type === 'keypad' ? 12 : step.pz.type === 'dial' || step.pz.type === 'switches' || step.pz.type === 'grid' ? step.pz.answer.length : step.pz.keys.length, `${L.id}.${v}: every control of the lock can be pressed`);
       }
     };
     check();

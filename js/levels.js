@@ -619,6 +619,198 @@ const LevelData = [
         hints: ['The lights are on. Now the door.', 'The lock on the yard door.', 'Hold the yard key and tap the lock.'] },
     ],
   },
+  // ================================================================== ROOMS 4
+  {
+    id: 'clocks', type: 'rooms', n: 4, name: 'The Clockmaker\u2019s Shop',
+    intro: 'Locked in a clockmaker\u2019s shop. Every clock has stopped',
+    walls: ['bench', 'clocks', 'door'],
+    views: {
+      bench: { name: 'The workbench' }, clocks: { name: 'The wall of clocks' }, door: { name: 'The shop door' },
+      drawer: { up: 'bench', name: 'The bench drawer' }, face: { up: 'door', name: 'The clock lock' },
+    },
+    start: { items: [] },
+    // clocks I, II and III have one hand each: where it points
+    hands: [7, 2, 9],
+    // the engraving under the tall clock's face: a quarter to four
+    time: [3, 45],
+    items: {
+      loupe: { name: 'Watchmaker\u2019s loupe' }, oilcan: { name: 'Oil can' }, pendulum: { name: 'Brass pendulum' }, windKey: { name: 'Winding key' },
+    },
+    spots: [
+      // the workbench
+      { id: 'gears', view: 'bench', hit: [36, 196, 150, 112] },
+      { id: 'lampB', view: 'bench', hit: [236, 118, 96, 150], say: 'A bench lamp, bent low over the work' },
+      { id: 'loupeSpot', view: 'bench', hit: [218, 300, 74, 44], glint: [254, 320] },
+      { id: 'tray', view: 'bench', hit: [36, 318, 144, 44], say: 'Tiny screws, sorted by size' },
+      { id: 'drawerSpot', view: 'bench', hit: [104, 404, 152, 70], go: 'drawer', goAfter: 'gears', say: 'A drawer under the bench. It won\u2019t budge' },
+      { id: 'pendSpot', view: 'drawer', hit: [80, 440, 200, 72], showAfter: 'drawer', glint: [180, 474] },
+      // the wall of clocks
+      { id: 'c1', view: 'clocks', hit: [22, 150, 96, 96], say: 'Clock I. It has only one hand' },
+      { id: 'c2', view: 'clocks', hit: [136, 150, 88, 88], say: 'Clock II. One hand, like the others' },
+      { id: 'c3', view: 'clocks', hit: [242, 150, 96, 96], say: 'Clock III. One hand as well' },
+      { id: 'plate', view: 'clocks', hit: [136, 352, 88, 42], say: 'Engraved: TO OPEN, A QUARTER TO FOUR' },
+      { id: 'case', view: 'clocks', hit: [130, 400, 100, 86] },
+      { id: 'windSpot', view: 'clocks', hit: [148, 492, 64, 46], showAfter: 'hang', glint: [180, 515] },
+      { id: 'bell', view: 'clocks', hit: [22, 330, 90, 130], say: 'Watch cases on hooks, waiting for watches' },
+      { id: 'cuckoo', view: 'clocks', hit: [250, 330, 90, 130], say: 'A cuckoo clock. The bird is asleep' },
+      // the shop door
+      { id: 'sign', view: 'door', hit: [20, 150, 82, 92], say: 'A sign: SORRY, WE ARE CLOSED' },
+      { id: 'oilSpot', view: 'door', hit: [262, 172, 76, 56], glint: [300, 198] },
+      { id: 'faceSpot', view: 'door', hit: [148, 236, 64, 64], go: 'face', goUntil: 'face' },
+      { id: 'keyhole', view: 'door', hit: [158, 330, 44, 56] },
+      { id: 'stand', view: 'door', hit: [262, 380, 76, 120], say: 'An umbrella stand. Only umbrellas' },
+    ],
+    steps: [
+      { id: 'loupe', kind: 'take', spot: 'loupeSpot', item: 'loupe', say: 'A watchmaker\u2019s loupe: it makes tiny things big',
+        hints: ['Clockmakers work with tiny things.', 'On the workbench, by the lamp.', 'Take the loupe from the workbench.'] },
+      { id: 'oil', kind: 'take', spot: 'oilSpot', item: 'oilcan', say: 'A little oil can, still half full',
+        hints: ['Something stuck might want oiling.', 'The shelf by the shop door.', 'Take the oil can from the shelf.'] },
+      { id: 'gears', kind: 'use', spot: 'gears', item: 'oilcan', say: 'The gears turn. Something clicks under the bench', locked: 'A train of gears, gummed solid',
+        hints: ['Something on the bench is stuck fast.', 'The gears on the workbench.', 'Hold the oil can and tap the gears.'] },
+      { id: 'drawer', kind: 'solve', view: 'drawer', needs: ['gears'], say: 'The drawer slides open',
+        pz: { type: 'dial', syms: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], start: [0, 0, 0], answer: [7, 2, 9] },
+        hints: ['The drawer wants three numbers.', 'The clocks marked I, II and III have one hand each.', 'Clock I points to 7, II to 2, III to 9: set the drawer to 729.'] },
+      { id: 'pendulum', kind: 'take', spot: 'pendSpot', item: 'pendulum', needs: ['drawer'], say: 'A brass pendulum, wrapped in cloth',
+        hints: ['The drawer is open.', 'Inside the bench drawer.', 'Take the brass pendulum.'] },
+      { id: 'hang', kind: 'use', spot: 'case', item: 'pendulum', say: 'Tick, tock. The tall clock wakes and its case swings open', locked: 'A tall clock, stopped. Its pendulum is missing',
+        hints: ['One clock is missing a part.', 'The tall clock on the wall of clocks.', 'Hold the pendulum and tap the tall clock\u2019s case.'] },
+      { id: 'windKey', kind: 'take', spot: 'windSpot', item: 'windKey', needs: ['hang'], say: 'A big winding key, at the bottom of the case',
+        hints: ['The tall clock\u2019s case is open.', 'At the bottom of the tall clock.', 'Take the winding key.'] },
+      { id: 'engrave', kind: 'use', spot: 'plate', item: 'loupe', keep: true, say: 'Through the loupe: TO OPEN, A QUARTER TO FOUR', locked: 'Tiny engraving under the clock face. Far too small to read',
+        hints: ['Some writing here is very small.', 'The plate under the tall clock\u2019s face.', 'Hold the loupe and tap the plate under the face.'] },
+      { id: 'face', kind: 'solve', view: 'face', needs: ['engrave'], say: 'The hands click into place. The lock is free',
+        pz: { type: 'dial', syms: [['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'], ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55']], start: [0, 0], answer: [3, 9] },
+        hints: ['The lock above the keyhole is a clock face.', 'The tall clock\u2019s engraving says when to open.', 'A quarter to four: set the hours to 3 and the minutes to 45.'] },
+      { id: 'out', kind: 'use', spot: 'keyhole', item: 'windKey', needs: ['face'], escape: true, locked: 'A big keyhole, with a clock face above it',
+        hints: ['The clock lock is set. Now the keyhole.', 'The keyhole under the clock lock.', 'Hold the winding key and tap the keyhole.'] },
+    ],
+  },
+
+  // ================================================================== PUZZLE BOXES 4
+  {
+    id: 'starbox', type: 'boxes', n: 4, name: 'The Star Box',
+    intro: 'A box painted with stars. Turn it and find the way in',
+    walls: ['front', 'right', 'back', 'left'],
+    views: {
+      front: { name: 'Front' }, right: { name: 'Right side' }, back: { name: 'Back' }, left: { name: 'Left side' },
+      stars: { up: 'front', name: 'The star panel' }, moons: { up: 'left', name: 'The moon buttons' },
+    },
+    start: { items: [] },
+    // the gold stars on the back, once the soot is off: three rows of three, 1 is a star
+    sky: [1, 1, 1, 0, 0, 0, 1, 0, 1],
+    // the four moons on the left side, left to right: how big each one is (1 smallest)
+    sizes: [2, 4, 1, 3],
+    items: {
+      cloth: { name: 'Soft cloth' }, tip: { name: 'Star point' }, body: { name: 'Star key, one point short' }, starKey: { name: 'Star key' },
+    },
+    spots: [
+      // the front: the star panel, and the drawer under it
+      { id: 'starsSpot', view: 'front', hit: [80, 238, 200, 160], go: 'stars', goUntil: 'stars' },
+      { id: 'tipSpot', view: 'front', hit: [92, 410, 80, 56], showAfter: 'stars', glint: [132, 438] },
+      { id: 'card', view: 'front', hit: [188, 410, 84, 56], showAfter: 'stars', say: 'A card: WAKE THE MOONS, SMALLEST FIRST' },
+      // the right side: a slat that slides
+      { id: 'slat', view: 'right', hit: [88, 250, 184, 56], say: 'A slat, slid aside' },
+      { id: 'clothSpot', view: 'right', hit: [116, 318, 128, 64], showAfter: 'slat', glint: [180, 350] },
+      { id: 'feet', view: 'right', hit: [40, 474, 280, 40], say: 'Little brass feet, shaped like comets' },
+      // the back: painted glass under soot, and a star-shaped keyhole
+      { id: 'sky', view: 'back', hit: [70, 242, 220, 150], say: 'Gold stars on black glass, in a pattern' },
+      { id: 'starHole', view: 'back', hit: [148, 406, 64, 56] },
+      // the left side: four moons, and a drawer that slides out under them
+      { id: 'moonsSpot', view: 'left', hit: [60, 250, 240, 120], go: 'moons', goUntil: 'moons' },
+      { id: 'bodySpot', view: 'left', hit: [124, 396, 112, 60], showAfter: 'moons', glint: [180, 426] },
+    ],
+    steps: [
+      { id: 'slat', kind: 'open', spot: 'slat', say: 'The slat slides. A soft cloth is tucked behind it',
+        hints: ['One side of the box is not quite solid.', 'The slat on the right side.', 'Tap the slat on the right side to slide it.'] },
+      { id: 'cloth', kind: 'take', spot: 'clothSpot', item: 'cloth', needs: ['slat'], say: 'A soft cloth, for polishing',
+        hints: ['The slat was hiding something.', 'Behind the slat on the right side.', 'Take the soft cloth.'] },
+      { id: 'sky', kind: 'use', spot: 'sky', item: 'cloth', say: 'The soot wipes away. Gold stars, in a pattern', locked: 'Painted glass, black with soot',
+        hints: ['Something on the box is too dirty to see.', 'The glass on the back of the box.', 'Hold the soft cloth and tap the glass on the back.'] },
+      { id: 'stars', kind: 'solve', view: 'stars', needs: ['sky'], say: 'Click. A drawer springs out of the front',
+        pz: { type: 'grid', size: 3, answer: [1, 1, 1, 0, 0, 0, 1, 0, 1] },
+        hints: ['Each star you press lights or darkens its neighbours too.', 'Make the panel match the stars on the back of the box.', 'From all dark: press the top left, top right, middle, then bottom middle star.'] },
+      { id: 'tip', kind: 'take', spot: 'tipSpot', item: 'tip', needs: ['stars'], say: 'A golden star point, with a little peg',
+        hints: ['The front drawer is open.', 'In the drawer under the star panel.', 'Take the star point.'] },
+      { id: 'moons', kind: 'solve', view: 'moons', needs: ['stars'], say: 'A drawer slides out of the side',
+        pz: { type: 'order', keys: ['m2', 'm4', 'm1', 'm3'], answer: ['m1', 'm2', 'm3', 'm4'] },
+        hints: ['The moons want pressing in an order.', 'The card in the front drawer says which first.', 'Smallest first: the third moon, the first, the fourth, then the second.'] },
+      { id: 'body', kind: 'take', spot: 'bodySpot', item: 'body', needs: ['moons'], say: 'A star-shaped key. One point is missing',
+        hints: ['A drawer slid out of the left side.', 'Under the moon buttons.', 'Take the star-shaped key.'] },
+      { id: 'starKey', kind: 'combine', items: ['body', 'tip'], make: 'starKey', say: 'The point clicks in. A five-pointed key',
+        hints: ['One thing you carry is missing a piece.', 'The star key and the star point.', 'Tap the star key, then the star point.'] },
+      { id: 'out', kind: 'use', spot: 'starHole', item: 'starKey', escape: true, locked: 'A keyhole shaped like a five-pointed star',
+        hints: ['The key fits a keyhole of its own shape.', 'The star-shaped keyhole on the back.', 'Hold the star key and tap the keyhole on the back.'] },
+    ],
+  },
+
+  // ================================================================== LIGHTS OUT 4
+  {
+    id: 'lighthouse', type: 'dark', n: 4, name: 'The Lighthouse',
+    intro: 'The keeper\u2019s room, pitch dark. Strike a match',
+    walls: ['desk', 'stove', 'door'],
+    views: {
+      desk: { name: 'The keeper\u2019s desk' }, stove: { name: 'The stove' }, door: { name: 'The stair door' },
+      chest: { up: 'stove', name: 'The sea chest' }, bolts: { up: 'door', name: 'The bolt box' },
+    },
+    start: { items: ['matches'] },
+    // a wall lamp, once lit, keeps its wall bright; the desk wall has none, and stays dark
+    dark(run, view) { const w = this.views[view].up || view; return !(w === 'stove' && run.done.stoveLamp) && !(w === 'door' && run.done.doorLamp); },
+    light: { matches: 40, lamp: 110, projector: 90 },
+    thumbBeam: [190, 330, 110],
+    // the three ropes by the stove, left to right: how many knots each one has
+    knots: [3, 5, 2],
+    // what the stencil card throws on the plaster wall
+    code: '4173',
+    items: {
+      matches: { name: 'Matches' }, lampBody: { name: 'Oil lamp, no wick' }, wick: { name: 'Lamp wick' }, lamp: { name: 'Oil lamp' },
+      stencil: { name: 'Stencil card' }, projector: { name: 'Lamp with the stencil' },
+    },
+    spots: [
+      // the keeper's desk, under a bare plaster wall
+      { id: 'plaster', view: 'desk', hit: [36, 128, 200, 160], say: 'A bare white wall, plastered smooth' },
+      { id: 'lampSpot', view: 'desk', hit: [256, 262, 70, 72], glint: [291, 296] },
+      { id: 'logbook', view: 'desk', hit: [48, 330, 150, 48], say: 'The log: FOG AGAIN. THE LIGHT MUST NOT GO OUT' },
+      { id: 'chair', view: 'desk', hit: [210, 390, 120, 120], say: 'The keeper\u2019s chair, worn smooth' },
+      // the stove corner
+      { id: 'sconceS', view: 'stove', hit: [30, 150, 72, 92] },
+      { id: 'wickSpot', view: 'stove', hit: [30, 300, 74, 54], glint: [67, 326] },
+      { id: 'stoveSpot', view: 'stove', hit: [120, 250, 120, 186], say: 'A cold iron stove' },
+      { id: 'ropes', view: 'stove', hit: [262, 150, 80, 190], say: 'Three ropes on hooks, each one knotted' },
+      { id: 'chestSpot', view: 'stove', hit: [110, 452, 160, 88], go: 'chest' },
+      { id: 'stencilSpot', view: 'chest', hit: [100, 430, 160, 70], showAfter: 'chest', glint: [180, 465] },
+      // the stair door
+      { id: 'sconceD', view: 'door', hit: [262, 150, 72, 92] },
+      { id: 'boltSpot', view: 'door', hit: [34, 250, 74, 92], go: 'bolts', goUntil: 'bolts' },
+      { id: 'stairDoor', view: 'door', hit: [118, 130, 132, 360] },
+      { id: 'oilskins', view: 'door', hit: [262, 300, 76, 180], say: 'Oilskins on a peg, stiff with salt' },
+    ],
+    steps: [
+      { id: 'lampBody', kind: 'take', spot: 'lampSpot', item: 'lampBody', say: 'An oil lamp. No wick in it',
+        hints: ['A match won\u2019t last. Find a proper light.', 'On the keeper\u2019s desk.', 'Take the oil lamp from the desk.'] },
+      { id: 'wick', kind: 'take', spot: 'wickSpot', item: 'wick', say: 'A coil of lamp wick, in a tin',
+        hints: ['The lamp is missing a part.', 'A tin on the shelf by the stove.', 'Take the lamp wick from the shelf by the stove.'] },
+      { id: 'lamp', kind: 'combine', items: ['lampBody', 'wick'], make: 'lamp', say: 'You thread the wick and light it. A wide warm glow',
+        hints: ['The lamp and the wick belong together.', 'The oil lamp and the wick.', 'Tap the oil lamp, then the wick.'] },
+      { id: 'stoveLamp', kind: 'use', spot: 'sconceS', item: 'lamp', keep: true, say: 'The wall lamp catches. The stove corner glows', locked: 'A wall lamp. It wants a steady flame',
+        hints: ['A lamp on the wall would keep a corner lit.', 'The wall lamp by the stove.', 'Hold the oil lamp and tap the wall lamp by the stove.'] },
+      { id: 'doorLamp', kind: 'use', spot: 'sconceD', item: 'lamp', keep: true, say: 'The wall lamp catches. Now you can see the door', locked: 'A wall lamp. It wants a steady flame',
+        hints: ['There is another wall lamp.', 'The wall lamp by the stair door.', 'Hold the oil lamp and tap the wall lamp by the door.'] },
+      { id: 'chest', kind: 'solve', view: 'chest', needs: ['stoveLamp'], say: 'The sea chest\u2019s lid creaks up',
+        pz: { type: 'dial', syms: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], start: [0, 0, 0], answer: [3, 5, 2] },
+        hints: ['The sea chest wants three numbers.', 'Count the knots on the ropes by the stove.', 'Three knots, five, then two: set the chest to 352.'] },
+      { id: 'stencil', kind: 'take', spot: 'stencilSpot', item: 'stencil', needs: ['chest'], say: 'A card with holes punched in it',
+        hints: ['The sea chest is open.', 'Inside the sea chest.', 'Take the stencil card.'] },
+      { id: 'projector', kind: 'combine', items: ['lamp', 'stencil'], make: 'projector', say: 'You hold the card up to the lamp. Spots of light',
+        hints: ['Holes in a card let light through.', 'The oil lamp and the stencil card.', 'Tap the oil lamp, then the stencil card.'] },
+      { id: 'shine', kind: 'open', spot: 'plaster', beam: true, lamp: 'projector', needs: ['projector'], say: 'Through the card, numbers land on the wall: 4 1 7 3',
+        hints: ['A pattern of light needs a dark, bare wall.', 'The plaster wall over the keeper\u2019s desk.', 'Hold the lamp with the stencil and shine it on the plaster wall.'] },
+      { id: 'bolts', kind: 'solve', view: 'bolts', needs: ['shine', 'doorLamp'], say: 'Clunk, clunk. The bolts slide back',
+        pz: { type: 'keypad', answer: '4173' },
+        hints: ['The bolt box wants four numbers.', 'What the stencil threw on the plaster wall.', 'Enter 4173.'] },
+      { id: 'out', kind: 'open', spot: 'stairDoor', needs: ['bolts'], escape: true, locked: 'A heavy door to the lamp stairs. Bolted',
+        hints: ['The bolts are open.', 'The stair door.', 'Tap the stair door and climb out.'] },
+    ],
+  },
 ];
 if (typeof module !== 'undefined') module.exports = LevelData;
 globalThis.LevelData = LevelData;

@@ -43,6 +43,8 @@ const Art = (() => {
     + (lit ? `<path d="M24 18c3 4 3 7 0 9c-3-2-3-5 0-9z" fill="#ffd36a"/>` : `<path d="M24 22v6" stroke="#1a1410" stroke-width="1.6"/>`)
     + `<path d="M16 14v20M32 14v20M24 14v4" stroke="#2e2a26" stroke-width="2"/><rect x="13" y="34" width="22" height="8" rx="2" fill="#2e2a26"/>`
     + (tank ? `<rect x="15" y="36" width="18" height="4" rx="1" fill="#d99a2a"/>` : '');
+  // a five-pointed star head, gold; short: one point left off (a gap where it goes)
+  const starPath = (cx, cy, r1, r2, n, short) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? r2 : (short && i === 0 ? r2 : r1); d += (i ? 'L' : 'M') + f(cx + r * Math.cos(a)) + ' ' + f(cy + r * Math.sin(a)); } return '<path d="' + d + 'z" fill="url(#gGold)" stroke="#6a4a10" stroke-width="1"/>'; };
   const ICON = {
     poker: () => `<g transform="rotate(-40 24 24)"><rect x="4" y="22.4" width="34" height="3.2" rx="1.6" fill="#3a3e44"/><path d="M38 24c5 0 6 6 1 7" fill="none" stroke="#3a3e44" stroke-width="3" stroke-linecap="round"/><rect x="2" y="20" width="10" height="8" rx="3" fill="#b68a3a"/><path d="M6 24h28" stroke="#9aa4ae" stroke-width=".8" opacity=".7"/></g>`,
     matches: () => `<g transform="rotate(-18 24 24)"><rect x="8" y="16" width="32" height="18" rx="2" fill="#c8402a"/><rect x="8" y="16" width="32" height="5" fill="#f2d24a"/><rect x="26" y="9" width="2.6" height="14" fill="#e8d0a0"/><ellipse cx="27.3" cy="9" rx="2.4" ry="3" fill="#a0201a"/><rect x="11" y="29" width="26" height="3" fill="#5a2a1a" opacity=".6"/></g>`,
@@ -101,6 +103,21 @@ const Art = (() => {
     drawerKey: () => `<g transform="rotate(-20 24 24)">${keyShape('#d6a94a', '#6a4a10')}</g>`,
     uv: () => '<path d="M30 14L46 6v36l-16-8z" fill="#b48cff" opacity=".45"/><rect x="6" y="17" width="24" height="16" rx="4" fill="#2a2e34"/><rect x="26" y="14" width="6" height="22" rx="2" fill="#4a4e56"/><rect x="28" y="16" width="3" height="18" rx="1" fill="#c8a8ff"/><rect x="11" y="21" width="9" height="3" rx="1" fill="#8a6aff"/>',
     yardKey: () => `<g transform="rotate(-25 24 24)">${keyShape('#5a5e62', '#1a1c1e')}</g><rect x="6" y="30" width="14" height="10" rx="2" fill="#efe2c4" transform="rotate(-12 13 35)"/>`,
+    // the clockmaker's shop
+    loupe: () => '<path d="M14 13h20l-4 20H18z" fill="#2a2e34"/><path d="M17 15h3l-2 16h-2z" fill="#fff" opacity=".18"/><ellipse cx="24" cy="13" rx="10" ry="3.6" fill="#8aa8c0"/><ellipse cx="24" cy="13" rx="10" ry="3.6" fill="url(#gGlass)"/><ellipse cx="24" cy="13" rx="10" ry="3.6" fill="none" stroke="#c99a3e" stroke-width="1.6"/><ellipse cx="24" cy="33" rx="6" ry="2.4" fill="#1a1c20"/><path d="M18 24h12" stroke="#c99a3e" stroke-width="1.4"/>',
+    oilcan: () => '<path d="M30 30L44 12" stroke="#8a929c" stroke-width="3" stroke-linecap="round"/><path d="M10 40h24l-3-15H13z" fill="url(#gSteel)"/><path d="M13 25c2-7 16-7 18 0z" fill="#8a929c"/><rect x="20" y="15" width="4" height="4" rx="1" fill="#5a626c"/><rect x="10" y="38" width="24" height="3" rx="1" fill="#3a3e44"/><path d="M10 29c-5 0-5 8 0 8" stroke="#5a626c" stroke-width="2.4" fill="none"/><path d="M14 30h18" stroke="#c8402a" stroke-width="3"/>',
+    pendulum: () => '<g transform="rotate(-18 24 24)"><rect x="20" y="2" width="8" height="5" rx="1.4" fill="#8a6420"/><rect x="22.6" y="6" width="2.8" height="26" fill="url(#gGold)"/><circle cx="24" cy="37" r="9" fill="url(#gGold)"/><circle cx="24" cy="37" r="9" fill="none" stroke="#6a4a10" stroke-width="1.2"/><circle cx="21" cy="34" r="2.4" fill="#fff" opacity=".5"/></g>',
+    windKey: () => '<g transform="rotate(-30 24 24)"><path d="M4 15c0-5 8-5 12 0v18c-4 5-12 5-12 0z" fill="url(#gGold)"/><path d="M4 15c0-5 8-5 12 0v18c-4 5-12 5-12 0z" fill="none" stroke="#6a4a10" stroke-width="1"/><circle cx="10" cy="24" r="2.6" fill="#6a4a10"/><rect x="16" y="22" width="22" height="4" rx="1.2" fill="#c99a3e"/><rect x="36" y="19.5" width="8" height="9" rx="1.4" fill="#8a6420"/><rect x="38.6" y="22" width="2.8" height="4" fill="#2a1a04"/></g>',
+    // the star box
+    cloth: () => '<path d="M8 18c6-6 14 0 20-4s12-2 12 4l-2 18c-6 6-12 0-20 4S6 40 8 34z" fill="#5a7ac8"/><path d="M12 22c6 2 12-2 18 0M11 30c7 2 14-2 20 0" stroke="#3a5aa8" stroke-width="1.6" fill="none"/><path d="M28 14c4 6 2 16 10 22" stroke="#7a9ae8" stroke-width="1.4" fill="none" opacity=".7"/>',
+    tip: () => '<path d="M24 6l9 26H15z" fill="url(#gGold)"/><path d="M24 6l9 26H15z" fill="none" stroke="#6a4a10" stroke-width="1.2"/><rect x="21" y="32" width="6" height="8" rx="1" fill="#b68a3a"/><path d="M24 10l-5 18" stroke="#fff" stroke-width="1.2" opacity=".5"/>',
+    body: () => '<g transform="rotate(-30 24 24)">' + starPath(13, 24, 11, 4.6, 5, 1) + '<rect x="22" y="22" width="20" height="4" rx="1.2" fill="#e0b04a"/><rect x="34" y="25" width="3" height="6" fill="#e0b04a"/><rect x="38.5" y="25" width="2.6" height="4" fill="#e0b04a"/></g>',
+    starKey: () => '<g transform="rotate(-30 24 24)">' + starPath(13, 24, 11, 4.6, 5, 0) + '<rect x="22" y="22" width="20" height="4" rx="1.2" fill="#e0b04a"/><rect x="34" y="25" width="3" height="6" fill="#e0b04a"/><rect x="38.5" y="25" width="2.6" height="4" fill="#e0b04a"/></g>',
+    // the lighthouse
+    lampBody: () => lanternIcon(true, false),
+    wick: () => '<ellipse cx="24" cy="36" rx="15" ry="6" fill="#5a626c"/><rect x="9" y="24" width="30" height="12" fill="url(#gSteel)"/><ellipse cx="24" cy="24" rx="15" ry="6" fill="#3a3e44"/><ellipse cx="24" cy="24" rx="11" ry="4" fill="#efe6d0"/><ellipse cx="24" cy="24" rx="7" ry="2.6" fill="none" stroke="#c8bca0" stroke-width="1.4"/><path d="M30 22c6-6 8-12 4-16" stroke="#efe6d0" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    stencil: () => '<g transform="rotate(-8 24 24)"><rect x="6" y="10" width="36" height="28" rx="2" fill="#d8c8a0"/><rect x="6" y="10" width="36" height="28" rx="2" fill="none" stroke="#8a7650" stroke-width="1.2"/>' + [[13, 18], [20, 26], [27, 17], [34, 29], [15, 31], [31, 22]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="2.4" fill="#2a1c10"/>').join('') + '</g>',
+    projector: () => '<path d="M30 8L48 0v48L30 40z" fill="url(#gGlowWhite)" opacity=".5"/>' + [[40, 12], [44, 22], [38, 30], [45, 38]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="2.2" fill="#fff6c8"/>').join('') + '<g transform="translate(-4 0)">' + lanternIcon(true, true) + '</g><rect x="28" y="12" width="5" height="26" rx="1" fill="#d8c8a0"/>',
   };
   const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${(ICON[id] || ICON.pin)()}</svg>`;
 
@@ -110,10 +127,11 @@ const Art = (() => {
     let s = '';
     const n = pz.answer.length;
     for (let k = 0; k < n; k++) {
-      const x = cx + (k - (n - 1) / 2) * gap, v = st.v[k], prev = (v + pz.syms.length - 1) % pz.syms.length, next = (v + 1) % pz.syms.length;
-      s += `<g data-pz="${k}" class="pzk" role="button" aria-label="Wheel ${k + 1}: ${pz.syms[v]}">`
+      const sy = Array.isArray(pz.syms[0]) ? pz.syms[k] : pz.syms;   // a list per wheel, or one for all
+      const x = cx + (k - (n - 1) / 2) * gap, v = st.v[k], prev = (v + sy.length - 1) % sy.length, next = (v + 1) % sy.length;
+      s += `<g data-pz="${k}" class="pzk" role="button" aria-label="Wheel ${k + 1}: ${sy[v]}">`
         + R(x - w / 2 - 3, cy - 68, w + 6, 136, '#1c1208', 'rx="12"') + R(x - w / 2, cy - 64, w, 128, face, 'rx="10"')
-        + T(x, cy - 42, 15, dim, pz.syms[prev], 'font-family="Georgia,serif"') + T(x, cy + 2, 32, ink, pz.syms[v], 'font-family="Georgia,serif"') + T(x, cy + 44, 15, dim, pz.syms[next], 'font-family="Georgia,serif"')
+        + T(x, cy - 42, 15, dim, sy[prev], 'font-family="Georgia,serif"') + T(x, cy + 2, sy[v].length > 1 ? 26 : 32, ink, sy[v], 'font-family="Georgia,serif"') + T(x, cy + 44, 15, dim, sy[next], 'font-family="Georgia,serif"')
         + R(x - w / 2, cy - 64, w, 128, 'url(#gWheelShade)', 'rx="10" pointer-events="none"')
         + R(x - w / 2 - 3, cy - 68, w + 6, 136, 'transparent') + '</g>';
     }
@@ -233,10 +251,14 @@ const Art = (() => {
     <linearGradient id="gHoney" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8aa3a"/><stop offset=".5" stop-color="#c8861a"/><stop offset="1" stop-color="#8a5410"/></linearGradient>
     <linearGradient id="gHoneyTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4c460"/><stop offset="1" stop-color="#c8861a"/></linearGradient>
     <pattern id="pHex" width="17.32" height="30" patternUnits="userSpaceOnUse"><path d="M8.66 0L17.32 5V15L8.66 20L0 15V5zM8.66 20V30" fill="none" stroke="#5a3a0a" stroke-opacity=".35" stroke-width="1.2"/></pattern>
+    <linearGradient id="gStarBox" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3a7a"/><stop offset=".55" stop-color="#1a2456"/><stop offset="1" stop-color="#0e1434"/></linearGradient>
+    <linearGradient id="gStarTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2a60"/><stop offset="1" stop-color="#34468e"/></linearGradient>
+    <linearGradient id="gWhitewash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8b4a8"/><stop offset=".6" stop-color="#c8c4b6"/><stop offset="1" stop-color="#9a968a"/></linearGradient>
+    <linearGradient id="gWallClock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e3a2a"/><stop offset=".6" stop-color="#5a5238"/><stop offset="1" stop-color="#36301e"/></linearGradient>
     <linearGradient id="gWallPost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e2a2a"/><stop offset=".6" stop-color="#5a3a34"/><stop offset="1" stop-color="#34221f"/></linearGradient>
     <clipPath id="cFloor470"><rect y="470" width="360" height="170"/></clipPath>
     <clipPath id="cFloor500"><rect y="500" width="360" height="140"/></clipPath>`;
 
-  return { W, H, f, R, P, C, E, L, T, G, shadow, glow, vignette, grain, boards, room, icon, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
+  return { W, H, f, R, P, C, E, L, T, G, starPath, shadow, glow, vignette, grain, boards, room, icon, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
 })();
 globalThis.Art = Art;

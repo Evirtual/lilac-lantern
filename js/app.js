@@ -90,9 +90,16 @@ function fitOne(el, min = 10) {   // one line, smaller if it must: never a word 
   let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
   while (el.scrollWidth > el.clientWidth + .5 && fs > min && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
 }
-// the title stays on one line while it can (down to 13px); a long name on a narrow phone goes onto two balanced lines
+// the title stays on one line while it can (down to 13px); a long name on a narrow phone goes onto two balanced lines;
+// on a phone on its side it gets two lines at most in its column
 function fitTitle() {
-  const h = $('tTitle'); h.classList.remove('two'); fitOne(h, 13);
+  const h = $('tTitle'); h.classList.remove('two');
+  if (SIDE.matches && S.screen === 'play') {   // on its side the title has a narrow column of its own: two lines at most, above the clock
+    h.style.fontSize = ''; let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;
+    while ((h.offsetHeight > fs * 2.6 || h.scrollWidth > h.clientWidth + .5) && fs > 10 && k++ < 20) { fs -= .5; h.style.fontSize = fs + 'px'; }
+    return;
+  }
+  fitOne(h, 13);
   if (h.scrollWidth <= h.clientWidth + .5) return;
   h.classList.add('two');
   let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;   // smaller until no word sticks out and it takes two lines at most
@@ -370,7 +377,7 @@ async function tapSpot(id) {
 async function pressLock(key) {
   const L = LV(), run = RUN(), s = L.steps.find(x => x.kind === 'solve' && x.view === run.view);
   if (!s || busy || paused || run.done[s.id]) return;
-  const r = E.press(L, run, s.id, s.pz.type === 'dial' || s.pz.type === 'switches' ? +key : key);
+  const r = E.press(L, run, s.id, s.pz.type === 'dial' || s.pz.type === 'switches' || s.pz.type === 'grid' ? +key : key);
   SND.click();
   drawScene();
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }

@@ -86,19 +86,37 @@ const Engine = (() => {
   }
 
   // ---------- locks ----------
+  // a dial's symbols: one list for every wheel, or a list per wheel (a clock's hours and minutes)
+  const symsOf = (pz, k) => (Array.isArray(pz.syms[0]) ? pz.syms[k] : pz.syms);
+  // a star grid: a press flips that star and the ones beside it (up, down, left, right)
+  function gridFlip(pz, v, k) {
+    const n = pz.size, x = k % n, y = Math.floor(k / n);
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < n && b < n) v[b * n + a] ^= 1; }
+  }
+  // the fewest presses that turn a grid from v into its answer (every pattern of a 3 x 3 grid can be reached)
+  function gridPresses(pz, v) {
+    const N = pz.answer.length; let best = null;
+    for (let m = 0; m < 1 << N; m++) {
+      const w = [...v], ks = [];
+      for (let k = 0; k < N; k++) if (m >> k & 1) { gridFlip(pz, w, k); ks.push(k); }
+      if (w.every((x, i) => x === pz.answer[i]) && (!best || ks.length < best.length)) best = ks;
+    }
+    return best;
+  }
   function pzState(L, run, s) {
     const pz = s.pz;
-    if (!run.pz[s.id]) run.pz[s.id] = pz.type === 'dial' ? { v: [...pz.start] } : pz.type === 'keypad' ? { v: '' } : pz.type === 'switches' ? { v: pz.answer.map(() => 0) } : { v: [] };
+    if (!run.pz[s.id]) run.pz[s.id] = pz.type === 'dial' ? { v: [...pz.start] } : pz.type === 'keypad' ? { v: '' } : pz.type === 'switches' || pz.type === 'grid' ? { v: pz.answer.map(() => 0) } : { v: [] };
     return run.pz[s.id];
   }
   // one press on a lock: a dial wheel (its index), a keypad key ('0'-'9', 'C', 'OK'), an order button (its key)
-  // or a switch (its index): switches flip on and off, and open the lock once every one is set as the answer says
+  // or a switch (its index): switches flip on and off, and open the lock once every one is set as the answer says;
+  // or a star of a grid (its index), which flips its neighbours too
   function press(L, run, stepId, key) {
     const s = step(L, stepId), pz = s.pz, st = pzState(L, run, s);
     if (run.done[s.id]) return { solved: true, wrong: false, state: st, text: '' };
     let solved = false, wrong = false;
     if (pz.type === 'dial') {
-      st.v[key] = (st.v[key] + 1) % pz.syms.length;
+      st.v[key] = (st.v[key] + 1) % symsOf(pz, key).length;
       solved = st.v.every((x, i) => x === pz.answer[i]);
     } else if (pz.type === 'keypad') {
       if (key === 'C') st.v = '';
@@ -106,6 +124,9 @@ const Engine = (() => {
       else if (st.v.length < pz.answer.length) st.v += key;
     } else if (pz.type === 'switches') {
       st.v[key] = st.v[key] ? 0 : 1;
+      solved = st.v.every((x, i) => x === pz.answer[i]);
+    } else if (pz.type === 'grid') {
+      gridFlip(pz, st.v, key);
       solved = st.v.every((x, i) => x === pz.answer[i]);
     } else if (pz.type === 'order') {
       st.v.push(key);
@@ -152,7 +173,7 @@ const Engine = (() => {
   const nextLevel = L => levelsOf(L.type).find(x => x.n === L.n + 1) || null;
 
   return { LEVELS, TYPES, TYPE_ORDER, PLANNED, level, levelsOf, spot, step, freshRun, isDark, lightR, spotShown, spotHit, spotsIn, canGo, route, viewOf,
-    reachable, tap, combine, press, pzState, ready, nextStep, plan, hint, revealHint, fmtTime, nextLevel, apply };
+    reachable, tap, combine, press, pzState, symsOf, gridFlip, gridPresses, ready, nextStep, plan, hint, revealHint, fmtTime, nextLevel, apply };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 globalThis.Engine = Engine;
