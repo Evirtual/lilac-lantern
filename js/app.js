@@ -42,6 +42,8 @@ const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 // ---------- sound: a few made-up tones, nothing downloaded ----------
 let actx = null;
+// quiet as soon as the game is out of sight: another tab, another app, the screen off
+document.addEventListener('visibilitychange', () => { if (actx) document.hidden ? actx.suspend() : actx.resume(); });
 function tone(freqs, { dur = .12, type = 'sine', vol = .12, gap = .07, noise = false } = {}) {
   if (!S.sound || TEST) return;
   try {
@@ -660,7 +662,8 @@ if (TEST) window.__ll = {
   set fast(v) { fast = !!v; document.documentElement.classList.toggle('fast', fast); },
   setBeam, goHome, goLevels, goPlay,
 };
-try { if ('serviceWorker' in navigator && !TEST && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already
+    (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 })();
 
 showVersion(document.getElementById('ver'));

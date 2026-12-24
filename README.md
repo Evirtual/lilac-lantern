@@ -58,6 +58,8 @@ in the dark is a soft hole cut in a darkness layer, and marks that only show in 
 - `js/engine.js`: the rules, with no DOM: taps, combining, locks, the next step for hints, the whole way out
 - `js/art.js`: the drawing kit (materials, lights, item icons, locks); `js/scenes.js`: every view of every level
 - `js/app.js`: screens, the scene, the shelf, the light in the dark, hints, clock, saving and the Menu
+- `privacy.html`: the privacy policy, linked from the Menu (Rules, Free play) and needed by Google Play
+- `app/`: the Android app, made from these same files (see `app/README.md`)
 - `sw.js`, `precache.json`, `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`: offline cache and install
 - `tools/icons.html` draws the icons (`?save` with `npm run serve` running writes them)
 - `tools/og.html` draws `og-image.jpg`, the 1200x630 picture a shared link shows, from the main screen's own doorways; "Save" downloads it

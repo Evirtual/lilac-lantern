@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.evirtual.lilaclantern18",
+  "appName": "Lilac Lantern 18",
+  "webDir": "www",
+  "backgroundColor": "#120b1a",
+  "plugins": { "SystemBars": { "insetsHandling": "disable", "style": "DARK" } }
+}
