@@ -109,7 +109,7 @@ const LevelData = [
       { id: 'pinhole', view: 'back', hit: [156, 252, 48, 48] },
       { id: 'keyhole', view: 'back', hit: [156, 372, 48, 64] },
       { id: 'drawer', view: 'right', hit: [114, 336, 132, 56] },
-      { id: 'lensSpot', view: 'right', hit: [140, 392, 80, 40], showAfter: 'drawer', glint: [180, 410] },
+      { id: 'lensSpot', view: 'right', hit: [136, 346, 88, 44], showAfter: 'drawer', glint: [180, 368] },
       { id: 'eye', view: 'front', hit: [130, 246, 100, 100] },
       { id: 'plate', view: 'front', hit: [106, 364, 148, 56], go: 'phases', goAfter: 'eye', goUntil: 'phases', say: 'Four little brass moons. They won\u2019t press' },
       { id: 'lid', view: 'front', hit: [56, 150, 248, 76], go: 'inside', goAfter: 'phases', say: 'The lid is shut tight' },
@@ -300,8 +300,8 @@ const LevelData = [
       bottle: { name: 'Corked bottle' }, chestKey: { name: 'Anchor key' },
     },
     spots: [
-      { id: 'roseSpot', view: 'front', hit: [128, 268, 104, 104], go: 'rose', goUntil: 'rose' },
-      { id: 'lidSpot', view: 'front', hit: [56, 150, 248, 100], go: 'lid' },   // the lid and the number lock on its edge
+      { id: 'roseSpot', view: 'front', hit: [126, 276, 108, 108], go: 'rose', goUntil: 'rose' },
+      { id: 'lidSpot', view: 'front', hit: [56, 150, 248, 124], go: 'lid', moved: { after: 'lidDial', hit: [50, 90, 260, 184] } },   // the lid and the number lock under its edge; lifted, the lid and the inside
       { id: 'glassSpot', view: 'front', hit: [92, 412, 84, 44], showAfter: 'rose', glint: [134, 432] },
       { id: 'screwSpot', view: 'front', hit: [184, 412, 84, 44], showAfter: 'rose', glint: [226, 432] },
       { id: 'drawer', view: 'front', hit: [92, 404, 176, 52], hideAfter: 'rose', say: 'A drawer with no handle. It won\u2019t open' },
@@ -310,7 +310,7 @@ const LevelData = [
       { id: 'rope', view: 'left', hit: [116, 260, 128, 70], say: 'A rope handle, pulled out' },
       { id: 'coinSpot', view: 'left', hit: [148, 486, 64, 36], showAfter: 'rope', glint: [180, 502] },
       { id: 'keyhole', view: 'left', hit: [156, 360, 48, 64] },
-      { id: 'bottleSpot', view: 'lid', hit: [96, 436, 168, 64], showAfter: 'lidDial', glint: [180, 466] },
+      { id: 'bottleSpot', view: 'lid', hit: [112, 146, 140, 74], showAfter: 'lidDial', glint: [182, 186] },
     ],
     steps: [
       { id: 'rope', kind: 'open', spot: 'rope', say: 'The rope handle pulls out. A coin drops from its slot',
@@ -500,18 +500,18 @@ const LevelData = [
       beeHead: { name: 'Bee key head' }, hiveKey: { name: 'Bee key' },
     },
     spots: [
-      { id: 'lidSpot', view: 'front', hit: [56, 150, 248, 76], go: 'lid' },
-      { id: 'combSpot', view: 'front', hit: [110, 262, 140, 136], go: 'comb', goUntil: 'comb' },
+      { id: 'lidSpot', view: 'front', hit: [56, 150, 248, 122], go: 'lid', moved: { after: 'lidDial', hit: [50, 90, 260, 184] } },
+      { id: 'combSpot', view: 'front', hit: [110, 276, 140, 126], go: 'comb', goUntil: 'comb' },
       { id: 'drawer', view: 'front', hit: [110, 408, 140, 46], hideAfter: 'comb', say: 'A thin drawer with no handle' },
-      { id: 'bitSpot', view: 'front', hit: [130, 410, 100, 42], showAfter: 'comb', glint: [180, 431] },
+      { id: 'bitSpot', view: 'front', hit: [124, 410, 112, 56], showAfter: 'comb', glint: [180, 438] },
       { id: 'tab', view: 'right', hit: [150, 404, 60, 44], say: '\u201cCount our bees as you turn, from the right\u201d' },
       { id: 'pinhole', view: 'back', hit: [156, 276, 48, 48] },
       { id: 'bowSpot', view: 'back', hit: [140, 410, 80, 42], showAfter: 'poke', glint: [180, 431] },
       { id: 'needleSpot', view: 'left', hit: [236, 404, 70, 36], glint: [271, 422] },
-      { id: 'slider', view: 'left', hit: [130, 270, 100, 100], say: 'The bee plate, slid up', moved: { after: 'slider', hit: [130, 196, 100, 96] } },
+      { id: 'slider', view: 'left', hit: [130, 270, 100, 100], say: 'The bee plate, slid away into the box', moved: { after: 'slider', hit: [212, 266, 26, 108] } },
       { id: 'keyhole', view: 'left', hit: [156, 300, 48, 56], showAfter: 'slider' },
-      { id: 'stemSpot', view: 'lid', hit: [96, 436, 100, 64], showAfter: 'lidDial', glint: [146, 468] },
-      { id: 'flower', view: 'lid', hit: [204, 430, 84, 78], showAfter: 'lidDial', say: 'A pressed flower. Some petals are dyed gold' },
+      { id: 'stemSpot', view: 'lid', hit: [100, 150, 96, 70], showAfter: 'lidDial', glint: [146, 186] },
+      { id: 'flower', view: 'lid', hit: [214, 146, 82, 72], showAfter: 'lidDial', say: 'A pressed flower. Some petals are dyed gold' },
     ],
     steps: [
       { id: 'tab', kind: 'open', spot: 'tab', say: 'A slip of paper: \u201cCount our bees as you turn\u201d',
@@ -536,7 +536,7 @@ const LevelData = [
         hints: ['A key in pieces.', 'The key stem and the key bit.', 'Tap the stem, then the bit.'] },
       { id: 'key', kind: 'combine', items: ['blade', 'beeHead'], make: 'hiveKey', say: 'The bee head clicks on. A whole key',
         hints: ['The key still needs its head.', 'The half key and the bee head.', 'Tap the half key, then the bee head.'] },
-      { id: 'slider', kind: 'open', spot: 'slider', needs: ['comb'], say: 'The bee plate slides up. A keyhole', locked: 'A carved bee plate. It won\u2019t move yet',
+      { id: 'slider', kind: 'open', spot: 'slider', needs: ['comb'], say: 'The bee plate slides away into the box. A keyhole', locked: 'A carved bee plate. It won\u2019t move yet',
         hints: ['Something moved inside when the comb lit.', 'The bee plate on the left side.', 'Slide the bee plate on the left side.'] },
       { id: 'out', kind: 'use', spot: 'keyhole', item: 'hiveKey', needs: ['slider'], escape: true, locked: 'A keyhole shaped like a bee',
         hints: ['A bee key, a bee keyhole.', 'Behind the bee plate on the left.', 'Hold the bee key and tap the keyhole.'] },
@@ -706,11 +706,11 @@ const LevelData = [
     spots: [
       // the front: the star panel, and the drawer under it
       { id: 'starsSpot', view: 'front', hit: [80, 238, 200, 160], go: 'stars', goUntil: 'stars' },
-      { id: 'tipSpot', view: 'front', hit: [92, 410, 80, 56], showAfter: 'stars', glint: [132, 438] },
+      { id: 'tipSpot', view: 'front', hit: [92, 410, 92, 58], showAfter: 'stars', glint: [132, 438] },
       { id: 'card', view: 'front', hit: [188, 410, 84, 56], showAfter: 'stars', say: 'A card: WAKE THE MOONS, SMALLEST FIRST' },
       // the right side: a slat that slides
-      { id: 'slat', view: 'right', hit: [88, 250, 184, 56], say: 'A slat, slid aside' },
-      { id: 'clothSpot', view: 'right', hit: [116, 318, 128, 64], showAfter: 'slat', glint: [180, 350] },
+      { id: 'slat', view: 'right', hit: [88, 250, 184, 56], say: 'The slat, slid away into the box', moved: { after: 'slat', hit: [254, 246, 26, 64] } },
+      { id: 'clothSpot', view: 'right', hit: [100, 252, 148, 52], showAfter: 'slat', glint: [168, 279] },
       { id: 'feet', view: 'right', hit: [40, 474, 280, 40], say: 'Little brass feet, shaped like comets' },
       // the back: painted glass under soot, and a star-shaped keyhole
       { id: 'sky', view: 'back', hit: [70, 242, 220, 150], say: 'Gold stars on black glass, in a pattern' },

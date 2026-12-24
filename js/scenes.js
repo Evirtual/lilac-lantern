@@ -157,14 +157,86 @@ const Scenes = (() => {
   };
 
   // ------------------------------------------------------------------ THE MOON BOX
+  // ---- shared by the four puzzle boxes: each box is one solid box turned in the hands, face on, its lid seen from above
+  // the light falls from one side (the candle or the lamp) on every face, so the box reads as the same box as it turns
+  const bxDefs = '<defs><linearGradient id="bxShadeL" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>'
+    + '<linearGradient id="bxShadeR" x1="1" x2="0"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>'
+    + '<linearGradient id="bxDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient></defs>';
+  // the face and the lid shaded from the lit side, with a lit edge on that side and a dark one on the other
+  const bxShade = (side = 'L') => P('M66 150h228l16 76H50z', `url(#bxShade${side})`, 'opacity=".7" pointer-events="none"') + R(50, 226, 260, 246, `url(#bxShade${side})`, 'pointer-events="none"')
+    + R(side === 'L' ? 50 : 307, 226, 3, 246, '#fff', 'opacity=".12" pointer-events="none"') + R(side === 'L' ? 307 : 50, 226, 3, 246, '#000', 'opacity=".3" pointer-events="none"');
+  // a box with a flat bottom sits on its cloth: a tight dark line where it touches, a soft shadow away from the light
+  const bxRest = (side = 'L') => shadow(side === 'L' ? 196 : 164, 490, 176, 20, .55) + shadow(180, 474, 136, 6, .85);
+  // a drawer pulled out towards you, from its hole [x, y, w, h]: the hole's edges run down to the drawer's front, which is
+  // the hole's size again a little nearer; what lies in it (inside) is drawn before the front, so it sits in the drawer
+  function bxDrawer(x, y, w, h, { deep = 60, front = '#3a2010', fx = '', wall = '#1a0c06', floor = '#3a1a2a', knob = 'url(#gBrassRim)', inside = '' } = {}) {
+    const fy = y + deep, fh = Math.round(h * .94);
+    return R(x - 2, y - 2, w + 4, 6, '#05040a', 'opacity=".8"')
+      + P(`M${x} ${y}h${w}l8 ${deep}H${x - 8}z`, wall) + P(`M${x + 8} ${y + 6}h${w - 16}l6 ${deep - 10}H${x + 2}z`, floor, 'filter="url(#fCloth)"')
+      + P(`M${x + 8} ${y + 6}h${w - 16}l6 ${deep - 10}H${x + 2}z`, 'url(#bxDeep)', 'opacity=".6"')
+      + P(`M${x} ${y}l-8 ${deep}h6l8-${deep - 4}z`, '#fff', 'opacity=".08"') + P(`M${x + w} ${y}l8 ${deep}h-6l-8-${deep - 4}z`, '#000', 'opacity=".3"')
+      + inside
+      + shadow(x + w / 2, fy + fh + 4, w / 2 + 6, 5, .6) + R(x - 8, fy, w + 16, fh, front, `rx="3" ${fx}`) + R(x - 8, fy, w + 16, 3, '#fff', 'opacity=".15"') + R(x - 8, fy, w + 16, fh, 'none', 'rx="3" stroke="#000" stroke-opacity=".35" stroke-width="1.5"')
+      + (knob ? C(x + w / 2, fy + fh / 2, 6, knob) : '');
+  }
+  // close to the front of a chest whose lid shuts with a hasp: the lock body with its number wheels is fixed on the face,
+  // and a brass strap from the lid drops into it. Shut: the lid's top going away above, its thick edge, the seam.
+  // Open: the lid has gone up and back, taking its strap; you see over the front edge into the box, where contents lie
+  function bxLockUp(st, stepId, { open, top, topFx = '', edge, face, faceFx = '', bands = [], band = 'url(#gGold)', trim = 'url(#gGold)', light = 'L',
+    lidIn, lidInFx = '', wall, floor, floorFx = 'filter="url(#fCloth)"', title = '', ink = '#2a1808', contents = '', topOver = '', faceOver = '' }) {
+    let s = bxDefs;
+    if (!open) {
+      s += R(0, 0, W, 196, top, topFx) + topOver + R(0, 0, W, 196, 'url(#bxDeep)', 'opacity=".45"');
+      s += bands.map(x => P(`M${x - 16 + (180 - x) * .1} 0h32l${(x - 180) * .1} 196h-32z`, band) + P(`M${x - 16 + (180 - x) * .1} 0h32l${(x - 180) * .1} 196h-32z`, 'url(#bxDeep)', 'opacity=".35"')).join('');
+      s += R(0, 196, W, 30, edge, topFx) + R(0, 196, W, 3, '#fff', 'opacity=".2"') + R(0, 220, W, 6, trim) + bands.map(x => R(x - 16, 196, 32, 30, band)).join('');
+      if (title) s += T(180, 150, 13, ink, title, 'letter-spacing="3.5" font-family="Georgia,serif" opacity=".8"');
+    } else {
+      s += R(0, 0, W, 230, '#0a0806');
+      // the lid's inside, leaning back on its hinges
+      s += P('M30 0h300l-6 118H36z', lidIn, lidInFx) + topOver + P('M30 0h300l-6 118H36z', '#000', 'opacity=".3"') + bands.map(x => P(`M${x - 16 + (x - 180) * .05} 0h32l${-(x - 180) * .05} 118h-32z`, band, 'opacity=".8"')).join('');
+      // over the front edge, into the box: the back wall, the floor, the side walls
+      s += P('M36 118h288l36 104H0z', '#0a0604') + P('M36 118h288l-8 24H44z', wall) + P('M44 142h272l30 80H14z', floor, floorFx) + P('M44 142h272l30 80H14z', 'url(#bxDeep)', 'opacity=".5"')
+        + P('M36 118l8 24-30 80H0z', '#000', 'opacity=".45"') + P('M324 118l-8 24 30 80h14z', '#000', 'opacity=".6"') + R(36, 114, 288, 5, trim) + glow(180, 170, 120, 'Warm', .25);
+      s += contents;
+      s += R(0, 218, W, 8, edge, topFx) + R(0, 218, W, 2, '#fff', 'opacity=".25"');
+    }
+    s += R(0, 226, W, 4, '#000', 'opacity=".7"') + R(0, 230, W, 410, face, faceFx) + faceOver + R(0, 230, W, 34, '#000', 'opacity=".3"');
+    // the lock body, its slot for the strap, the wheels
+    s += shadow(184, 412, 110, 10, .55) + R(96, 248, 168, 152, 'url(#gBrassBody)', 'rx="14"') + R(96, 248, 168, 152, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"') + R(166, 252, 28, 8, '#1a1208', 'rx="3"');
+    s += wheels(lockOf(st, stepId).pz, st.pz, 180, 330, { w: 44, gap: 52 });
+    if (!open) s += R(162, 170, 36, 12, 'url(#gGold)', 'rx="5"') + R(168, 176, 24, 80, 'url(#gBrassBody)', 'rx="4"') + R(168, 176, 24, 80, 'none', 'rx="4" stroke="#5a3e10" stroke-width="1.5"') + C(180, 194, 3, '#5a3e10') + shadow(182, 258, 16, 3, .5);
+    return s + R(0, 0, W, H, `url(#bxShade${light})`, 'opacity=".5" pointer-events="none"');
+  }
+  // the same lock seen on the front of the box, small: the lid's strap over the seam into the lock body with three windows;
+  // once open, the strap has gone up with the lid and the windows show the numbers it was set to
+  function bxFrontLock(open, nums) {
+    let s = shadow(182, 272, 40, 4, .5) + R(146, 236, 68, 34, 'url(#gBrassBody)', 'rx="6"') + R(146, 236, 68, 34, 'none', 'rx="6" stroke="#5a3e10" stroke-width="2"');
+    [0, 1, 2].forEach(i => { const x = 158 + i * 22;
+      s += R(x - 8, 242, 16, 22, '#1a1208', 'rx="3"') + R(x - 6, 244, 12, 18, '#efe2c4', 'rx="2"') + T(x, 253, 11, open ? '#3a2410' : '#3a241080', open ? nums[i] : '?', 'font-family="Georgia,serif"'); });
+    if (!open) s += R(170, 206, 20, 34, 'url(#gBrassBody)', 'rx="3"') + R(170, 206, 20, 34, 'none', 'rx="3" stroke="#5a3e10" stroke-width="1.2"') + C(180, 216, 2, '#5a3e10');
+    return s;
+  }
+  // a pin or needle pushed into a hole, seen end on: only its head shows
+  const bxPinIn = (x, y, col = '#e8c86a') => C(x, y, 4.4, col) + C(x - 1.2, y - 1.2, 1.4, '#fff', 'opacity=".7"');
+  // a lid lifted on its hinges at the back: the inside of the box below, the lid's own inside leaning back above it
+  function bxOpenLid({ inner = '#1a0c06', wall = 'url(#gWood)', lid = 'url(#gWoodLt)', lidFx = '', bands = [], glowCol = 'Warm' } = {}) {
+    return P('M66 150h228l16 76H50z', inner) + P('M66 150h228l-4 22H70z', wall, 'opacity=".9"') + P('M66 150h228l16 76H50z', 'url(#bxDeep)', 'opacity=".5"')
+      + P('M66 150h228l16 76H50z', 'none', 'stroke="#000" stroke-opacity=".5" stroke-width="3"') + glow(180, 196, 90, glowCol, .35)
+      + P('M66 150L78 92h204l12 58z', lid, lidFx) + P('M66 150L78 92h204l12 58z', '#000', 'opacity=".35"') + P('M66 150L78 92h204l12 58z', 'none', 'stroke="#000" stroke-opacity=".45" stroke-width="2"')
+      + bands.map(x => P(`M${x - 8} 150l${(x - 180) * .06 + 2} -58h12l${(x - 180) * .06 + 2} 58z`, 'url(#gGold)', 'opacity=".85"')).join('')
+      + R(66, 148, 228, 4, '#000', 'opacity=".5"');
+  }
+
   // the box on a velvet cloth, face on, its lid seen from above; the candle beside it is the only light
   function boxScene(st, face, inner) {
     let s = R(0, 0, W, H, '#0c0814') + glow(180, 280, 360, 'Warm', .25)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
       + P('M10 448h340l10 192H0z', 'url(#gVelvet)', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
-    s += shadow(180, 500, 160, 22, .75);
-    const foot = x => shadow(x, 504, 22, 5, .6) + E(x, 488, 20, 18, 'url(#gBrassRim)') + E(x, 482, 10, 6, '#fff', 'opacity=".25"');
-    s += foot(82) + (face === 'front' && done(st, 'foot') ? '' : foot(278));
+    s += bxDefs + shadow(196, 500, 160, 22, .75);
+    // four ball feet, two seen on each side; the turned one (front right) is the right view's left foot too
+    const foot = x => shadow(x + 4, 504, 22, 5, .6) + E(x, 488, 20, 18, 'url(#gBrassRim)') + E(x - 5, 481, 9, 6, '#fff', 'opacity=".25"');
+    const gone = done(st, 'foot') && { front: 278, right: 82 }[face];
+    s += [82, 278].map(x => x === gone ? R(x - 6, 470, 12, 10, 'url(#gGold)', 'rx="2"') + [473, 476].map(y => Ln(x - 6, y, x + 6, y, '#5a3e10', 1)).join('') : foot(x)).join('');
     // the lid, then the face
     s += P('M66 150h228l16 76H50z', 'url(#gLacquerTop)') + P('M66 150h228l16 76H50z', '#000', 'filter="url(#fGrain)"') + P('M78 158h204l11 60H67z', 'none', 'stroke="#d6a94a" stroke-opacity=".55" stroke-width="2"')
       + moon('crescent', 180, 188, 16, '#e8c86a', 'transparent');
@@ -173,7 +245,7 @@ const Scenes = (() => {
       + R(62, 242, 236, 214, 'none', 'stroke="#d6a94a" stroke-opacity=".5" stroke-width="2" rx="4"');
     // stars painted in gold
     for (const [x, y, r] of [[78, 262, 2], [284, 268, 1.6], [90, 436, 1.4], [272, 440, 2], [70, 350, 1.2], [292, 352, 1.4]]) s += C(x, y, r, '#f3d68a', 'opacity=".8"');
-    s += inner;
+    s += bxShade('L') + inner;
     if (done(st, 'out')) s += glow(180, 470, 260, 'White', .9);
     return s + glow(-60, 300, 420, 'Candle', .9) + vignette(1.1);
   }
@@ -184,44 +256,50 @@ const Scenes = (() => {
       if (glass) s += st.L.shown.map((k, i) => moon(k, 147 + i * 22, 296, 9, '#f4ecd0', '#0a1034')).join('') + C(180, 296, 44, 'url(#gGlass)') + glow(180, 296, 60, 'White', .25);
       else s += C(180, 296, 44, '#000', 'opacity=".6"') + P('M150 276a40 40 0 0 1 30-18', 'none', 'stroke="#fff" stroke-opacity=".12" stroke-width="3"');
       s += R(106, 364, 148, 56, 'url(#gBrassBody)', 'rx="10"') + ['new', 'crescent', 'half', 'full'].map((k, i) => C(128 + i * 35, 392, 13, '#2a1a04') + moon(k, 128 + i * 35, 392, 10, '#f3d68a', '#1a1208')).join('');
-      if (done(st, 'foot')) s += '<g transform="translate(316 512) rotate(30)">' + E(0, 0, 20, 16, 'url(#gBrassRim)') + '</g>' + E(278, 492, 16, 6, '#0a0604')
+      // the turned foot lies on its side by the box, its hollow showing; the crescent it held beside it
+      if (done(st, 'foot')) s += shadow(318, 522, 24, 6, .6) + '<g transform="translate(316 510) rotate(-70)">' + E(0, 0, 20, 17, 'url(#gBrassRim)') + E(0, -13, 9, 4, '#140a02') + E(4, 4, 7, 5, '#fff', 'opacity=".2"') + '</g>'
         + (done(st, 'bow') ? '' : item('bow', 280, 528, .9, -20));
       return boxScene(st, 'front', s);
     },
     right(st) {
       const open = done(st, 'drawer');
-      let s = [[120, 280], [240, 280], [180, 254]].map(([x, y]) => C(x, y, 3, '#f3d68a', 'opacity=".7"')).join('') + P('M118 300c20 14 104 14 124 0', 'none', 'stroke="#d6a94a" stroke-opacity=".45" stroke-width="2"');
-      if (!open) s += R(114, 336, 132, 56, '#0e0a1a', 'rx="4"') + R(118, 340, 124, 48, 'url(#gLacquerSide)', 'rx="3"') + C(180, 364, 7, 'url(#gBrassRim)');
-      else {
-        s += R(114, 336, 132, 56, '#05040a', 'rx="4"') + P('M100 384h160l12 64H88z', '#1a1032') + P('M108 392h144l8 46H100z', '#3a1a2a', 'filter="url(#fCloth)"') + R(88, 440, 184, 18, 'url(#gLacquerSide)', 'rx="3"') + C(180, 449, 6, 'url(#gBrassRim)');
-        if (!done(st, 'lens')) s += E(180, 412, 26, 10, '#1e3a8a') + E(180, 412, 26, 10, 'url(#gGlass)') + E(180, 412, 26, 10, 'none', 'stroke="#c99a3e" stroke-width="2"');
-      }
+      // a little constellation inlaid in gold
+      const cs = [[112, 276], [146, 258], [182, 270], [214, 252], [248, 284]];
+      let s = cs.slice(1).map(([x, y], i) => Ln(cs[i][0], cs[i][1], x, y, '#d6a94a', 1, 'stroke-opacity=".4"')).join('') + cs.map(([x, y], i) => Art.starPath(x, y, i % 2 ? 4 : 5.5, 2, 5, 0)).join('');
+      if (!open) s += R(114, 336, 132, 56, '#0e0a1a', 'rx="4"') + R(118, 340, 124, 48, 'url(#gLacquerSide)', 'rx="3"') + R(118, 340, 124, 2, '#fff', 'opacity=".12"') + C(180, 364, 7, 'url(#gBrassRim)');
+      else s += bxDrawer(114, 336, 132, 56, { deep: 58, front: 'url(#gLacquerSide)', wall: '#140a22', floor: '#3a1a2a',
+        inside: done(st, 'lens') ? '' : shadow(180, 374, 28, 5, .5) + E(180, 368, 26, 10, '#1e3a8a') + E(180, 368, 26, 10, 'url(#gGlass)') + E(180, 368, 26, 10, 'none', 'stroke="#c99a3e" stroke-width="2"') + E(172, 365, 8, 2.4, '#fff', 'opacity=".5"') });
       return boxScene(st, 'right', s);
     },
     back(st) {
       const poked = done(st, 'poke');
       let s = C(180, 276, 20, 'url(#gBrassRim)') + [0, 60, 120, 180, 240, 300].map(a => { const x = 180 + 22 * Math.cos(a * Math.PI / 180), y = 276 + 22 * Math.sin(a * Math.PI / 180); return E(x, y, 6, 4, '#d6a94a', `transform="rotate(${a} ${x} ${y})" opacity=".7"`); }).join('')
-        + C(180, 276, 3, '#05040a') + (poked ? R(179, 252, 2, 22, '#e8c86a') : '');
+        + C(180, 276, 3, '#05040a') + (poked ? bxPinIn(180, 276) : '');
       s += R(156, 372, 48, 64, 'url(#gBrassBody)', 'rx="8"') + P('M186 388a14 14 0 1 0 0 28a10 10 0 1 1 0-28z', '#05040a');
       s += T(180, 334, 12, '#d6a94a', 'BY MOONLIGHT ONLY', 'letter-spacing="2.5" font-family="Georgia,serif" opacity=".7"');
       return boxScene(st, 'back', s);
     },
     left(st) {
       const slid = done(st, 'slide');
-      let s = '';
-      if (slid) s += R(112, 262, 136, 130, '#05040a', 'rx="3"') + R(118, 268, 124, 118, '#140c26') + (done(st, 'pin') ? '' : Ln(146, 328, 214, 318, '#d6a94a', 2.6) + C(214, 318, 4, '#e8c86a'));
-      s += `<g${slid ? ' transform="translate(0 -70)"' : ''}>` + R(112, 262, 136, 130, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(112, 262, 136, 130, 'none', 'rx="3" stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
-        + moon('full', 180, 327, 22, '#e8dcb8', '#000') + '</g>';
+      // a panel of paler wood set in the lacquer, in gold-lipped grooves top and bottom; it slides away into the box
+      // through a slit at its right edge, leaving its end in the slit
+      let s = R(108, 256, 144, 6, 'url(#gGold)', 'rx="2"') + R(108, 392, 144, 6, 'url(#gGold)', 'rx="2"');
+      if (slid) s += R(112, 262, 136, 130, '#05040a') + R(116, 262, 128, 130, 'url(#bxDeep)') + R(116, 266, 4, 122, '#fff', 'opacity=".06"')
+        + (done(st, 'pin') ? '' : shadow(182, 330, 36, 4, .6) + Ln(146, 328, 214, 318, '#d6a94a', 2.6) + C(214, 318, 4, '#e8c86a') + C(146, 328, 1.6, '#fff', 'opacity=".6"'))
+        + R(236, 262, 12, 130, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(236, 262, 12, 130, '#000', 'opacity=".25"');
+      else s += R(112, 262, 136, 130, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(112, 262, 136, 130, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
+        + R(112, 262, 4, 130, '#fff', 'opacity=".12"') + moon('full', 180, 327, 22, '#e8dcb8', '#000');
+      s += R(248, 258, 4, 138, '#05040a');   // the slit it slides into
       return boxScene(st, 'left', s);
     },
     phases(st) {
       const pz = lockOf(st, 'phases').pz, solved = done(st, 'phases');
       let s = R(0, 0, W, H, 'url(#gLacquer)') + R(0, 0, W, H, '#000', 'filter="url(#fGrain)"');
       for (let i = 0; i < 40; i++) s += C((i * 89) % 360, (i * 157) % 640, (i % 3) * .6 + .6, '#f3d68a', 'opacity=".5"');
-      s += shadow(180, 472, 160, 18, .7) + R(24, 200, 312, 260, 'url(#gBrassBody)', 'rx="26"') + R(24, 200, 312, 260, '#000', 'rx="26" filter="url(#fGrain)"') + R(24, 200, 312, 260, 'none', 'rx="26" stroke="#5a3e10" stroke-width="2"');
+      s += shadow(180, 472, 160, 18, .7) + R(36, 200, 288, 260, 'url(#gBrassBody)', 'rx="26"') + R(36, 200, 288, 260, '#000', 'rx="26" filter="url(#fGrain)"') + R(36, 200, 288, 260, 'none', 'rx="26" stroke="#5a3e10" stroke-width="2"');
       s += progress(pz.answer.length, st.pz.v.length, solved, 180, 244);
       pz.keys.forEach((k, i) => {
-        const x = 66 + i * 76, y = 352, d = solved || st.pz.v.includes(k) ? 4 : 0;
+        const x = 72 + i * 72, y = 352, d = solved || st.pz.v.includes(k) ? 4 : 0;
         s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k} moon">` + shadow(x, y + 30, 32, 8, .6) + C(x, y + d, 34, 'url(#gBrassRim)') + C(x, y + d, 27, '#2a1a04')
           + moon(k, x, y + d, 22, '#f4ecd0', '#141a30') + C(x, y + d, 27, 'url(#gDome)', 'opacity=".4"') + C(x, y, 36, 'transparent') + '</g>';
       });
@@ -231,7 +309,10 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, '#0c0814') + P('M40 30h280l-12 110H52z', 'url(#gLacquerTop)') + P('M52 40h256l-10 90H62z', '#120a22');
       for (let i = 0; i < 18; i++) s += C(64 + (i * 47) % 230, 52 + (i * 31) % 70, (i % 3) * .6 + .7, '#f3d68a', 'opacity=".7"');
       s += moon('crescent', 260, 80, 14, '#e8c86a', 'transparent');
-      s += R(36, 140, 288, 420, 'url(#gLacquer)', 'rx="6"') + R(52, 156, 256, 388, 'url(#gVelvet)', 'rx="4" filter="url(#fCloth)"') + R(52, 156, 256, 30, '#000', 'opacity=".4"');
+      // looking down into the box: its rim, the four inside walls going down, the velvet floor
+      s += bxDefs + shadow(184, 566, 170, 16, .7) + R(36, 140, 288, 420, 'url(#gLacquer)', 'rx="6"') + R(36, 140, 288, 420, '#000', 'rx="6" filter="url(#fGrain)"') + R(36, 140, 288, 5, 'url(#gGold)', 'rx="2"')
+        + R(48, 152, 264, 396, '#120a22') + P('M48 152h264l-22 24H70z', '#2a1a40') + P('M48 152l22 24v350l-22 22z', '#1a1030') + P('M312 152l-22 24v350l22 22z', '#0a0614') + P('M48 548l22-22h220l22 22z', '#08040e')
+        + R(70, 176, 220, 350, 'url(#gVelvet)', 'filter="url(#fCloth)"') + R(70, 176, 220, 350, 'url(#bxShadeL)', 'opacity=".6"') + R(70, 176, 220, 24, '#000', 'opacity=".35"');
       // the note, folded open
       s += shadow(184, 294, 80, 8, .5) + '<g transform="rotate(-3 180 246)">' + R(96, 196, 168, 100, '#f1e6cc', 'rx="2"') + R(96, 196, 168, 100, '#000', 'filter="url(#fGrain)"')
         + T(180, 230, 15, '#4a3020', 'Three feet stand firm.', 'font-family="Georgia,serif" font-style="italic" font-weight="400"') + T(180, 258, 15, '#4a3020', 'One turns.', 'font-family="Georgia,serif" font-style="italic" font-weight="400"') + '</g>';
@@ -547,12 +628,13 @@ const Scenes = (() => {
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
       + P('M14 452h332l14 188H0z', '#d8c8a0') + P('M14 452h332l14 188H0z', '#000', 'filter="url(#fGrain)" opacity=".7"')
       + P('M40 500c40-20 80 10 120-6s70-14 110 4 40 30 60 20', 'none', 'stroke="#6a5a40" stroke-opacity=".5" stroke-width="2"') + P('M60 560c50-10 90 8 150-2s90 4 130-6', 'none', 'stroke="#6a5a40" stroke-opacity=".4" stroke-width="2" stroke-dasharray="4 4"');
-    s += shadow(180, 500, 160, 22, .75);
-    // the chest: lid seen from above, then the face; brass corners and bands
-    s += P('M66 150h228l16 76H50z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + P('M66 150h228l16 76H50z', '#000', 'opacity=".2"') + [118, 242].map(x => P(`M${x - 8} 150h16l3 76h-22z`, 'url(#gGold)')).join('');
+    s += bxDefs + bxRest('R');
+    // the chest: lid seen from above (lifted once its lock is open), then the face; brass corners and bands
+    if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1208', wall: 'url(#gWoodLt)', lid: 'url(#gWood)', lidFx: 'filter="url(#fWood)"', bands: [118, 242] });
+    else s += P('M66 150h228l16 76H50z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + P('M66 150h228l16 76H50z', '#000', 'opacity=".2"') + [118, 242].map(x => P(`M${x - 8} 150h16l3 76h-22z`, 'url(#gGold)')).join('');
     s += R(50, 226, 260, 246, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(50, 226, 260, 246, '#000', 'opacity=".15"') + R(50, 226, 260, 8, 'url(#gGold)') + R(50, 464, 260, 8, 'url(#gGold)');
     for (const [x, y] of [[50, 226], [278, 226], [50, 440], [278, 440]]) s += R(x, y, 32, 32, 'url(#gGold)', 'rx="3"') + C(x + 16, y + 16, 3, '#6a4a10');
-    s += inner;
+    s += bxShade('R') + inner;
     if (done(st, 'out')) s += glow(180, 230, 260, 'White', .9);
     return s + glow(400, 180, 460, 'Candle', .8) + vignette(1.1);
   }
@@ -560,22 +642,14 @@ const Scenes = (() => {
   const chest = {
     front(st) {
       const open = done(st, 'rose');
-      let s = C(180, 320, 54, 'url(#gBrassRim)') + C(180, 320, 46, '#efe2c4') + C(180, 320, 46, '#000', 'filter="url(#fGrain)" opacity=".5"') + rosePts(180, 320, 40) + C(180, 320, 4, 'url(#gGold)')
-        + [['N', 180, 270], ['E', 230, 320], ['S', 180, 370], ['W', 130, 320]].map(([t, x, y]) => T(x, y, 10, '#3a2410', t, 'font-family="Georgia,serif"')).join('');
-      if (!open) s += R(92, 404, 176, 52, '#2a1608', 'rx="3"') + R(96, 408, 168, 44, 'url(#gWoodLt)', 'rx="2" filter="url(#fWood)"');
-      else {
-        s += R(92, 404, 176, 52, '#05040a', 'rx="3"') + P('M80 404h200l14 64H66z', '#3a2010') + P('M88 410h184l8 48H80z', '#5a2a1a', 'filter="url(#fCloth)"') + R(66, 462, 228, 16, 'url(#gWoodLt)', 'filter="url(#fWood)"');
-        if (!done(st, 'spyglass')) s += item('spyglass', 134, 434, 1.1, 10);
-        if (!done(st, 'corkscrew')) s += item('corkscrew', 226, 434, 1);
-      }
-      // the lid's lock: a brass hasp with three number wheels on the lid's front edge, so the lid shows how it opens
-      const lifted = done(st, 'lidDial'), nums = lifted ? st.L.rim : ['', '', ''];
-      s += shadow(180, 252, 40, 5, .5) + R(146, 196, 68, 52, 'url(#gBrassBody)', 'rx="6"') + R(146, 196, 68, 52, 'none', 'rx="6" stroke="#5a3e10" stroke-width="2"')
-        + R(170, 186, 20, 14, 'url(#gGold)', 'rx="3"') + C(180, 193, 3, '#5a3e10');
-      nums.forEach((n, i) => { const x = 158 + i * 22;
-        s += R(x - 8, 208, 16, 28, '#1a1208', 'rx="3"') + R(x - 6, 210, 12, 24, '#efe2c4', 'rx="2"') + Ln(x - 6, 216, x + 6, 216, '#00000030', 1) + Ln(x - 6, 228, x + 6, 228, '#00000030', 1)
-          + (n !== '' ? T(x, 222, 13, '#3a2410', n, 'font-family="Georgia,serif"') : T(x, 222, 12, '#3a241080', '?', 'font-family="Georgia,serif"')); });
-      if (lifted) s += glow(180, 222, 50, 'Warm', .5);
+      let s = C(180, 330, 54, 'url(#gBrassRim)') + C(180, 330, 46, '#efe2c4') + C(180, 330, 46, '#000', 'filter="url(#fGrain)" opacity=".5"') + rosePts(180, 330, 40) + C(180, 330, 4, 'url(#gGold)')
+        + [['N', 180, 280], ['E', 230, 330], ['S', 180, 380], ['W', 130, 330]].map(([t, x, y]) => T(x, y, 10, '#3a2410', t, 'font-family="Georgia,serif"')).join('');
+      // a drawer with no handle, flush in the face; the compass springs it out towards you
+      if (!open) s += R(92, 404, 176, 52, '#2a1608', 'rx="3"') + R(96, 408, 168, 44, 'url(#gWoodLt)', 'rx="2" filter="url(#fWood)"') + R(96, 408, 168, 2, '#fff', 'opacity=".12"');
+      else s += bxDrawer(92, 404, 176, 52, { deep: 62, front: 'url(#gWoodLt)', fx: 'filter="url(#fWood)"', wall: '#2a1408', floor: '#5a2a1a', knob: '',
+        inside: (done(st, 'spyglass') ? '' : item('spyglass', 134, 434, 1.1, 10)) + (done(st, 'corkscrew') ? '' : item('corkscrew', 226, 434, 1)) });
+      // the lid's lock: a strap from the lid into a lock body with three number wheels, just under the seam
+      s += bxFrontLock(done(st, 'lidDial'), st.L.rim);
       return chestScene(st, s);
     },
     right(st) {
@@ -620,7 +694,7 @@ const Scenes = (() => {
     rose(st) {
       const pz = lockOf(st, 'rose').pz, solved = done(st, 'rose');
       let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(0, 0, W, H, '#000', 'opacity=".3"');
-      s += shadow(180, 470, 160, 18, .7) + C(180, 330, 150, 'url(#gBrassRim)') + C(180, 330, 134, '#efe2c4') + C(180, 330, 134, '#000', 'filter="url(#fGrain)" opacity=".5"') + rosePts(180, 330, 96);
+      s += shadow(180, 470, 160, 18, .7) + C(180, 330, 142, 'url(#gBrassRim)') + C(180, 330, 127, '#efe2c4') + C(180, 330, 127, '#000', 'filter="url(#fGrain)" opacity=".5"') + rosePts(180, 330, 92);
       s += progress(pz.answer.length, st.pz.v.length, solved, 180, 146);
       const at = { N: [180, 222], E: [288, 330], S: [180, 438], W: [72, 330] };
       for (const k of pz.keys) {
@@ -631,17 +705,17 @@ const Scenes = (() => {
       return s + glow(380, 120, 420, 'Candle', .6) + vignette(.9);
     },
     lid(st) {
+      // the lock on the chest's front, under the lid's edge; once open, the lid is up and you see into the chest
       const open = done(st, 'lidDial');
-      let s = R(0, 0, W, H, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(0, 0, W, H, '#000', 'opacity=".25"');
-      for (const x of [64, 296]) s += R(x - 14, 0, 28, H, 'url(#gGold)') + [100, 320, 540].map(y => C(x, y, 4, '#6a4a10')).join('');
-      s += shadow(180, 392, 110, 10, .5) + R(96, 222, 168, 160, 'url(#gBrassBody)', 'rx="14"') + R(96, 222, 168, 160, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
-      s += wheels(lockOf(st, 'lidDial').pz, st.pz, 180, 302, { w: 44, gap: 52 });
-      s += T(180, 196, 13, '#3a2410', 'CAPTAIN\u2019S CHEST', 'letter-spacing="3" font-family="Georgia,serif"');
-      if (!open) s += R(92, 428, 176, 80, 'url(#gWood)', 'rx="4" filter="url(#fWood)"') + R(92, 428, 176, 80, 'none', 'rx="4" stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"');
-      else {
-        s += R(92, 428, 176, 80, '#140a04', 'rx="4"') + R(100, 436, 160, 64, '#3a1a2a', 'rx="3" filter="url(#fCloth)"') + P('M92 428l-10-30h196l-10 30z', 'url(#gWood)');
-        if (!done(st, 'bottle')) s += item('bottle', 180, 466, 1.5, -65);
-      }
+      // inside: an old chart rolled up and tied, a few coins, and the bottle
+      const contents = shadow(94, 168, 46, 5, .5) + '<g transform="rotate(-8 92 160)">' + R(50, 150, 86, 18, '#e8dcbc', 'rx="9"') + E(136, 159, 5, 9, '#c8b890') + E(136, 159, 2.4, 5, '#8a7a5a') + R(88, 148, 4, 22, '#8a3a2a') + '</g>'
+        + [[276, 160], [288, 166], [270, 170]].map(([x, y]) => E(x, y, 8, 5, 'url(#gGold)') + E(x, y, 8, 5, 'none', 'stroke="#6a4a10" stroke-width="1"')).join('')
+        + (done(st, 'bottle') ? '' : shadow(184, 204, 64, 6, .6) + item('bottle', 182, 184, 1.6, -80));
+      let s = bxLockUp(st, 'lidDial', { open, top: 'url(#gWoodLt)', topFx: 'filter="url(#fWood)"', edge: 'url(#gWood)', face: 'url(#gWood)', faceFx: 'filter="url(#fWoodV)"', bands: [94, 266], light: 'R',
+        lidIn: 'url(#gWood)', lidInFx: 'filter="url(#fWood)"', wall: 'url(#gWoodLt)', floor: '#5a2a1a', title: 'CAPTAIN\u2019S CHEST', contents });
+      // brass corners where the lid meets the face
+      s += R(0, 230, 40, 48, 'url(#gGold)', 'rx="3"') + R(320, 230, 40, 48, 'url(#gGold)', 'rx="3"') + C(20, 254, 4, '#6a4a10') + C(340, 254, 4, '#6a4a10');
+      if (!open) s += [94, 266].map(x => [40, 110].map(y => C(x + (180 - x) * .1 * (1 - y / 196), y, 4, '#6a4a10')).join('')).join('');
       return s + glow(380, 120, 420, 'Candle', .5) + vignette(.9);
     },
   };
@@ -1002,11 +1076,14 @@ const Scenes = (() => {
     let s = R(0, 0, W, H, '#120c06') + glow(180, 280, 360, 'Warm', .3)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
       + P('M10 448h340l10 192H0z', '#24442a', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
-    s += shadow(180, 500, 160, 22, .75);
-    s += P('M66 150h228l16 76H50z', 'url(#gHoneyTop)') + P('M66 150h228l16 76H50z', 'url(#pHex)') + P('M78 158h204l11 60H67z', 'none', 'stroke="#5a3a0a" stroke-opacity=".5" stroke-width="2"');
+    s += bxDefs + bxRest('L');
+    // the lid seen from above, lifted on its hinges once its lock is open
+    if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1804', wall: 'url(#gHoney)', lid: 'url(#gHoneyTop)', glowCol: 'Warm' }) + P('M66 150L78 92h204l12 58z', 'url(#pHex)', 'opacity=".6"');
+    else s += P('M66 150h228l16 76H50z', 'url(#gHoneyTop)') + P('M66 150h228l16 76H50z', 'url(#pHex)') + P('M78 158h204l11 60H67z', 'none', 'stroke="#5a3a0a" stroke-opacity=".5" stroke-width="2"');
     s += R(50, 226, 260, 246, 'url(#gHoney)') + R(50, 226, 260, 246, 'url(#pHex)') + R(50, 226, 260, 246, '#000', 'filter="url(#fGrain)"') + R(50, 226, 260, 8, '#6a4210') + R(50, 464, 260, 8, '#6a4210');
-    for (const [x, h] of [[74, 14], [132, 22], [220, 12], [286, 18]]) s += P(`M${x - 5} 234c0 ${h} 10 ${h} 10 0z`, '#c8861a');
-    s += inner;
+    // wax run down from under the lid's lip
+    for (const [x, h] of [[74, 14], [132, 22], [220, 12], [286, 18]]) s += P(`M${x - 5} 234c0 ${h} 10 ${h} 10 0z`, '#c8861a') + C(x - 1.5, 236 + h * .4, 1.6, '#fff', 'opacity=".35"');
+    s += bxShade('L') + inner;
     if (done(st, 'out')) s += glow(180, 320, 260, 'White', .9);
     return s + glow(-60, 300, 420, 'Candle', .9) + vignette(1.1);
   }
@@ -1022,63 +1099,64 @@ const Scenes = (() => {
   const hive = {
     front(st) {
       const pz = lockOf(st, 'comb').pz, sp = st.run.pz.comb, v = done(st, 'comb') ? pz.answer : sp ? sp.v : pz.answer.map(() => 0);
-      let s = R(110, 262, 140, 136, '#3a2408', 'rx="12"') + R(110, 262, 140, 136, 'none', 'rx="12" stroke="#6a4210" stroke-width="3"') + hex(180, 330, 16, '#5a3a0a');
-      ring6(180, 330, 30).forEach(([x, y], i) => { s += hex(x, y, 16, v[i] ? '#ffc840' : '#2a1804', 'stroke="#6a4210" stroke-width="2"') + (v[i] ? glow(x, y, 24, 'Warm', .6) : ''); });
-      if (!done(st, 'comb')) s += R(110, 410, 140, 42, '#5a3a0a', 'rx="4"') + R(114, 414, 132, 34, 'url(#gHoneyTop)', 'rx="3"');
-      else {
-        s += R(110, 410, 140, 42, '#140a02', 'rx="4"') + P('M100 446h160l10 34H90z', 'url(#gHoneyTop)') + R(100, 446, 160, 6, '#3a2408');
-        if (!done(st, 'bit')) s += item('keyBit', 180, 431, .9);
-      }
-      // the lid's lock: three number wheels on its front edge
-      const lifted = done(st, 'lidDial'), nums = lifted ? lockOf(st, 'lidDial').pz.answer : ['', '', ''];
-      s += shadow(180, 252, 40, 5, .5) + R(146, 196, 68, 52, 'url(#gBrassBody)', 'rx="6"') + R(146, 196, 68, 52, 'none', 'rx="6" stroke="#5a3e10" stroke-width="2"');
-      nums.forEach((n, i) => { const x = 158 + i * 22; s += R(x - 8, 208, 16, 28, '#1a1208', 'rx="3"') + R(x - 6, 210, 12, 24, '#efe2c4', 'rx="2"') + (n !== '' ? T(x, 222, 13, '#3a2410', n, 'font-family="Georgia,serif"') : T(x, 222, 12, '#3a241080', '?', 'font-family="Georgia,serif"')); });
-      if (lifted) s += glow(180, 222, 50, 'Warm', .5);
+      // the honeycomb lock, set in the face: the same seven cells as its close-up, the bee in the middle one
+      let s = R(110, 276, 140, 126, '#3a2408', 'rx="12"') + R(110, 276, 140, 126, 'none', 'rx="12" stroke="#6a4210" stroke-width="3"') + R(114, 280, 132, 10, '#000', 'opacity=".3"') + hex(180, 339, 16, '#5a3a0a');
+      ring6(180, 339, 30).forEach(([x, y], i) => { s += hex(x, y, 16, v[i] ? '#ffc840' : '#2a1804', 'stroke="#6a4210" stroke-width="2"') + (v[i] ? glow(x, y, 24, 'Warm', .6) : ''); });
+      // a thin drawer with no handle; the comb pops it out towards you
+      if (!done(st, 'comb')) s += R(110, 410, 140, 42, '#5a3a0a', 'rx="4"') + R(114, 414, 132, 34, 'url(#gHoneyTop)', 'rx="3"') + R(114, 414, 132, 2, '#fff', 'opacity=".2"');
+      else s += bxDrawer(110, 410, 140, 42, { deep: 56, front: 'url(#gHoneyTop)', wall: '#3a2408', floor: '#5a3a0a', knob: '', inside: done(st, 'bit') ? '' : item('keyBit', 180, 438, .9) });
+      // the lid's lock: a strap from the lid into a lock body with three number wheels, just under the seam
+      s += bxFrontLock(done(st, 'lidDial'), lockOf(st, 'lidDial').pz.answer);
       return hiveScene(st, s);
     },
     right(st) {
-      let s = bees(st, 'right') + R(146, 418, 68, 10, '#140a02', 'rx="3"');
+      // a slip of paper in a slot; pulled, it hangs out of the slot and curls
+      let s = bees(st, 'right') + R(146, 418, 68, 10, '#140a02', 'rx="3"') + R(146, 426, 68, 2, '#fff', 'opacity=".2"');
       if (!done(st, 'tab')) s += R(168, 404, 24, 18, '#efe2c4', 'rx="2"') + Ln(172, 410, 188, 410, '#8a7a5a', 1);
-      else s += '<g transform="rotate(-6 180 432)">' + R(132, 420, 96, 26, '#efe2c4', 'rx="2"') + [138, 150].map((x, i) => Ln(x, 428 + i * 8, x + 76, 428 + i * 8, '#6a5a40', 1.6)).join('') + '</g>';
+      else s += shadow(182, 458, 40, 4, .45) + P('M150 422h60c2 12 0 22-4 32H154c-4-10-6-20-4-32z', '#efe2c4') + P('M150 422h60c2 12 0 22-4 32H154c-4-10-6-20-4-32z', '#000', 'filter="url(#fGrain)" opacity=".4"')
+        + [432, 442].map(y => Ln(158, y, 202, y, '#6a5a40', 1.4)).join('') + R(146, 418, 68, 6, '#140a02', 'rx="3"');
       return hiveScene(st, s);
     },
     back(st) {
       let s = bees(st, 'back') + hex(180, 300, 30, 'none', 'stroke="#6a4210" stroke-width="4"') + C(180, 300, 3.4, '#140a02');
-      if (done(st, 'poke')) s += Ln(180, 274, 180, 296, '#c8ccd0', 2);
-      s += R(140, 416, 80, 10, '#140a02', 'rx="3"');
-      if (done(st, 'poke') && !done(st, 'bow')) s += item('beeHead', 180, 431, .85);
+      if (done(st, 'poke')) s += bxPinIn(180, 300, '#c8ccd0');
+      // the slot the bee head dropped into: it sticks out of it, ready to pull
+      s += R(140, 416, 80, 10, '#140a02', 'rx="3"') + R(140, 424, 80, 2, '#fff', 'opacity=".2"');
+      if (done(st, 'poke') && !done(st, 'bow')) s += item('beeHead', 180, 431, .85) + R(140, 414, 80, 6, '#140a02', 'rx="3"');
       return hiveScene(st, s);
     },
     left(st) {
       const slid = done(st, 'slider');
       let s = bees(st, 'left') + P('M232 424l20-6 14 8 20-10 22 4', 'none', 'stroke="#3a2408" stroke-width="3"');
       if (!done(st, 'needle')) s += Ln(242, 428, 302, 414, '#d8dee4', 2.2) + C(300, 414, 2.4, 'none', 'stroke="#5a626c" stroke-width="1"');
-      if (slid) s += R(130, 270, 100, 100, '#140a02', 'rx="10"') + P('M168 312a12 12 0 1 1 24 0c0 8-6 10-6 14v14h-12v-14c0-4-6-6-6-14z', '#000');
-      s += `<g${slid ? ' transform="translate(0 -74)"' : ''}>` + R(130, 270, 100, 100, 'url(#gHoneyTop)', 'rx="10"') + R(130, 270, 100, 100, 'none', 'rx="10" stroke="#6a4210" stroke-width="3"')
-        + hex(180, 320, 26, 'none', 'stroke="#6a4210" stroke-width="3"') + hex(180, 320, 12, '#c8861a') + '</g>';
+      // the bee plate runs in grooves; it slides away into the box through a slit at its right edge, leaving its end showing
+      s += R(126, 264, 108, 5, '#6a4210', 'rx="2"') + R(126, 371, 108, 5, '#6a4210', 'rx="2"');
+      if (slid) s += R(130, 270, 100, 100, '#140a02', 'rx="4"') + R(130, 270, 100, 100, 'url(#bxDeep)', 'opacity=".5"') + P('M168 312a12 12 0 1 1 24 0c0 8-6 10-6 14v14h-12v-14c0-4-6-6-6-14z', '#000') + P('M168 312a12 12 0 1 1 24 0', 'none', 'stroke="url(#gGold)" stroke-width="2"')
+        + R(218, 270, 12, 100, 'url(#gHoneyTop)') + R(218, 270, 12, 100, '#000', 'opacity=".3"');
+      else s += R(130, 270, 100, 100, 'url(#gHoneyTop)', 'rx="4"') + R(130, 270, 100, 100, 'none', 'rx="4" stroke="#6a4210" stroke-width="3"') + R(132, 272, 96, 3, '#fff', 'opacity=".25"')
+        + hex(180, 320, 26, 'none', 'stroke="#6a4210" stroke-width="3"') + hex(180, 320, 12, '#c8861a');
+      s += R(230, 266, 4, 108, '#140a02');   // the slit it slides into
       return hiveScene(st, s);
     },
     lid(st) {
       const open = done(st, 'lidDial');
-      let s = R(0, 0, W, H, 'url(#gHoneyTop)') + R(0, 0, W, H, 'url(#pHex)') + R(0, 0, W, H, '#000', 'opacity=".25"');
-      s += shadow(180, 392, 110, 10, .5) + R(96, 222, 168, 160, 'url(#gBrassBody)', 'rx="14"') + R(96, 222, 168, 160, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
-      s += wheels(lockOf(st, 'lidDial').pz, st.pz, 180, 302, { w: 44, gap: 52 });
-      s += T(180, 196, 13, '#3a2410', 'THE HIVE', 'letter-spacing="4" font-family="Georgia,serif"');
-      if (!open) s += R(80, 424, 220, 92, 'url(#gHoney)', 'rx="6"') + R(80, 424, 220, 92, 'none', 'rx="6" stroke="#5a3a0a" stroke-opacity=".6" stroke-width="2"');
-      else {
-        s += R(80, 424, 220, 92, '#140a02', 'rx="6"') + R(88, 432, 204, 76, '#3a2a10', 'rx="4" filter="url(#fCloth)"') + P('M80 424l-12-34h244l-12 34z', 'url(#gHoneyTop)');
-        if (!done(st, 'stem')) s += item('stem', 146, 468, 1.5);
-        // the pressed flower: six petals clockwise from the top, some dyed gold
-        s += R(206, 432, 80, 74, '#efe6d0', 'rx="2" transform="rotate(4 246 469)"');
-        ring6(246, 469, 18).forEach(([x, y], i) => { s += E(x, y, 9, 9, st.L.petals[i] ? '#e8b020' : '#d8d0e0', 'stroke="#8a7a5a" stroke-width="1"'); });
-        s += C(246, 469, 7, '#8a5a14');
-      }
+      // the lock on the box's front, under the lid's edge; once open, the lid is up and you see into the box:
+      // a bit of old comb, the key stem, and the pressed flower (six petals clockwise from the top, some dyed gold)
+      let contents = [[70, 160], [84, 152], [84, 168], [98, 160]].map(([x, y]) => hex(x, y, 8, '#c8861a', 'stroke="#6a4210" stroke-width="1.5"')).join('')
+        + (done(st, 'stem') ? '' : shadow(150, 200, 40, 5, .5) + item('stem', 146, 186, 1.5, -10))
+        + shadow(254, 214, 36, 4, .5) + R(220, 150, 68, 60, '#efe6d0', 'rx="2" transform="rotate(4 254 180)"');
+      ring6(254, 180, 14).forEach(([x, y], i) => { contents += E(x, y, 7, 7, st.L.petals[i] ? '#e8b020' : '#d8d0e0', 'stroke="#8a7a5a" stroke-width="1"'); });
+      contents += C(254, 180, 5.5, '#8a5a14');
+      let s = bxLockUp(st, 'lidDial', { open, top: 'url(#gHoneyTop)', edge: 'url(#gHoney)', face: 'url(#gHoney)', trim: '#6a4210', light: 'L',
+        lidIn: 'url(#gHoneyTop)', wall: 'url(#gHoney)', floor: '#3a2a10', title: 'THE HIVE', ink: '#3a2410', contents,
+        topOver: open ? P('M30 0h300l-6 118H36z', 'url(#pHex)', 'opacity=".6"') : R(0, 0, W, 196, 'url(#pHex)', 'opacity=".8"'),
+        faceOver: R(0, 230, W, 410, 'url(#pHex)', 'opacity=".9"') + [[60, 14], [132, 24], [236, 12], [300, 20]].map(([x, h]) => P(`M${x - 7} 230c0 ${h} 14 ${h} 14 0z`, '#c8861a')).join('') });
       return s + glow(-40, 120, 420, 'Candle', .6) + vignette(.9);
     },
     comb(st) {
       const pz = lockOf(st, 'comb').pz, solved = done(st, 'comb'), v = solved ? pz.answer : st.pz.v;
       let s = R(0, 0, W, H, 'url(#gHoney)') + R(0, 0, W, H, 'url(#pHex)') + R(0, 0, W, H, '#000', 'opacity=".35"');
-      s += shadow(180, 490, 150, 18, .7) + C(180, 340, 150, '#3a2408') + C(180, 340, 150, 'none', 'stroke="#6a4210" stroke-width="5"');
+      s += shadow(180, 490, 150, 18, .7) + C(180, 340, 142, '#3a2408') + C(180, 340, 142, 'none', 'stroke="#6a4210" stroke-width="5"');
       s += hex(180, 340, 46, '#5a3a0a', 'stroke="#2a1804" stroke-width="3"') + bee(180, 342, 2.4);
       ring6(180, 340, 80).forEach(([x, y], i) => {
         s += `<g data-pz="${i}" class="pzk" role="button" aria-label="Cell ${i + 1}: ${v[i] ? 'lit' : 'dark'}">` + hex(x, y, 44, v[i] ? '#ffc840' : '#2a1804', 'stroke="#6a4210" stroke-width="3"')
@@ -1374,13 +1452,14 @@ const Scenes = (() => {
     let s = R(0, 0, W, H, '#0a0a16') + glow(180, 280, 360, 'Warm', .22)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#2a1a10')
       + P('M10 448h340l10 192H0z', '#3a2244', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
-    s += shadow(180, 500, 160, 22, .75);
+    s += bxDefs + shadow(196, 500, 160, 22, .75);
     s += P('M66 150h228l16 76H50z', 'url(#gStarTop)') + P('M78 158h204l11 60H67z', 'none', 'stroke="#d6a94a" stroke-opacity=".5" stroke-width="2"')
       + [[110, 180], [180, 172], [250, 186], [146, 204], [222, 206]].map(([x, y]) => Art.starPath(x, y, 5, 2.2, 5, 0)).join('');
     s += R(50, 226, 260, 246, 'url(#gStarBox)') + R(50, 226, 260, 246, '#000', 'filter="url(#fGrain)"') + R(50, 226, 260, 6, 'url(#gGold)') + R(50, 466, 260, 6, 'url(#gGold)');
     if (!plain) s += deco.map(([x, y]) => Art.starPath(x, y, 6, 2.6, 5, 0)).join('');
-    s += [70, 290].map(x => P(`M${x - 14} 472h28l-6 26h-16z`, 'url(#gGold)')).join('');
-    s += inner;
+    // two brass feet on each side, shaped like comets: a round head on the cloth, the tail sweeping up into the box
+    s += [70, 290].map(x => shadow(x + 4, 502, 18, 4, .6) + P(`M${x - 14} 472h28c-2 8-4 12-6 15a11 11 0 1 1-16 0c-2-3-4-7-6-15z`, 'url(#gGold)') + C(x - 3, 490, 3, '#fff', 'opacity=".35"')).join('');
+    s += bxShade('L') + inner;
     if (done(st, 'out')) s += glow(180, 320, 260, 'White', .9);
     return s + glow(-60, 300, 420, 'Candle', .9) + vignette(1.1);
   }
@@ -1392,21 +1471,22 @@ const Scenes = (() => {
       let s = R(80, 238, 200, 160, '#0a0e24', 'rx="10"') + R(80, 238, 200, 160, 'none', 'rx="10" stroke="url(#gGold)" stroke-width="3"');
       v.forEach((on, i) => { s += gridStar(130 + (i % 3) * 50, 268 + Math.floor(i / 3) * 50, 15, on); });
       if (!done(st, 'stars')) s += R(92, 410, 176, 54, 'url(#gStarTop)', 'rx="4"') + R(92, 410, 176, 54, 'none', 'rx="4" stroke="#d6a94a" stroke-opacity=".6" stroke-width="2"') + R(168, 432, 24, 8, 'url(#gGold)', 'rx="3"');
-      else {
-        s += R(92, 410, 176, 54, '#05060e', 'rx="4"') + P('M84 444h192l10 30H74z', 'url(#gStarTop)') + R(84, 444, 192, 5, '#0a0e24');
-        if (!done(st, 'tip')) s += item('tip', 132, 436, .9, 12);
-        s += '<g transform="rotate(-4 230 436)">' + R(194, 418, 72, 40, '#efe2c4') + T(230, 430, 7, '#3a2410', 'WAKE THE MOONS,', 'letter-spacing=".4"') + T(230, 444, 7, '#3a2410', 'SMALLEST FIRST', 'letter-spacing=".4"') + '</g>';
-      }
+      else s += bxDrawer(92, 410, 176, 54, { deep: 58, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: 'url(#gGold)',
+        inside: (done(st, 'tip') ? '' : item('tip', 132, 438, .9, 12)) + shadow(224, 460, 36, 4, .5) + '<g transform="rotate(-4 224 438)">' + R(190, 420, 68, 36, '#efe2c4') + T(224, 431, 7, '#3a2410', 'WAKE THE MOONS,', 'letter-spacing=".4"') + T(224, 445, 7, '#3a2410', 'SMALLEST FIRST', 'letter-spacing=".4"') + '</g>' });
       return starScene(st, s, true);
     },
     right(st) {
       const slid = done(st, 'slat');
-      let s = R(88, 250, 184, 56, '#05060e', 'rx="4"');
-      if (slid && !done(st, 'cloth')) s += R(116, 318, 128, 64, '#05060e', 'rx="6"') + '<g transform="translate(180 350) scale(2.2) translate(-24 -24)">' + Art.icon('cloth').replace(/<\/?svg[^>]*>/g, '') + '</g>';
-      else if (slid) s += R(116, 318, 128, 64, '#05060e', 'rx="6"');
-      s += `<g${slid ? ' transform="translate(84 0)"' : ''}>` + R(88, 250, 184, 56, 'url(#gStarTop)', 'rx="4"') + R(88, 250, 184, 56, 'none', 'rx="4" stroke="#d6a94a" stroke-opacity=".7" stroke-width="2"')
-        + [120, 150, 180, 210, 240].map(x => Ln(x, 258, x, 298, '#0a0e24', 1.4, 'stroke-opacity=".7"')).join('') + '</g>';
-      if (!slid) s += R(116, 318, 128, 64, 'url(#gStarBox)', 'rx="6"');
+      let s = R(84, 246, 192, 4, 'url(#gGold)', 'rx="2"') + R(84, 306, 192, 4, 'url(#gGold)', 'rx="2"');
+      if (slid) {
+        s += R(88, 250, 184, 56, '#05060e') + R(88, 250, 184, 56, 'url(#bxDeep)', 'opacity=".6"');
+        if (!done(st, 'cloth')) s += '<g transform="translate(168 279) rotate(-8) scale(1.15) translate(-24 -24)">' + Art.icon('cloth').replace(/<\/?svg[^>]*>/g, '') + '</g>';
+        s += R(258, 250, 14, 56, 'url(#gStarTop)') + [264].map(x => Ln(x, 258, x, 298, '#0a0e24', 1.4, 'stroke-opacity=".7"')).join('') + R(258, 250, 14, 56, '#000', 'opacity=".3"');
+      } else s += R(88, 250, 184, 56, 'url(#gStarTop)') + R(88, 250, 184, 56, 'none', 'stroke="#d6a94a" stroke-opacity=".7" stroke-width="2"') + R(88, 250, 184, 2, '#fff', 'opacity=".15"')
+        + [120, 150, 180, 210, 240].map(x => Ln(x, 258, x, 298, '#0a0e24', 1.4, 'stroke-opacity=".7"')).join('');
+      s += R(272, 246, 4, 64, '#05060e');   // the slit it slides into
+      // a comet painted below, its tail streaming back
+      s += P('M120 380c40-10 80-30 118-52', 'none', 'stroke="#d6a94a" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"') + P('M130 382c36-8 70-26 108-54', 'none', 'stroke="#f3d68a" stroke-opacity=".5" stroke-width="2"') + Art.starPath(244, 326, 9, 4, 5, 0);
       return starScene(st, s);
     },
     back(st) {
@@ -1426,8 +1506,8 @@ const Scenes = (() => {
       let s = R(60, 250, 240, 120, '#0a0e24', 'rx="60"') + R(60, 250, 240, 120, 'none', 'rx="60" stroke="url(#gGold)" stroke-width="3"');
       const pz = lockOf(st, 'moons').pz;
       pz.keys.forEach((k, i) => { const r = 8 + st.L.sizes[i] * 6; s += moon('full', 96 + i * 56, 310, r, '#f4ecd0', '#1a2238'); });
-      s += R(124, 396, 112, 60, open ? '#05060e' : 'url(#gStarTop)', 'rx="4"') + R(124, 396, 112, 60, 'none', 'rx="4" stroke="#d6a94a" stroke-opacity=".6" stroke-width="2"');
-      if (open) { s += P('M116 430h128l12 34H104z', 'url(#gStarTop)'); if (!done(st, 'body')) s += item('body', 180, 422, 1); }
+      if (!open) s += R(124, 396, 112, 60, 'url(#gStarTop)', 'rx="4"') + R(124, 396, 112, 60, 'none', 'rx="4" stroke="#d6a94a" stroke-opacity=".6" stroke-width="2"') + R(126, 398, 108, 2, '#fff', 'opacity=".15"');
+      else s += bxDrawer(124, 396, 112, 60, { deep: 52, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: '', inside: done(st, 'body') ? '' : item('body', 180, 424, 1) });
       return starScene(st, s);
     },
     stars(st) {
@@ -1444,9 +1524,9 @@ const Scenes = (() => {
     moons(st) {
       const pz = lockOf(st, 'moons').pz, solved = done(st, 'moons'), got = solved ? pz.answer.length : (st.pz.v || []).length;
       let s = R(0, 0, W, H, 'url(#gStarBox)') + R(0, 0, W, H, '#000', 'filter="url(#fGrain)"');
-      s += shadow(180, 470, 160, 16, .7) + R(16, 230, 328, 200, '#0a0e24', 'rx="100"') + R(16, 230, 328, 200, 'none', 'rx="100" stroke="url(#gGold)" stroke-width="4"');
+      s += shadow(180, 470, 160, 16, .7) + R(36, 230, 288, 200, '#0a0e24', 'rx="100"') + R(36, 230, 288, 200, 'none', 'rx="100" stroke="url(#gGold)" stroke-width="4"');
       pz.keys.forEach((k, i) => {
-        const r = 12 + st.L.sizes[i] * 8, x = 64 + i * 77;
+        const r = 10 + st.L.sizes[i] * 7, x = 76 + i * 69;
         s += `<g data-pz="${k}" class="pzk" role="button" aria-label="Moon ${i + 1}">` + moon('full', x, 330, r, '#f4ecd0', '#1a2238') + C(x, 330, r, 'url(#gDome)', 'opacity=".3"') + C(x, 330, 38, 'transparent') + '</g>';
       });
       s += progress(4, got, solved, 180, 470);
