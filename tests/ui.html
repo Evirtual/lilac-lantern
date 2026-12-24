@@ -170,6 +170,11 @@ function checkLayout(label) {
   for (const el of [...qa('.top button'), ...qa('#inv .slot'), $('turnL'), $('turnR'), $('hintBtn'), $('zoomOut')].filter(shown)) {
     const r = rect(el); ok(Math.min(r.width, r.height) >= 32, `${label}: ${el.id || el.className} only ${r.width.toFixed(0)}x${r.height.toFixed(0)}px`);
   }
+  // and a finger on the middle of each control lands on it (on a phone on its side the shelf's column once lay over the right arrow)
+  for (const el of [...qa('.top button'), ...qa('#inv .slot[data-item]'), $('turnL'), $('turnR'), $('hintBtn'), $('zoomOut'), $('pauseBtn')].filter(shown).filter(e => !e.disabled)) {
+    const r = rect(el), top = W.document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+    ok(top && el.contains(top), `${label}: ${el.id || el.className} is covered at its middle by ${top && (top.id || top.className || top.tagName)}`);
+  }
   for (const el of qa('#scene [data-pz]')) {
     const b = el.getBBox(), a = onScreen(b.x, b.y), z = onScreen(b.x + b.width, b.y + b.height);
     ok(Math.min(z.x - a.x, z.y - a.y) >= 32, `${label}: lock control ${el.dataset.pz} only ${(z.x - a.x).toFixed(0)}x${(z.y - a.y).toFixed(0)}px`);
@@ -442,6 +447,117 @@ function checkCard(sel, label) {
     await menu('stats'); await click($('progReset')); ok(!$('progConfirm').hidden, 'asks first');
     await click($('progYes'));
     eq(S().screen, 'home', 'back to the main screen'); eq(Object.keys(S().esc).length, 0, 'progress cleared'); eq(Object.keys(S().runs).length, 0, 'levels cleared');
+  });
+
+  await t('a lock that opens and steps back to its wall says what happened there, and keeps saying it', async () => {
+    await open(412, 915);
+    W.__ll.goPlay('inn');
+    const s = E().step(L(), 'latch');
+    await goTo('latch'); await solveLock(s);
+    eq(run().view, 'door', 'stepped back to the door'); eq(cap(), s.say, 'the caption'); ok($('cap').classList.contains('on'), 'is showing');
+  });
+
+  // ---- progress, as a player sees it ----
+  const node = id => q(`#path [data-level="${id}"]`);
+  const escape = async (id, secs) => { W.__ll.goPlay(id); run().elapsed = secs; await playLevel(id); await sleep(20); ok(!$('cel').hidden, id + ': the celebration'); await click($('cel')); ok(!$('done').hidden, id + ': the escaped card'); };
+  await t('progress: an escape opens the next level and marks the map; a replay starts fresh and keeps the best; nothing counts twice', async () => {
+    await open(412, 915);
+    const rooms = E().levelsOf('rooms').map(L => L.id);
+    await escape(rooms[0], 100);
+    eq(S().esc[rooms[0]], 1, 'escaped once'); ok(S().best[rooms[0]].t >= 100 && S().best[rooms[0]].t <= 101, 'the time kept: ' + S().best[rooms[0]].t); eq(S().best[rooms[0]].h, 0, 'no hints');
+    await click($('dLevels'));
+    eq(S().screen, 'levels', 'on the map');
+    ok(node(rooms[0]).classList.contains('done') && /^Best 1:4[01] \u00b7 no hints$/.test(node(rooms[0]).querySelector('.s').textContent), 'the escaped level says its best: ' + node(rooms[0]).querySelector('.s').textContent);
+    ok(!node(rooms[1]).disabled && node(rooms[1]).classList.contains('now'), 'the next one is open, and the one to play now');
+    for (const id of rooms.slice(2)) ok(node(id).disabled && node(id).classList.contains('lock'), id + ' still locked');
+    eq(txt('tSub'), `1 of ${rooms.length} escaped`, 'the count under the title');
+    await click($('backBtn'));
+    ok(q('.door[data-type="rooms"] .num').textContent === `1 of ${rooms.length} escaped`, 'the doorway counts it too');
+    // a slower replay: fresh, and the best stands; a faster one: a new best
+    await pickKind('rooms'); await click(node(rooms[0]));
+    eq(Object.keys(run().done).length + run().items.length + run().elapsed + run().hintsUsed, 0, 'the replay starts from nothing');
+    eq(S().best[rooms[0]].t >= 100, true, 'the best is still there while replaying');
+    run().elapsed = 200; await playLevel(rooms[0]); await sleep(20);
+    ok(/^Best 1:4[01]$/.test(qa('#celSub span')[1].textContent), 'a slower escape: the best stands: ' + qa('#celSub span')[1].textContent);
+    ok(S().best[rooms[0]].t <= 101, 'and is kept'); eq(S().esc[rooms[0]], 2, 'escaped twice, counted once each');
+    await click($('cel')); await click($('dLevels'));
+    await menu('stats');
+    ok(qa('#statCards .srow').find(r => r.textContent.includes(E().level(rooms[0]).name)).textContent.includes('Escaped 2 times'), 'the Menu says twice');
+    await closeMenu();
+    await click(node(rooms[0])); run().elapsed = 50;
+    // hints: each fold counted once, however often the note is opened
+    await click($('hintBtn')); await click($('hShow')); await click($('hintX')); await click($('hintBtn')); await click($('hintX'));
+    eq(run().hintsUsed, 1, 'one fold opened, once'); eq(S().hints[rooms[0]], 1, 'and once in the stats');
+    await playLevel(rooms[0]); await sleep(20);
+    ok(/^1 hint used \| New best time, was 1:4[01]$/.test(qa('#celSub span').map(x => x.textContent).join(' | ')), 'a faster escape is a new best: ' + qa('#celSub span').map(x => x.textContent).join(' | '));
+    ok(S().best[rooms[0]].t <= 51 && S().best[rooms[0]].h === 1, 'the new best, with its hint');
+    eq(S().esc[rooms[0]], 3, 'three escapes');
+    await click($('cel'));
+    await open(412, 915, W.localStorage.getItem(KEY));
+    eq(S().screen, 'levels', 'closed on the escaped card and opened again: on the map, not in a replay'); ok(node(rooms[1]).classList.contains('now'), 'with the next level to play');
+    await click(node(rooms[0])); await click($('backBtn')); eq(S().screen, 'levels', 'Back from a replay'); await click(node(rooms[0])); run().elapsed = 30; await playLevel(rooms[0]); await sleep(20); await click($('cel'));
+    eq(S().esc[rooms[0]], 4, 'four escapes'); await click($('dNext'));
+    eq(S().cur, rooms[1], 'Next level goes to the one after'); eq(run().elapsed, 0, 'fresh');
+  });
+
+  await t('progress: leaving mid-level by Back, the Menu or closing the app, and coming back, carries on exactly', async () => {
+    await open(412, 915);
+    S().esc.inn = 1; S().esc.train = 1;
+    W.__ll.goPlay('attic');
+    await playLevel('attic', 6);
+    const lock = E().step(L(), 'padlock');
+    await goTo('padlock'); await press(0); await press(0); await press(2);
+    await tapItem(run().items[0]);
+    run().elapsed = 77; run().hintsUsed = 2; run().hints = { x: 2 };
+    const keep = () => JSON.stringify({ done: run().done, items: run().items, held: run().held, pz: run().pz, hintsUsed: run().hintsUsed, hints: run().hints });
+    const was = keep(); ok(run().pz.padlock && run().pz.padlock.v.join() === '2,0,1,0', 'the padlock turned: ' + JSON.stringify(run().pz));
+    // Back: out of the close-up, then out to the map
+    await click($('backBtn')); eq(run().view, E().route(L(), 'padlock').wall, 'Back steps out of a close-up first');
+    await click($('backBtn')); eq(S().screen, 'levels', 'then to the map');
+    ok(/^In progress \u00b7 1:1[78]$/.test(node('attic').querySelector('.s').textContent), 'the map says so: ' + node('attic').querySelector('.s').textContent);
+    await click(node('attic'));
+    eq(keep(), was, 'Back and in again: all the same'); ok(run().elapsed >= 77 && run().elapsed <= 78, 'the clock kept: ' + run().elapsed);
+    // the Menu: the clock waits
+    await goTo('padlock');
+    await menu('play'); const t0 = run().elapsed; await sleep(1300); eq(run().elapsed, t0, 'the clock waits in the Menu'); await closeMenu();
+    eq(keep(), was, 'the Menu changes nothing'); eq(run().view, 'padlock', 'same view');
+    // closing the app: what it saved on its own is what comes back (no help from the test)
+    const elapsed = run().elapsed;
+    await open(412, 915, W.localStorage.getItem(KEY));
+    eq(S().cur, 'attic', 'back in the level'); eq(run().view, 'padlock', 'in the same close-up'); eq(keep(), was, 'with the same things, the same held, the same wheels');
+    eq(run().elapsed, elapsed, 'and the same time on the clock');
+    for (const [k, v] of run().pz.padlock.v.entries()) ok(q(`#scene [data-pz="${k}"]`).getAttribute('aria-label').endsWith(': ' + v), `wheel ${k + 1} shows ${v}`);
+    eq(lock.id, 'padlock', 'the lock');
+  });
+
+  await t('progress: a save damaged part by part, or from an older version, never breaks the game', async () => {
+    const base = () => ({ v: 3, sound: true, glint: true, screen: 'play', type: 'rooms', cur: 'inn', runs: {}, best: {}, esc: {}, hints: {} });
+    const fresh = () => ({ done: {}, items: [], held: null, flags: {}, view: 'window', elapsed: 0, hints: {}, hintsUsed: 0, pz: {}, escaped: false });
+    const cases = [
+      ['a thing no level has, held', s => { s.runs.inn = { ...fresh(), items: ['ghost', 'poker'], held: 'ghost' }; }],
+      ['a step no level has', s => { s.runs.inn = { ...fresh(), done: { zzz: true, poker: true }, items: ['poker'] }; }],
+      ['a held thing not carried', s => { s.runs.inn = { ...fresh(), held: 'candle' }; }],
+      ['a broken lock', s => { s.runs.inn = { ...fresh(), view: 'caddy', pz: { caddy: 5, latch: { v: 'x' } } }; }],
+      ['a wheel turned past its last symbol', s => { s.runs.inn = { ...fresh(), view: 'caddy', pz: { caddy: { v: [99, 0, -1] } } }; }],
+      ['a broken clock', s => { s.runs.inn = { ...fresh(), elapsed: 'soon', hintsUsed: null }; }],
+      ['a broken best', s => { s.screen = 'levels'; s.best.inn = { t: 'fast' }; s.esc.inn = 1; }],
+      ['counts that are not numbers', s => { s.screen = 'levels'; s.esc.inn = true; s.hints.inn = 'x'; }],
+      ['missing parts', s => { delete s.runs; delete s.best; delete s.esc; }],
+      ['a level that is gone', s => { s.cur = 'oldlevel'; s.runs.oldlevel = fresh(); s.esc.oldlevel = 1; }],
+    ];
+    for (const [what, fn] of cases) {
+      const s = base(); fn(s);
+      await open(412, 915, JSON.stringify(s));
+      ok(!errors.length, `${what}: no errors (${errors.join(' | ')})`);
+      const shown = W.document.body.innerText;
+      ok(!/NaN|undefined|null|\[object/.test(shown), `${what}: nothing broken on screen: ${(shown.match(/.{0,30}(NaN|undefined|null|\[object).{0,30}/) || [''])[0]}`);
+      if (S().screen === 'play') {
+        ok(run().items.every(i => L().items[i]), `${what}: carries only real things (${run().items})`);
+        ok(!run().held || run().items.includes(run().held), `${what}: holds only what it carries`);
+        ok(Number.isFinite(run().elapsed) && Number.isFinite(run().hintsUsed), `${what}: the clock and hints are numbers`);
+        await playLevel(S().cur); ok(run().escaped, `${what}: the level can still be escaped`);
+      } else { W.__ll.goLevels('rooms'); ok(!/NaN|undefined/.test(W.document.body.innerText), `${what}: the map reads right`); await menu('stats'); ok(!/NaN|undefined|true times/.test(txt('statCards')), `${what}: the stats read right: ${txt('statCards').slice(0, 80)}`); await closeMenu(); }
+    }
   });
 
   await t('sound: the speaker in the header, the M key and the Menu switch are one setting, kept; the Menu reports progress plainly', async () => {
