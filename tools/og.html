@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Lilac Lantern 18 - link preview picture</title>
+<html lang="en"><head><meta charset="utf-8"><title>Lilac Lantern - link preview picture</title>
 <!-- Draws og-image.jpg (1200 x 630), the picture shown when the link is shared. Open it with npm run serve running:
      the three doorways are the main screen's own pictures, taken from the game in a hidden frame. "Save" downloads the
      JPEG; ?save=<address> instead PUTs it to that address (a local receiver that writes it into the project). -->
@@ -23,8 +23,8 @@ async function draw(doors, defs) {
   bg.addColorStop(0, '#ffcf7a38'); bg.addColorStop(1, '#ffcf7a00'); g.fillStyle = bg; g.fillRect(-600, -560, 1200, 1120); g.restore();
   // the name and what it is
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.font = '92px Bungee'; g.fillStyle = '#5a2a10'; g.fillText('LILAC LANTERN 18', W / 2, 136 + 6);
-  g.save(); g.shadowColor = '#ffb84a99'; g.shadowBlur = 46; g.fillStyle = '#ffe39a'; g.fillText('LILAC LANTERN 18', W / 2, 136); g.restore();
+  g.font = '92px Bungee'; g.fillStyle = '#5a2a10'; g.fillText('LILAC LANTERN', W / 2, 136 + 6);
+  g.save(); g.shadowColor = '#ffb84a99'; g.shadowBlur = 46; g.fillStyle = '#ffe39a'; g.fillText('LILAC LANTERN', W / 2, 136); g.restore();
   g.font = '500 32px Rubik'; g.save(); g.shadowColor = '#000'; g.shadowBlur = 8; g.fillStyle = '#e6c9ff'; g.fillText('Free escape games by lantern light', W / 2, 192); g.restore();
   // three doorways, the middle one a little higher, each with the game's own picture inside
   const dw = 250, dh = 300, gap = 44, x0 = (W - 3 * dw - 2 * gap) / 2;

@@ -1,4 +1,4 @@
-// Lilac Lantern 18: the drawing kit. Builds SVG text only, no DOM.
+// Lilac Lantern: the drawing kit. Builds SVG text only, no DOM.
 // Every view is 360 x 640. Materials come from noise filters (wood grain, plaster, cloth, stone) and gradients;
 // light is drawn in layers on top: glows blended with "screen", darkness, then a vignette.
 const Art = (() => {

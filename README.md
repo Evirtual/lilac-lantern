@@ -1,4 +1,4 @@
-# Lilac Lantern 18
+# Lilac Lantern
 
 A free-play escape game in one page, played by lantern light. You search an old inn, a night train, a painter’s attic and a clockmaker’s shop, open a
 lacquered puzzle box, a sea chest, a beehive box and a star box, and hunt through a dark lamp shop, a theatre, a post office and a lighthouse by the light you can find. Things are hidden under, behind and inside other

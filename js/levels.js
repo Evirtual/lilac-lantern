@@ -1,4 +1,4 @@
-// Lilac Lantern 18: the levels as data. No DOM.
+// Lilac Lantern: the levels as data. No DOM.
 // A level has views (walls you turn between, and close-ups under them), spots you can tap in each view,
 // items, and steps: the whole way out in order. js/engine.js plays them; js/scenes.js draws them.
 //

@@ -1,4 +1,4 @@
-/* Lilac Lantern 18, by lantern light. Deep lilac night around pictures that carry their own light; gold for what you can do.
+/* Lilac Lantern, by lantern light. Deep lilac night around pictures that carry their own light; gold for what you can do.
    --nav is the manifest's theme colour, painted at the very bottom so the Android bar meets the page without a seam. */
 :root{color-scheme:dark;--nav:#120b1a;--bg:#0d0814;--ink:#f6effc;--dim:#c3b2d4;--acc:#c48df0;--acc2:#e6c9ff;--gold:#f5c451;--gold2:#ffe39a;--line:#c48df040;
   --appw:min(100vw,480px);--top:calc(76px + env(safe-area-inset-top));--shelf:calc(150px + env(safe-area-inset-bottom));--slot:min(64px,calc((var(--appw) - 32px - 92px - 46px) / 4))}
@@ -17,7 +17,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 #app{position:relative;height:100%;max-width:var(--appw);margin:0 auto;overflow:hidden;background:radial-gradient(90% 45% at 50% 8%,#4a2a63 0,#24152f 45%,var(--bg) 100%)}
 
 /* ---------- header: Menu and Back on the left, Sound on the right, the title in the middle ---------- */
-.top{position:absolute;z-index:20;left:0;right:0;top:0;height:var(--top);padding:calc(14px + env(safe-area-inset-top)) 12px 0;display:grid;grid-template-columns:92px 1fr 92px;align-items:start;gap:6px;pointer-events:none}
+.top{position:absolute;z-index:20;left:0;right:0;top:0;height:var(--top);padding:calc(14px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:92px 1fr 92px;align-items:start;gap:6px;pointer-events:none}
 .top>*{pointer-events:auto}
 .side{display:flex;gap:4px}.side.r{justify-content:flex-end}
 .icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#1a1024b0;border:1px solid var(--line);color:var(--acc2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}

@@ -1,4 +1,4 @@
-// Lilac Lantern 18: the pictures of every view, level by level. SVG text only, no DOM.
+// Lilac Lantern: the pictures of every view, level by level. SVG text only, no DOM.
 // Each view is a function of the run (what is done, what is lit) and returns its 360 x 640 picture.
 // Tall on purpose: a phone shows all of it; a short or wide screen crops ceiling and floor, never what you tap.
 // st: { run, L, beam: a light is on screen in the dark, thumb, pz: lock state }

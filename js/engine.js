@@ -1,4 +1,4 @@
-// Lilac Lantern 18: escape engine. Pure functions over plain data: no DOM, no clock, no randomness.
+// Lilac Lantern: escape engine. Pure functions over plain data: no DOM, no clock, no randomness.
 // The levels are data in js/levels.js. This file knows how a level is played: what a tap on a spot does,
 // how items combine, how each kind of lock is worked, what the next step is (for hints), and the whole
 // way out (for the tests).

@@ -1,4 +1,4 @@
-// Lilac Lantern 18: the screen. The main screen (a doorway for each kind of escape), the lantern path of levels,
+// Lilac Lantern: the screen. The main screen (a doorway for each kind of escape), the lantern path of levels,
 // and play: the picture, turning, close-ups, the shelf of things you carry, light in the dark, locks, hints,
 // the clock, saving, the celebration and the Menu.
 (() => {

@@ -1,7 +1,7 @@
 # Google Play listing (draft)
 
 **App name** (30 characters at most)
-Lilac Lantern 18
+Lilac Lantern
 
 **Short description** (80 at most)
 Escape rooms, puzzle boxes and dark places to search by the light you carry.
@@ -9,7 +9,7 @@ Escape rooms, puzzle boxes and dark places to search by the light you carry.
 **Full description** (4,000 at most)
 Find what is hidden, put things together and open every lock to get out.
 
-Lilac Lantern 18 is an escape game played by lantern light, in three kinds of escape:
+Lilac Lantern is an escape game played by lantern light, in three kinds of escape:
 
 ROOMS
 Turn between the walls of an old inn, a night train, a painter's attic and a clockmaker's shop. Step into close-ups, look under and behind things, and combine what you find.
