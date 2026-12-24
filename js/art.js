@@ -9,7 +9,9 @@ const Art = (() => {
   const C = (x, y, r, fill, ex = '') => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" ${ex}/>`;
   const E = (x, y, rx, ry, fill, ex = '') => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" ${ex}/>`;
   const L = (x1, y1, x2, y2, st, w = 1, ex = '') => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${st}" stroke-width="${w}" stroke-linecap="round" ${ex}/>`;
-  const T = (x, y, s, fill, txt, ex = '') => `<text x="${f(x)}" y="${f(y)}" font-size="${f(s)}" fill="${fill}" text-anchor="middle" dominant-baseline="central" font-family="Rubik,system-ui,sans-serif" font-weight="700" ${ex}>${txt}</text>`;
+  // text; ex may set its own font-family or font-weight (an attribute written twice keeps only the first, so the
+  // defaults are left out when ex has its own)
+  const T = (x, y, s, fill, txt, ex = '') => `<text x="${f(x)}" y="${f(y)}" font-size="${f(s)}" fill="${fill}" text-anchor="middle" dominant-baseline="central"${/font-family=/.test(ex) ? '' : ' font-family="Rubik,system-ui,sans-serif"'}${/font-weight=/.test(ex) ? '' : ' font-weight="700"'} ${ex}>${txt}</text>`;
   const G = (inner, ex = '') => `<g ${ex}>${inner}</g>`;
   const shadow = (x, y, rx, ry, op = .55) => E(x, y, rx, ry, '#000', `opacity="${op}" filter="url(#fSoft)"`);
   const glow = (x, y, r, kind = 'Warm', op = 1) => C(x, y, r, `url(#gGlow${kind})`, `opacity="${op}" style="mix-blend-mode:screen" pointer-events="none"`);
