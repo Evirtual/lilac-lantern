@@ -26,10 +26,31 @@ function load() {
     if (s.screen === 'play' && !s.cur) s.screen = 'home';
     for (const [id, r] of Object.entries(s.runs)) {
       const L = E.level(id);
-      if (!r || typeof r !== 'object' || !Array.isArray(r.items) || !L.views[r.view]) s.runs[id] = E.freshRun(L);
+      s.runs[id] = !r || typeof r !== 'object' || !Array.isArray(r.items) || !L.views[r.view] ? E.freshRun(L) : mend(L, r);
     }
+    // counts and bests that are not numbers (a damaged save) are left out, rather than shown as nonsense
+    const num = x => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null);
+    for (const k of ['esc', 'hints']) { s[k] = s[k] && typeof s[k] === 'object' ? s[k] : {}; for (const [id, n] of Object.entries(s[k])) if (!E.level(id) || num(n) === null) delete s[k][id]; }
+    s.best = s.best && typeof s.best === 'object' ? s.best : {};
+    for (const [id, b] of Object.entries(s.best)) if (!E.level(id) || !b || num(b.t) === null) delete s.best[id]; else b.h = num(b.h) ?? 0;
     return s;
   } catch { return blank(); }
+}
+// a run read back from a save keeps only what the level still has: a thing, a step or a lock it no longer knows
+// (a damaged save, or one from before a level changed) is dropped, not left to break the screen
+function mend(L, r) {
+  const num = x => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : 0), obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  const steps = new Set(L.steps.map(st => st.id));
+  r.items = r.items.filter(i => typeof i === 'string' && L.items[i]);
+  if (r.held != null && !r.items.includes(r.held)) r.held = null;
+  r.done = Object.fromEntries(Object.entries(obj(r.done)).filter(([k, v]) => steps.has(k) && v));
+  r.pz = Object.fromEntries(Object.entries(obj(r.pz)).filter(([k, v]) => {
+    const st = E.step(L, k), pz = st && st.pz; if (!pz || !v || typeof v !== 'object') return false;
+    return pz.type === 'keypad' ? typeof v.v === 'string' && /^\d*$/.test(v.v) && v.v.length <= pz.answer.length : Array.isArray(v.v) && (pz.type === 'order' || (v.v.length === pz.answer.length && v.v.every((x, k) => Number.isInteger(x) && x >= 0 && x < (pz.type === 'dial' ? E.symsOf(pz, k).length : 2))));
+  }));
+  r.flags = obj(r.flags); r.hints = obj(r.hints);
+  r.elapsed = num(r.elapsed); r.hintsUsed = num(r.hintsUsed); r.escaped = !!r.escaped;
+  return r;
 }
 S = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };

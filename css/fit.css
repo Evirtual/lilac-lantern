@@ -26,19 +26,19 @@ body.bars[data-screen=play] #app,body.bars[data-screen=play] #play{background:tr
 /* ---------- a phone on its side: the room in the middle, full height; the controls at the sides ---------- */
 @media (orientation:landscape) and (max-height:620px){
   body[data-screen=play]{--appw:100vw}
-  body[data-screen=play] #app{--g:calc((100vw - var(--pw,240px)) / 2);--col:calc(var(--g) - 24px);box-shadow:none}
+  body[data-screen=play] #app{--g:calc((100vw - var(--pw,240px)) / 2);--sl:max(12px,env(safe-area-inset-left));--sr:max(12px,env(safe-area-inset-right));--sb:max(12px,env(safe-area-inset-bottom));--col:calc(var(--g) - 12px - max(var(--sl),var(--sr)));box-shadow:none}
   body[data-screen=play] #view{bottom:0}
   body[data-screen=play] #view:after{background:linear-gradient(transparent calc(100% - 90px),#000a 100%)}
   /* the left side: Menu and Back, the level's name, the clock and Step back; the right side: Rules and Sound, the shelf, the hint */
   body[data-screen=play] .top .side.r{grid-column:3}
-  body[data-screen=play] .title{position:absolute;left:12px;top:calc(var(--top) - 4px);width:var(--col);padding:0}
+  body[data-screen=play] .title{position:absolute;left:var(--sl);top:calc(var(--top) - 4px);width:var(--col);padding:0}
   body[data-screen=play] .title h1{white-space:normal;font-size:14px;line-height:1.15;text-wrap:balance}
-  body[data-screen=play] .chips{left:12px;right:auto;width:var(--col);top:calc(var(--top) + 52px);flex-direction:column;align-items:center;gap:6px}
-  body[data-screen=play] .edge{bottom:12px;height:56px;border-radius:16px;border:1px solid #ffffff1f}
-  body[data-screen=play] .edge.l{left:12px}body[data-screen=play] .edge.r{right:12px}
+  body[data-screen=play] .chips{left:var(--sl);right:auto;width:var(--col);top:calc(var(--top) + 52px);flex-direction:column;align-items:center;gap:6px}
+  body[data-screen=play] .edge{z-index:6;bottom:var(--sb);height:56px;border-radius:16px;border:1px solid #ffffff1f}   /* over the shelf's column, which runs down to the corner */
+  body[data-screen=play] .edge.l{left:var(--sl)}body[data-screen=play] .edge.r{right:var(--sr)}
   body[data-screen=play] .under{left:var(--g);right:var(--g);bottom:10px;padding:0 8px}
   body[data-screen=play] #cap{font-size:15px}
-  body[data-screen=play] .shelf{left:auto;right:12px;top:calc(var(--top) - 2px);bottom:12px;width:var(--col);height:auto;padding:0;justify-content:flex-start;gap:0;
+  body[data-screen=play] .shelf{left:auto;right:var(--sr);top:calc(var(--top) - 2px);bottom:var(--sb);width:var(--col);height:auto;padding:0;justify-content:flex-start;gap:0;
     --slot:min(60px,calc((var(--col) - 10px) / 2))}
   body[data-screen=play] .plank{flex-direction:column;align-items:center;gap:0;height:100%}
   body[data-screen=play] #inv{flex:none;grid-template-columns:repeat(2,var(--slot));justify-content:center;gap:10px}
