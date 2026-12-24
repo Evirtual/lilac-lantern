@@ -13,7 +13,7 @@ table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;bor
 <p>Plays the real app in a frame through its <code>?test</code> hook: the doorways on the main screen, the lantern path of
 levels, every level escaped by tapping through the screen, the celebration, light in the dark, the shelf, locks, hints, pause
 and the clock, reload and a damaged save, restart and reset with their confirm steps, sound and settings, the header and the
-Menu drawer, and layout at 355&times;640, 412&times;915 and 1280&times;800, including that nothing covers a thing you can tap.
+Menu drawer, and layout at 28 screen sizes from 280&times;653 to 3440&times;1440, including that nothing covers a thing you can tap (<code>?only=layout</code> runs just those).
 Your saved game is put back when the run ends. Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</code>.</p>
 <div id="sum">Running&hellip;</div>
 <table id="out"></table>
@@ -30,7 +30,10 @@ let W, errors = [];
 const $ = id => W.document.getElementById(id);
 const q = s => W.document.querySelector(s), qa = s => [...W.document.querySelectorAll(s)];
 const txt = id => $(id).textContent.trim();
-const ok = (c, m) => { if (!c) throw new Error(m); };
+// soft: a layout test collects every fault at a size and reports them together, instead of stopping at the first
+let soft = null;
+const ok = (c, m) => { if (c) return; if (soft) { if (!soft.includes(m)) soft.push(m); return; } throw new Error(m); };
+const ONLY = new URLSearchParams(location.search).get('only');   // ?only=layout runs just the tests whose names have that word
 const eq = (a, b, m) => { if (a !== b) throw new Error(`${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
 
 async function open(w, h, saved = null) {
@@ -111,6 +114,7 @@ async function playLevel(id, upTo = Infinity) {
 
 const results = [];
 async function t(name, fn) {
+  if (ONLY && !name.includes(ONLY)) return;
   const row = out.insertRow();
   try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
   catch (e) { const at = (e.stack || '').split('\n').filter(l => /ui\.html/.test(l)).slice(0, 3).map(l => (l.match(/:(\d+):\d+\)?$/) || [])[1]).join(' < '); row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')} (line ${at})</td>`; results.push(false); }
@@ -123,6 +127,7 @@ const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) 
 const mid = r => (r.left + r.right) / 2;
 const shown = el => el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0';
 const cutOff = el => el.scrollWidth > el.clientWidth + 1;
+const sideways = () => W.matchMedia('(orientation:landscape) and (max-height:620px)').matches && W.document.body.dataset.screen === 'play';
 function checkPage(label) {
   const d = W.document.documentElement, vw = W.innerWidth, vh = W.innerHeight;
   ok(d.scrollHeight <= vh && d.scrollWidth <= vw, `${label}: page scrolls (${d.scrollWidth}x${d.scrollHeight} in ${vw}x${vh})`);
@@ -132,7 +137,9 @@ function checkPage(label) {
   const app = rect(q('.top')), axis = mid(app), m = rect($('menuBtn')), s = rect($('soundBtn')), r = rect($('rulesBtn')), b = rect($('backBtn'));
   ok(m.left < b.left && b.right < r.left && r.left < s.left, `${label}: header order Menu, Back, Rules, Sound`);
   ok(Math.abs((m.left - app.left) - (app.right - s.right)) <= 1, `${label}: header buttons sit the same distance from each side`);
-  ok(Math.abs(mid(rect(q('.title'))) - axis) <= 1, `${label}: title on the middle line`);
+  // a phone on its side, in a level: the name stands in the left side, centred over the clock
+  if (sideways()) ok(Math.abs(mid(rect(q('.title'))) - mid(rect(q('.chips')))) <= 1 && rect(q('.title')).right <= (W.innerWidth - W.__ll.pw()) / 2 + 1, `${label}: sideways, the title sits in the left side`);
+  else ok(Math.abs(mid(rect(q('.title'))) - axis) <= 1, `${label}: title on the middle line`);
   for (const el of [m, s, r, b]) ok(el.top >= 0 && el.left >= app.left - .5 && el.right <= app.right + .5, `${label}: header button on screen`);
   return { m, s };
 }
@@ -143,7 +150,7 @@ function checkLayout(label) {
   const parts = [['header', q('.top .side.l')], ['header right', q('.top .side.r')], ['title', q('.title')], ['step back', $('zoomOut')], ['clock', $('pauseBtn')],
     ['turn left', $('turnL')], ['turn right', $('turnR')], ['wall name', $('where')], ['shelf', $('inv')], ['hint lamp', $('hintBtn')]].filter(([, el]) => shown(el)).map(([n, el]) => [n, rect(el)]);
   const bar = rect(q('.top')); // on a desktop the top bar spans the window, the rest stays in the play column
-  for (const [n, r] of parts) ok(inside(r, scr) && inside(r, /^(header|title)/.test(n) ? bar : app, 1), `${label}: ${n} leaves the screen`);
+  for (const [n, r] of parts) ok(inside(r, scr) && inside(r, /^header/.test(n) || n === 'title' && !sideways() ? bar : app, 1), `${label}: ${n} leaves the screen`);
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) ok(!overlap(parts[i][1], parts[j][1]), `${label}: ${parts[i][0]} overlaps ${parts[j][0]}`);
   ok(Math.abs(mid(rect($('where'))) - mid(app)) <= 1.5, `${label}: wall name on the middle line`);
   ok(Math.abs((rect($('turnL')).left - app.left) - (app.right - rect($('turnR')).right)) <= 1, `${label}: turn arrows mirror each other`);
@@ -155,6 +162,14 @@ function checkLayout(label) {
     ok(p.x >= vr.left && p.x <= vr.right && p.y >= vr.top && p.y <= vr.bottom, `${label}: ${el.dataset.spot} is off the picture`);
     const top = W.document.elementFromPoint(p.x, p.y);
     ok(top && top.closest('#scene'), `${label}: ${el.dataset.spot} is covered by ${top && (top.id || top.className || top.tagName)}`);
+  }
+  // big enough to hit with a finger: the header and shelf buttons, the arrows, the hint lamp, and every lock control
+  for (const el of [...qa('.top button'), ...qa('#inv .slot'), $('turnL'), $('turnR'), $('hintBtn'), $('zoomOut')].filter(shown)) {
+    const r = rect(el); ok(Math.min(r.width, r.height) >= 32, `${label}: ${el.id || el.className} only ${r.width.toFixed(0)}x${r.height.toFixed(0)}px`);
+  }
+  for (const el of qa('#scene [data-pz]')) {
+    const b = el.getBBox(), a = onScreen(b.x, b.y), z = onScreen(b.x + b.width, b.y + b.height);
+    ok(Math.min(z.x - a.x, z.y - a.y) >= 32, `${label}: lock control ${el.dataset.pz} only ${(z.x - a.x).toFixed(0)}x${(z.y - a.y).toFixed(0)}px`);
   }
   for (const el of qa('#scene [data-pz]')) {
     const b = el.getBBox(), p = onScreen(b.x + b.width / 2, b.y + b.height / 2), top = W.document.elementFromPoint(p.x, p.y);
@@ -450,15 +465,22 @@ function checkCard(sel, label) {
     await closeMenu();
   });
 
-  for (const [w, h] of [[355, 640], [412, 915], [1280, 800]]) {
-    await t(`layout ${w}\u00d7${h}: main screen, the path, every view of every level, the shelf, hints, a closer look, paused, escaped, and the Menu`, async () => {
+  // phones upright, phones on their side, tablets and open folding phones, laptops and monitors
+  const SIZES = [[280, 653], [320, 568], [344, 882], [355, 640], [360, 560], [360, 800], [393, 852], [412, 883], [412, 915], [430, 932], [480, 1040],
+    [568, 320], [640, 360], [844, 390], [932, 430],
+    [600, 960], [717, 512], [768, 1024], [841, 701], [1024, 768], [1024, 1366], [1366, 1024],
+    [1024, 600], [1280, 800], [1366, 657], [1920, 1080], [2560, 1440], [3440, 1440]];
+  for (const [w, h] of SIZES) {
+    await t(`layout ${w}\u00d7${h}: main screen, the path, every view of every level, the shelf, hints, a closer look, paused, escaped, and the Menu`, async () => { soft = []; try {
       await open(w, h);
       const home = checkPage('home');
       const app = rect($('app'));
       const front = q('.door:not(.side)');
       ok(inside(rect(front), app, 1), 'the doorway in front fits');
       const all = qa('.door'), rowW = mid(rect(all[0])) + mid(rect(all[all.length - 1])); // centres: the side doorways are drawn a little smaller about their middles
-      if (w >= 900) { for (const d of all) ok(inside(rect(d), app, 1), 'wide: every doorway fits side by side'); ok(Math.abs(rowW / 2 - mid(app)) <= 2, `wide: the row sits on the middle line (${(rowW / 2).toFixed(1)} vs ${mid(app).toFixed(1)})`); ok(rect(front).width >= 240, 'wide: the doorways are bigger than on a phone'); }
+      // a desktop, or a phone on its side: the doorways stand in a row; the screen's height decides how big they can be
+      const row = W.matchMedia('(min-width:900px) and (min-height:560px), (orientation:landscape) and (max-height:620px)').matches, least = h >= 700 ? 240 : 120;
+      if (row) { for (const d of all) ok(inside(rect(d), app, 1), 'wide: every doorway fits side by side'); ok(Math.abs(rowW / 2 - mid(app)) <= 2, `wide: the row sits on the middle line (${(rowW / 2).toFixed(1)} vs ${mid(app).toFixed(1)})`); ok(rect(front).width >= least, `wide: the doorways are at least ${least}px across (${rect(front).width.toFixed(0)})`); }
       else ok(Math.abs(mid(rect(front)) - mid(app)) <= 1.5, 'and sits on the middle line');
       // the words as drawn, against the doorway they sit in
       for (const el of qa('.door:not(.side) b, .door:not(.side) .num')) { const rg = W.document.createRange(); rg.selectNodeContents(el); const tr = rg.getBoundingClientRect(), box = rect(front); ok(tr.left >= box.left - .5 && tr.right <= box.right + .5, `doorway words fit: ${el.textContent} (text ${tr.left.toFixed(1)}..${tr.right.toFixed(1)}, doorway ${box.left.toFixed(1)}..${box.right.toFixed(1)}, ${getComputedStyle(el).fontFamily})`); }
@@ -526,7 +548,7 @@ function checkCard(sel, label) {
         }
       }
       await closeMenu();
-    });
+    } finally { const f = soft; soft = null; if (f.length) throw new Error(f.length + ' faults: ' + f.join(' | ')); } });
   }
 
   await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; });   // unload the app before putting the saved game back

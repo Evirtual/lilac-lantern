@@ -1,0 +1,90 @@
+/* Screen sizes beyond the phone the game was drawn on. Loaded last; the upright phone look in app.css stays as it is.
+   - a long title goes onto two balanced lines (app.js decides, class "two")
+   - a short screen shrinks the picture (app.js sets its viewBox and --pw); the room's own blur fills the sides
+   - narrow phones (up to 330px): smaller header buttons and a tighter shelf
+   - a phone on its side: the picture fills the height in the middle, the controls stand in the two sides */
+.title h1.two{white-space:normal;font-size:13px;line-height:1.12;text-wrap:balance}
+.title h1.two+small{margin-top:3px}
+
+/* the picture shrunk to fit: the blurred room shows round it instead of black */
+body.bars[data-screen=play] #backdrop{display:block;position:fixed;inset:-60px;overflow:hidden;filter:blur(28px) brightness(.38) saturate(.9);pointer-events:none}
+body.bars[data-screen=play] #app,body.bars[data-screen=play] #play{background:transparent}
+#backdrop svg{width:100%;height:100%}
+
+@media (max-width:330px){
+  .top{padding-left:8px;padding-right:8px;grid-template-columns:82px 1fr 82px;gap:4px}
+  .side{gap:2px}.icon{width:40px;height:40px;border-radius:12px}
+  .title small{letter-spacing:.06em;font-size:10px}
+  .shelf{padding-left:10px;padding-right:10px}.plank{gap:8px}
+  #inv{gap:6px}
+  :root{--slot:min(58px,calc((var(--appw) - 20px - 72px - 8px - 18px) / 4))}
+  .lamp{width:72px;height:72px}.lamp svg{width:36px;height:36px}.lampword{width:72px}
+  .doors{--dw:min(240px,74vw)}
+}
+
+/* ---------- a phone on its side: the room in the middle, full height; the controls at the sides ---------- */
+@media (orientation:landscape) and (max-height:620px){
+  body[data-screen=play]{--appw:100vw}
+  body[data-screen=play] #app{--g:calc((100vw - var(--pw,240px)) / 2);--col:calc(var(--g) - 24px);box-shadow:none}
+  body[data-screen=play] #view{bottom:0}
+  body[data-screen=play] #view:after{background:linear-gradient(transparent calc(100% - 90px),#000a 100%)}
+  /* the left side: Menu and Back, the level's name, the clock and Step back; the right side: Rules and Sound, the shelf, the hint */
+  body[data-screen=play] .top .side.r{grid-column:3}
+  body[data-screen=play] .title{position:absolute;left:12px;top:calc(var(--top) - 4px);width:var(--col);padding:0}
+  body[data-screen=play] .title h1{white-space:normal;font-size:14px;line-height:1.15;text-wrap:balance}
+  body[data-screen=play] .chips{left:12px;right:auto;width:var(--col);top:calc(var(--top) + 52px);flex-direction:column;align-items:center;gap:6px}
+  body[data-screen=play] .edge{bottom:12px;height:56px;border-radius:16px;border:1px solid #ffffff1f}
+  body[data-screen=play] .edge.l{left:12px}body[data-screen=play] .edge.r{right:12px}
+  body[data-screen=play] .under{left:var(--g);right:var(--g);bottom:10px;padding:0 8px}
+  body[data-screen=play] #cap{font-size:15px}
+  body[data-screen=play] .shelf{left:auto;right:12px;top:calc(var(--top) - 2px);bottom:12px;width:var(--col);height:auto;padding:0;justify-content:flex-start;gap:0;
+    --slot:min(60px,calc((var(--col) - 10px) / 2))}
+  body[data-screen=play] .plank{flex-direction:column;align-items:center;gap:0;height:100%}
+  body[data-screen=play] #inv{flex:none;grid-template-columns:repeat(2,var(--slot));justify-content:center;gap:10px}
+  body[data-screen=play] .lamp{position:absolute;bottom:0;right:58px;width:64px;height:64px;margin:0}
+  body[data-screen=play] .lamp svg{width:32px;height:32px}
+  body[data-screen=play] .lampword{right:58px;bottom:-14px;width:64px}
+  body[data-screen=play] .grain{display:none}
+}
+
+/* ---------- a phone on its side, the main screen and the path: the whole width, the three doorways side by side ---------- */
+@media (orientation:landscape) and (max-height:620px){
+  body[data-screen=home],body[data-screen=levels]{--appw:100vw}
+  .top{position:fixed}
+  .sublead .wide{display:inline}.sublead .narrow{display:none}
+  .doors{gap:22px;justify-content:center;padding:14px 24px 4px;scroll-snap-type:none;--dw:clamp(120px,min(26vw,calc(100vh - 192px)),220px)}
+  .door,.door b,.door p,.door:before,.arch .shade{transition:opacity .3s,transform .3s}.door.side:hover{--k:.3}
+  .arch{min-height:0}
+  .dots{display:none}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #home{padding-bottom:10px}
+  .lead{font-size:18px;margin-top:0}.sublead{display:none}
+  .door b{margin-top:6px;font-size:18px}
+  .arch{border-width:4px}.arch .num{bottom:8px;padding:0 6px;font-size:10px;letter-spacing:.06em}
+  .enter{height:48px;margin-top:8px;font-size:16px;padding:0 26px}
+}
+/* the narrowest phones: header buttons a little smaller still (36px, well above a fingertip's 32) to give the name room */
+@media (max-width:300px){
+  .top{grid-template-columns:74px 1fr 74px}.icon{width:36px;height:36px;border-radius:11px}.icon svg{width:20px;height:20px}
+  .title small{letter-spacing:.03em}
+}
+
+/* ---------- a phone on its side: the hint note opens out, its three folds side by side; the celebration sized by height ---------- */
+@media (orientation:landscape) and (max-height:620px){
+  .dim{padding:10px}
+  .paper{width:min(100%,680px);padding:14px 18px 12px}
+  .paper h2{font-size:18px}.paper .sub{margin:0 0 8px;font-size:13px}
+  #tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px}
+  .fold{font-size:14px;line-height:1.35;padding:10px 0}
+  .fold.shut{flex-direction:column;align-items:flex-start;justify-content:flex-start}
+  .card{padding:18px 20px 16px}
+  #iPic svg{width:96px;height:96px}
+  .cart{width:clamp(52px,13vh,100px);height:clamp(52px,13vh,100px)}
+  #cel .box{padding:10px 18px;transform:none}
+  #celTitle{font-size:clamp(30px,13vh,80px)}
+  #celPlace{margin-top:4px}
+  #celTime{margin-top:4px;font-size:clamp(34px,15vh,88px)}
+  #celSub{margin-top:4px;font-size:14px;line-height:1.4}
+  #cel .hint{margin-top:8px}
+}

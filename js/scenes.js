@@ -366,7 +366,7 @@ const Scenes = (() => {
         + R(26, 150, 308, 360, 'none', 'rx="18" stroke="#3a1e0c" stroke-width="4"') + R(40, 164, 280, 332, 'none', 'rx="12" stroke="#d6a94a" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 5"');
       for (const x of [80, 280]) s += R(x - 12, 150, 24, 360, '#3a1e0c') + R(x - 14, 360, 28, 20, 'url(#gGold)', 'rx="3"');
       s += R(96, 220, 168, 160, 'url(#gBrassBody)', 'rx="14"') + R(96, 220, 168, 160, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
-      s += wheels(lockOf(st, 'caseDial').pz, st.pz, 180, 300, { w: 42, gap: 50 });
+      s += wheels(lockOf(st, 'caseDial').pz, st.pz, 180, 300, { w: 44, gap: 52 });
       if (!open) s += R(100, 420, 160, 70, '#4a2814', 'rx="8"') + R(100, 420, 160, 70, 'none', 'rx="8" stroke="#2a1408" stroke-width="2"') + Ln(118, 438, 242, 438, '#2a1408', 2);
       else {
         s += R(100, 420, 160, 70, '#1a0c08', 'rx="8"') + R(106, 426, 148, 58, '#7a2a3a', 'rx="6" filter="url(#fCloth)"') + P('M100 420l20-40h120l20 40z', '#5a3018');
@@ -530,7 +530,7 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(0, 0, W, H, '#000', 'opacity=".25"');
       for (const x of [64, 296]) s += R(x - 14, 0, 28, H, 'url(#gGold)') + [100, 320, 540].map(y => C(x, y, 4, '#6a4a10')).join('');
       s += shadow(180, 392, 110, 10, .5) + R(96, 222, 168, 160, 'url(#gBrassBody)', 'rx="14"') + R(96, 222, 168, 160, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
-      s += wheels(lockOf(st, 'lidDial').pz, st.pz, 180, 302, { w: 42, gap: 50 });
+      s += wheels(lockOf(st, 'lidDial').pz, st.pz, 180, 302, { w: 44, gap: 52 });
       s += T(180, 196, 13, '#3a2410', 'CAPTAIN\u2019S CHEST', 'letter-spacing="3" font-family="Georgia,serif"');
       if (!open) s += R(92, 428, 176, 80, 'url(#gWood)', 'rx="4" filter="url(#fWood)"') + R(92, 428, 176, 80, 'none', 'rx="4" stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"');
       else {
@@ -841,7 +841,7 @@ const Scenes = (() => {
       const open = done(st, 'lidDial');
       let s = R(0, 0, W, H, 'url(#gHoneyTop)') + R(0, 0, W, H, 'url(#pHex)') + R(0, 0, W, H, '#000', 'opacity=".25"');
       s += shadow(180, 392, 110, 10, .5) + R(96, 222, 168, 160, 'url(#gBrassBody)', 'rx="14"') + R(96, 222, 168, 160, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
-      s += wheels(lockOf(st, 'lidDial').pz, st.pz, 180, 302, { w: 42, gap: 50 });
+      s += wheels(lockOf(st, 'lidDial').pz, st.pz, 180, 302, { w: 44, gap: 52 });
       s += T(180, 196, 13, '#3a2410', 'THE HIVE', 'letter-spacing="4" font-family="Georgia,serif"');
       if (!open) s += R(80, 424, 220, 92, 'url(#gHoney)', 'rx="6"') + R(80, 424, 220, 92, 'none', 'rx="6" stroke="#5a3a0a" stroke-opacity=".6" stroke-width="2"');
       else {

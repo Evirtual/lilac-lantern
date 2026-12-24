@@ -90,7 +90,40 @@ function fitOne(el, min = 10) {   // one line, smaller if it must: never a word 
   let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
   while (el.scrollWidth > el.clientWidth + .5 && fs > min && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
 }
-function setTitle(t, sub) { $('tTitle').textContent = t; $('tSub').textContent = sub; fitOne($('tTitle'), 11); }
+// the title stays on one line while it can (down to 13px); a long name on a narrow phone goes onto two balanced lines
+function fitTitle() {
+  const h = $('tTitle'); h.classList.remove('two'); fitOne(h, 13);
+  if (h.scrollWidth <= h.clientWidth + .5) return;
+  h.classList.add('two');
+  let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;   // smaller until no word sticks out and it takes two lines at most
+  while ((h.scrollWidth > h.clientWidth + .5 || h.offsetHeight > fs * 2.6) && fs > 10 && k++ < 20) { fs -= .5; h.style.fontSize = fs + 'px'; }
+}
+function setTitle(t, sub) { $('tTitle').textContent = t; $('tSub').textContent = sub; fitTitle(); fitScene(); }
+
+// the picture fits the space it has. It fills the view where it can, but the header, the clock and the shelf never sit
+// over the part of a room you can tap (y 80 to 560): on a short screen it shrinks, with a blur of the room at its sides.
+// Upright, the mapping keeps what the levels were drawn for: y 151 just under the clock, y 564 at the top of the shelf.
+// On a phone turned on its side the controls move to the sides, and y 80 to 560 fills the height.
+const SIDE = matchMedia('(orientation:landscape) and (max-height:620px)');
+let vb = [0, 0, VW, VH];
+function fitScene() {
+  if (S.screen !== 'play') return;
+  const v = $('view').getBoundingClientRect(), w = v.width, h = v.height; if (!w || !h) return;
+  const cover = Math.max(w / VW, h / VH);
+  let s, oy;
+  if (SIDE.matches) { s = Math.min(cover, (h - 2) / 480); oy = (h - 480 * s) / 2 - 80 * s; }
+  else {
+    const c = $('pauseBtn').getBoundingClientRect().bottom - v.top, sh = document.querySelector('.shelf').getBoundingClientRect().top - v.top;
+    s = Math.min(cover, (sh - c) / 413);
+    oy = Math.min(Math.max((h - VH * s) / 2, c - 151 * s), sh - 564 * s);
+  }
+  const ox = (w - VW * s) / 2;
+  vb = [-ox / s, -oy / s, w / s, h / s];
+  $('scene').setAttribute('viewBox', vb.map(n => +n.toFixed(2)).join(' '));
+  document.body.classList.toggle('bars', s < cover - .001);
+  $('app').style.setProperty('--pw', (VW * s).toFixed(1) + 'px');
+}
+SIDE.addEventListener?.('change', () => { fitTitle(); fitScene(); });
 // iPhone Safari ignores user-scalable=no: stop its pinch gestures here (the CSS already stops double-tap zoom)
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 const bare = svg => svg.replace(/<\/?svg[^>]*>/g, '');
@@ -247,6 +280,7 @@ function drawScene() {
   const L = LV(), run = RUN();
   $('scene').innerHTML = sceneMarkup(L, run, run.view);
   $('scene').setAttribute('aria-label', L.views[run.view].name);
+  fitScene();
   $('zoomOut').hidden = isWall(run.view);
   const wi = L.walls.indexOf(run.view), wall = E.route(L, run.view).wall;
   $('turnL').disabled = $('turnR').disabled = wi < 0;
@@ -279,7 +313,7 @@ async function moveTo(view, dir, from) {
   $('cap').classList.remove('on');
   if (still()) { run.view = view; drawScene(); save(); return; }
   if (dir === 'in' || dir === 'out') {
-    const [x, y] = from || [VW / 2, VH / 2], o = `${x / VW * 100}% ${y / VH * 100}%`;
+    const [x, y] = from || [VW / 2, VH / 2], o = `${(x - vb[0]) / vb[2] * 100}% ${(y - vb[1]) / vb[3] * 100}%`;
     sc.style.transformOrigin = o;
     await anim(sc, dir === 'in' ? [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.2)', opacity: 0 }] : [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.7)', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.4)' });
     run.view = view; drawScene(); save();
@@ -594,16 +628,17 @@ document.addEventListener('keydown', e => {
   if (lk === 'h') { e.preventDefault(); return openHints(); }
   if (lk === 'p') { e.preventDefault(); return setPause(!paused); }
 });
-addEventListener('resize', () => { fitOne($('tTitle'), 11); if (S.screen === 'home') { centreDoor(door, false); shapeDoors(); } });
+addEventListener('resize', () => { fitTitle(); fitScene(); if (S.screen === 'home') { centreDoor(door, false); shapeDoors(); } });
 
 // ---------- start where the player left off ----------
 drawSound();
 if (S.screen === 'play' && S.cur) { goPlay(S.cur); const run = RUN(); if (run.elapsed || Object.keys(run.done).length) cap(`Carrying on: ${E.fmtTime(run.elapsed)} on the clock`, 2600); }
 else if (S.screen === 'levels') goLevels(S.type);
 else goHome();
-document.fonts?.ready.then(() => fitOne($('tTitle'), 11));
+document.fonts?.ready.then(() => { fitTitle(); fitScene(); });
 
 if (TEST) window.__ll = {
+  pw: () => parseFloat($('app').style.getPropertyValue('--pw')) || 0,
   get S() { return S; }, E, save, load,
   get L() { return LV(); }, get run() { return RUN(); }, get paused() { return paused; }, get beam() { return beam; }, get door() { return door; },
   set fast(v) { fast = !!v; document.documentElement.classList.toggle('fast', fast); },

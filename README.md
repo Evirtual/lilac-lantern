@@ -86,8 +86,14 @@ They play the real app in a frame through a `?test`-only hook: the doorways and 
 by tapping through the screen, candle, lantern, match and torch light in the dark, combining on the shelf, the hint note, pause and
 the clock, reload and a damaged or old save, the escape celebration (its time, hints and best lines, closing by tap and
 key), restart and reset with their confirm steps, sound from the header, M key and Menu, the Menu drawer, and layout at
-355x640, 412x915 and 1280x800, including that no control covers anything you can tap. Your saved
+28 screen sizes (phones upright and on their side, tablets, open folding phones, laptops and monitors, from 280x653 to
+3440x1440), including that no control covers anything you can tap and that buttons and lock controls are at least 32px.
+A layout test lists every fault at its size together; `tests/ui.html?only=layout` runs just those. Your saved
 game is put back afterwards.
+
+Screen sizes: `css/fit.css`, loaded last, leaves the upright phone look alone. The picture shrinks on a short screen
+so the header, clock and shelf never sit over what you can tap (the blurred room fills its sides); a phone on its side
+puts the room in the middle at full height with the controls at the two sides; a long level name goes onto two lines.
 
 Shared tooling comes from [arcade-kit](https://github.com/Evirtual/arcade-kit), a dev dependency pinned to a release tag (`npm install` fetches it). The local server, the offline file list and the UI test runner run from the package, and the test-and-deploy pipeline is its reusable workflow. `sw.js` and `js/version.js` are copied in by `npm run kit`; do not edit them here, CI fails if they differ from the pinned kit. To move to a newer kit: `npx arcade-kit bump vX.Y.Z` (see the kit's README).
 
