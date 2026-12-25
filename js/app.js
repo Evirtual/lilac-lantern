@@ -152,8 +152,9 @@ function fitScene() {
     if (near) {
       const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), lft = Math.max(rr($('pauseBtn')).right, z.hidden ? 0 : rr(z).right) - v.left + 8;
       const rgt = rr(document.querySelector('.shelf')).left - v.left - 8, top = 8, bot = rr($('viewName')).top - v.top - 4;
-      const zs = Math.min((rgt - lft) / (near[2] - near[0]), (bot - top) / (near[3] - near[1]), s * 1.35);
-      if (zs > s * 1.05 && rgt > lft && bot > top) { s = zs; ox = (lft + rgt) / 2 - (near[0] + near[2]) / 2 * s; oy = (top + bot) / 2 - (near[1] + near[3]) / 2 * s; }
+      const mid = w / 2, half = Math.min(mid - lft, rgt - mid);   // in the middle of the screen, as everything else: as wide as the narrower side allows
+      const zs = Math.min(2 * half / (near[2] - near[0]), (bot - top) / (near[3] - near[1]), s * 1.35);
+      if (zs > s * 1.05 && half > 0 && bot > top) { s = zs; ox = mid - (near[0] + near[2]) / 2 * s; oy = (top + bot) / 2 - (near[1] + near[3]) / 2 * s; }
     }
   }
   else {

@@ -450,7 +450,7 @@ const Scenes = (() => {
 
       s += shadow(152, 330, 20, 4) + E(152, 328, 18, 4, '#3a2a18') + P('M138 328c0-14 6-20 14-20s14 6 14 20z', 'url(#gGold)') + C(152, 306, 3, 'url(#gGold)') + P('M142 322c0-7 3-11 7-12', 'none', 'stroke="#fff" stroke-opacity=".5" stroke-width="1.6"');
       s += shadow(254, 332, 56, 6) + P('M208 330l6-58h80l6 58z', 'url(#gBrassBody)') + R(214, 236, 80, 38, 'url(#gBrassBody)', 'rx="6"') + R(222, 244, 64, 22, '#1a1208', 'rx="3"')
-        + T(254, 255, 14, '#f4e8c8', done(st, 'till') ? '2 6 0 4' : '0 0 0 0', 'font-family="Georgia,serif"')
+        + T(254, 255, 14, '#f4e8c8', done(st, 'till') ? '2 6 0 4' : typed(st.run.pz.till || { v: '' }, 4), 'font-family="Georgia,serif"')
         + [...Array(12)].map((_, i) => C(236 + (i % 3) * 18, 281 + Math.floor(i / 3) * 11, 4, '#efe6d0')).join('')   // 1 to 9, C, 0, OK: as in its close-up + R(206, 326, 96, 8, '#5a3e10', 'rx="2"');
       // the till's drawer, shot out over the edge of the counter
       if (done(st, 'till')) s += shadow(254, 352, 50, 5) + R(208, 328, 92, 10, '#1a0e06') + E(232, 333, 6, 2, 'url(#gGold)') + E(270, 334, 6, 2, 'url(#gGold)') + [0, 1, 2, 3].map(i => R(211 + i * 22, 329, 20, 8, 'none', 'stroke="#5a3e10" stroke-width="1"')).join('') + R(204, 336, 100, 16, 'url(#gBrassBody)', 'rx="3"') + R(244, 341, 20, 5, '#5a3e10', 'rx="2"');   // its four compartments
@@ -1507,7 +1507,7 @@ const Scenes = (() => {
       s += R(146, 356, 68, 30, 'url(#gBrassBody)', 'rx="3"') + R(146, 356, 68, 30, 'none', 'rx="3" stroke="#5a3e10" stroke-width="1"')
         + [[363, 34], [371, 44], [379, 36]].map(([y, w]) => Ln(180 - w / 2, y, 180 + w / 2, y, '#3a2410', 1.6, 'stroke-dasharray="1.2 .8 2.4 .8 1.6 1.6 2 .8 .9 .8"')).join('');
       s += R(146, 402, 68, 80, '#0e0804', 'rx="4"');
-      if (going) s += Ln(180, 404, 172, 462, 'url(#gGold)', 3) + C(171, 468, 12, 'url(#gGold)') + glow(171, 468, 30, 'Warm', .5);
+      if (going) s += R(176, 398, 8, 6, '#8a6420', 'rx="1.4"') + Ln(180, 404, 172, 460, 'url(#gGold)', 3.4) + C(171, 468, 12, 'url(#gGold)') + C(171, 468, 12, 'none', 'stroke="#6a4a10" stroke-width="2"') + E(167, 464, 4, 3, '#fff', 'opacity=".45"') + glow(171, 468, 30, 'Warm', .5);   // as on the shelf: its hook, rim and shine
       s += R(146, 402, 68, 80, 'url(#gGlass)', 'rx="4"') + R(146, 402, 68, 80, 'none', 'rx="4" stroke="#b68a3a" stroke-width="2"');
       if (!going) s += R(146, 490, 68, 44, 'url(#gWoodLt)', 'rx="2" filter="url(#fWoodV)"') + C(204, 512, 3, 'url(#gGold)');
       else {
