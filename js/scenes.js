@@ -406,8 +406,8 @@ const Scenes = (() => {
         + [34, 134, 234].map(x => R(x, 360, 92, 98, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')).join('') + R(22, 470, 316, 30, '#050302') + R(22, 470, 316, 3, '#000', 'opacity=".6"');
       if (!done(st, 'shopKey')) s += item('shopKey', 180, 488, .6, -8);
       // the lantern, the bell, the till
-      if (!done(st, 'lantern')) s += shadow(76, 332, 30, 5) + '<g transform="translate(76 294) scale(1.7)">' + P('M-14 -26h28l-5 8h-18z', '#2e2a26') + P('M-7 -26c0-10 14-10 14 0', 'none', 'stroke="#2e2a26" stroke-width="2"')
-        + R(-13, -18, 26, 34, '#a8c4c8', 'rx="4" opacity=".3"') + R(-2, 4, 4, 9, '#e8e0cc', 'opacity=".6"') + P('M-13 -18v34M13 -18v34', 'none', 'stroke="#2e2a26" stroke-width="2.4"') + R(-16, 16, 32, 6, '#2e2a26', 'rx="3"') + R(-13, -18, 26, 34, 'url(#gGlass)', 'rx="4"') + '</g>';
+      if (!done(st, 'lantern')) s += shadow(76, 334, 28, 5) + item('lantern', 76, 290, 2.1);   // as it looks on the shelf: empty, clear glass
+
       s += shadow(152, 330, 20, 4) + E(152, 328, 18, 4, '#3a2a18') + P('M138 328c0-14 6-20 14-20s14 6 14 20z', 'url(#gGold)') + C(152, 306, 3, 'url(#gGold)') + P('M142 322c0-7 3-11 7-12', 'none', 'stroke="#fff" stroke-opacity=".5" stroke-width="1.6"');
       s += shadow(254, 332, 56, 6) + P('M208 330l6-58h80l6 58z', 'url(#gBrassBody)') + R(214, 236, 80, 38, 'url(#gBrassBody)', 'rx="6"') + R(222, 244, 64, 22, '#1a1208', 'rx="3"')
         + T(254, 255, 14, '#f4e8c8', done(st, 'till') ? '2 6 0 4' : '0 0 0 0', 'font-family="Georgia,serif"')

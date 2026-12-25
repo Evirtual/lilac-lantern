@@ -349,3 +349,25 @@ test('the caption is never the only place for a needed clue: each word and numbe
   const ck = E.level('clocks'), fresh = Scenes.view(ck, 'clocks', { run: E.freshRun(ck), pz: null });
   assert.ok(!/QUARTER|TO OPEN/.test(fresh), 'the plate on the wall cannot be read without the glass');
 });
+
+test('an item that changes shows the change, and a crescent has width', () => {
+  // each pair is one thing before and after a step: they must not be drawn alike
+  const pairs = [['lantern', 'filled'], ['filled', 'lamp'], ['lampBody', 'lamp'], ['stub', 'candle'], ['torch', 'lit'], ['deadLamp', 'bikeLamp'],
+    ['shaft', 'moonKey'], ['bow', 'moonKey'], ['stem', 'blade'], ['keyBit', 'blade'], ['blade', 'hiveKey'], ['body', 'starKey'], ['rag', 'wetRag'], ['bit', 'driver'], ['handle', 'driver']];
+  for (const [a, b] of pairs) assert.notEqual(Art.icon(a), Art.icon(b), `${a} and ${b} look the same`);
+  // the oil shows: the full fount is amber, the empty one is not
+  assert.match(Art.icon('filled'), /#e39a26/); assert.doesNotMatch(Art.icon('lantern'), /#e39a26/);
+  // an arc whose radius is less than half its chord is stretched by the browser to a half circle: a crescent drawn that way
+  // has its two edges on the same circle and nothing in between
+  for (const id of ['bow', 'moonKey']) {
+    const d = Art.icon(id).match(/d="(M[^"]*A[^"]*)"/)[1];
+    let [x, y] = d.match(/^M([\d.]+) ([\d.]+)/).slice(1).map(Number); const radii = [];
+    for (const m of d.matchAll(/A([\d.]+) [\d.]+ 0 [01] [01] ([\d.]+) ([\d.]+)/g)) {
+      const r = +m[1], nx = +m[2], ny = +m[3];
+      assert.ok(2 * r >= Math.hypot(nx - x, ny - y) - .01, `${id}: an arc of radius ${r} is too small for its chord, so it is drawn as a half circle`);
+      radii.push(r); x = nx; y = ny;
+    }
+    assert.equal(radii.length, 2, `${id}: a crescent is two arcs`);
+    assert.notEqual(radii[0], radii[1], `${id}: the crescent's two edges are on the same circle, so it has no width`);
+  }
+});
