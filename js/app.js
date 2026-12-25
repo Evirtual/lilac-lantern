@@ -428,7 +428,11 @@ async function tapSpot(id) {
       return;
     }
     case 'take': SND.take(); drawAll(r.step.item); cap(r.text); break;
-    case 'open': case 'use': SND.open(); drawAll(); cap(r.text); break;
+    case 'open': case 'use':
+      SND.open(); drawAll();
+      // a use that lets you see something takes you close: the clue is in the picture, the caption only repeats it
+      if (r.step.show) { busy = true; await moveTo(r.step.show, 'in', mid); busy = false; cap(r.text); save(); return; }
+      cap(r.text); break;
     case 'escape': SND.open(); drawAll(); cap(r.text); escaped(); break;
     case 'wrong': SND.wrong(); shake(); cap(r.text); break;
     case 'locked': SND.wrong(); cap(r.text); break;

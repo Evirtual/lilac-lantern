@@ -224,15 +224,16 @@ async function playLevel(page, cdp, id, size) {
         const sp = spot(sid);
         // what the rules say this tap does now (on a copy of the run); the light counts as on the thing
         const pred = await page.evaluate(sid => { const L = __ll.L, c = JSON.parse(JSON.stringify(__ll.run)), r = __ll.E.tap(L, c, sid, { lit: true });
-          return { kind: r.kind, text: r.text, go: r.go, step: r.step && r.step.id, escape: !!(r.step && r.step.escape), done: Object.keys(c.done), items: c.items, view: c.view }; }, sid);
+          return { kind: r.kind, text: r.text, go: r.go, step: r.step && r.step.id, escape: !!(r.step && r.step.escape), show: (r.kind === 'use' && r.step.show) || null, done: Object.keys(c.done), items: c.items, view: c.view }; }, sid);
         if (pred.escape && skipEscape) continue;
         const s = await snap();
         if (!(await page.evaluate(sid => !!document.querySelector(`#scene [data-spot="${sid}"]`), sid))) continue;   // gone after an earlier tap of this sweep
         if (pred.kind === 'go') { if (await tapSpot(sid, { view: pred.go }, `${label} sweep: ${sid} to look closer`)) await pressChrome('zoomOut', { view: v }, `${label} sweep: Step back from ${pred.go}`); continue; }
         if (pred.kind === 'none') continue;   // too dark to see
         const isStep = ['take', 'open', 'use', 'escape'].includes(pred.kind);
-        const want = isStep ? { done: pred.done.filter(x => !s.done.includes(x)), itemsAdd: pred.items.filter(x => !s.items.includes(x)), itemsDel: s.items.filter(x => !pred.items.includes(x)), cap: pred.text } : { cap: pred.text };
+        const want = isStep ? { done: pred.done.filter(x => !s.done.includes(x)), itemsAdd: pred.items.filter(x => !s.items.includes(x)), itemsDel: s.items.filter(x => !pred.items.includes(x)), cap: pred.text, view: pred.show } : { cap: pred.text };
         await tapSpot(sid, want, `${label} sweep: ${sid} (${pred.kind})`);
+        if (pred.show) await pressChrome('zoomOut', { view: v }, `${label} sweep: Step back from ${pred.show}`);
         if (!pred.text && pred.kind !== 'toggle') await record('fail', `${v}: tapping ${sid} ${label === 'end' ? 'after its part is done ' : ''}says nothing (no caption, nothing happens)`);   // every tap says something
       }
     }
@@ -268,7 +269,7 @@ async function playLevel(page, cdp, id, size) {
       await goTo(sp.view, w);
       if (s.kind === 'use') await hold(s.item, w);
       if (s.lamp) await hold(s.lamp, w);
-      const want = { done: [w], itemsAdd: s.kind === 'take' ? [s.item] : s.make ? [s.make] : [], itemsDel: s.kind === 'use' && !s.keep ? [s.item] : [], cap: s.say || null };
+      const want = { done: [w], itemsAdd: s.kind === 'take' ? [s.item] : s.make ? [s.make] : [], itemsDel: s.kind === 'use' && !s.keep ? [s.item] : [], cap: s.say || null, view: s.show || null };   // show: a use that takes you close to see it
       if (s.beam) await shineOn(s.spot, want, `${w}: hold the light on ${s.spot}`);
       else await tapSpot(s.spot, want, `${w}: tap ${s.spot}${s.kind === 'use' ? ' holding ' + s.item : ''}`);
     }

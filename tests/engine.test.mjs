@@ -191,7 +191,9 @@ test('the clues add up: what you find is the answer to its lock', () => {
   const ck = E.level('clocks'), dr = E.step(ck, 'drawer').pz, fc = E.step(ck, 'face').pz;
   assert.deepEqual(dr.answer.map(i => +dr.syms[i]), ck.hands, 'the one-handed clocks I, II, III open the drawer');
   assert.deepEqual(fc.answer.map((i, k) => +E.symsOf(fc, k)[i]), ck.time, 'a quarter to four sets the clock lock');
-  assert.ok(E.spot(ck, 'plate').say.includes('QUARTER TO FOUR') && E.step(ck, 'engrave').say.includes('QUARTER TO FOUR'), 'the plate says the time');
+  assert.ok(E.spot(ck, 'words').say.includes('QUARTER TO FOUR') && E.step(ck, 'engrave').say.includes('QUARTER TO FOUR'), 'the plate says the time');
+  assert.equal(E.step(ck, 'engrave').show, 'plate', 'the glass takes you close to the plate');
+  assert.ok(Scenes.view(ck, 'plate', { run: E.freshRun(ck), pz: null }).includes('A QUARTER') && Scenes.view(ck, 'plate', { run: E.freshRun(ck), pz: null }).includes('TO FOUR'), 'the close-up draws the words');
   for (const [i, n] of ck.hands.entries()) assert.ok(Scenes.view(ck, 'clocks', { run: E.freshRun(ck), pz: null }).length > 0 && n >= 1 && n <= 12, 'clock ' + (i + 1) + ' points at an hour');
   const cr = E.freshRun(ck); assert.equal(E.tap(ck, cr, 'drawerSpot').kind, 'say', 'the drawer stays shut while the gears are gummed');
   // the star box
@@ -201,7 +203,8 @@ test('the clues add up: what you find is the answer to its lock', () => {
   const v = gz.answer.map(() => 0); E.gridFlip(gz, v, 4); assert.deepEqual(v, [0, 1, 0, 1, 1, 1, 0, 1, 0], 'pressing the middle star flips it and its four neighbours');
   const mz = E.step(sb, 'moons').pz;
   assert.deepEqual(mz.answer, [...mz.keys].sort((a, b) => sb.sizes[mz.keys.indexOf(a)] - sb.sizes[mz.keys.indexOf(b)]), 'the moons wake smallest first');
-  assert.ok(E.spot(sb, 'card').say.includes('SMALLEST FIRST'), 'the card says smallest first');
+  assert.ok(E.spot(sb, 'cardWords').say.includes('SMALLEST FIRST') && E.spot(sb, 'card').go === 'note', 'the card says smallest first, close up');
+  assert.ok(Scenes.view(sb, 'note', { run: E.freshRun(sb), pz: null }).includes('SMALLEST FIRST'), 'and the close-up draws it');
   // the lighthouse
   const lh = E.level('lighthouse');
   assert.deepEqual(E.step(lh, 'chest').pz.answer, lh.knots, 'the knots on the three ropes open the sea chest');
@@ -315,4 +318,34 @@ test('a shared link shows a card: the sharing tags are there and the picture is 
   while (i < b.length && !size) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xc3) size = [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; else i += 2 + b.readUInt16BE(i + 2); }
   assert.deepEqual(size, [1200, 630]);
   assert.ok(b.length < 150000, `small enough to load fast (${b.length} bytes)`);
+});
+
+// A clue a player needs is in the picture, not only in the caption. Each clue made of words or numbers is drawn as
+// text in its view (or close-up) once it is found; clues made of shapes and colours (clock hands, moons, the steam
+// shapes, the tape, the bees and petals, the knots, the switch card) are drawn too, and are checked by eye on the sheets.
+test('the caption is never the only place for a needed clue: each word and number clue is drawn where it is found', () => {
+  const clues = [
+    ['inn', 'pane', 'window', ['O', 'W', 'L']],
+    ['lampshop', 'tags', 'shelves', ['2', '6', '0', '4']],
+    ['compass', 'peepIn', 'right', ['3', '1', '8']],
+    ['theatre', 'marks', 'stage', ['EST. 1887']],
+    ['attic', 'string', 'shelf', ['3', '8', '1', '6']],
+    ['post', 'stamps', 'counter', ['8', '2', '7', '5']],
+    ['clocks', 'engrave', 'plate', ['TO OPEN,', 'A QUARTER', 'TO FOUR']],
+    ['starbox', 'stars', 'note', ['WAKE THE MOONS,', 'SMALLEST FIRST']],
+    ['lighthouse', 'shine', 'desk', ['4 1 7 3']],
+  ];
+  for (const [id, upto, view, words] of clues) {
+    const L = E.level(id), r = E.freshRun(L), p = E.plan(L);
+    for (const s of p.slice(0, p.indexOf(upto) + 1)) E.apply(L, r, E.step(L, s));
+    const drawn = [...Scenes.view(L, view, { run: r, pz: null }).matchAll(/>([^<>]+)<\/text>/g)].map(m => m[1]);
+    for (const w of words) assert.ok(drawn.includes(w), `${id}: "${w}" is drawn in ${view} (drawn: ${drawn.join(' | ')})`);
+    // and the view is one the player can reach then
+    assert.ok(E.reachable(L, r, view), `${id}: ${view} can be reached once the clue is found`);
+  }
+  // the ticket's numbers show in its close look on the shelf
+  assert.deepEqual(E.level('train').items.ticket.shows, ['CAR 4', 'BERTH 7', 'SEAT 2']);
+  // writing too small to read is not readable before the glass: the wall of clocks has no words on its plate
+  const ck = E.level('clocks'), fresh = Scenes.view(ck, 'clocks', { run: E.freshRun(ck), pz: null });
+  assert.ok(!/QUARTER|TO OPEN/.test(fresh), 'the plate on the wall cannot be read without the glass');
 });

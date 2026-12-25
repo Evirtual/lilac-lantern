@@ -1206,7 +1206,7 @@ const Scenes = (() => {
       s += Ln(56, 157, 100, 134, '#2a1a10', 1.2) + Ln(144, 157, 100, 134, '#2a1a10', 1.2) + C(100, 134, 2.4, '#8a6420') + dkHung(30, 156, 140, 116, 3) + R(30, 156, 140, 116, '#3a2414', 'rx="3"') + R(36, 162, 128, 104, '#efe6d0');
       const at = i => [40 + (i % 4) * 31, 166 + Math.floor(i / 4) * 33];
       st.L.stamps.forEach((n, i) => { s += postStamp(...at(i), n, i); });
-      const marks = st.L.glow.map(i => { const [x, y] = at(i); return R(x - 2, y - 2, 30, 33, '#b48cff', 'opacity=".3" rx="3"') + R(x - 3, y - 3, 32, 35, 'none', 'stroke="#efe0ff" stroke-width="3" rx="3"') + C(x + 13, y + 10, 22, 'url(#gGlowUv)', 'opacity=".6" style="mix-blend-mode:screen"') + T(x + 13, y + 23, 10, '#1a0a3a', st.L.stamps[i]); }).join('');
+      const marks = st.L.glow.map(i => { const [x, y] = at(i); return R(x - 2, y - 2, 30, 33, '#c9a8ff', 'opacity=".6" rx="3"') + R(x - 3, y - 3, 32, 35, 'none', 'stroke="#fff" stroke-width="3" rx="3"') + C(x + 13, y + 10, 26, 'url(#gGlowUv)', 'opacity=".9" style="mix-blend-mode:screen"') + T(x + 13, y + 23, 12, '#fff', st.L.stamps[i], 'stroke="#2a0a5a" stroke-width="3" paint-order="stroke"'); }).join('');
       if (done(st, 'stamps')) s += marks;
       else if (st.beam && st.run.held === 'uv') s += `<g mask="url(#mReveal)">${marks}</g>`;
       s += R(36, 162, 128, 104, 'url(#gGlass)');
@@ -1372,7 +1372,7 @@ const Scenes = (() => {
         + R(164, oiled ? 442 : 436, 32, 8, 'url(#gGold)', 'rx="3"');
       // the tray of tiny screws, and the loupe
       s += shadow(108, 352, 64, 4) + R(40, 326, 136, 30, '#2a2e34', 'rx="3"') + [...Array(18)].map((_, i) => C(50 + (i % 9) * 14, 334 + Math.floor(i / 9) * 13, 2 + (i % 3) * .6, '#c0c6cc')).join('');
-      if (!done(st, 'loupe')) s += shadow(254, 336, 26, 4) + item('loupe', 254, 318, 1, 70);
+      if (!done(st, 'loupe')) s += shadow(256, 340, 34, 5) + item('loupe', 256, 322, 1.45, -30);
       return s + clockLight(250, 214) + vignette();
     },
     drawer(st) {
@@ -1396,7 +1396,9 @@ const Scenes = (() => {
       // the tall clock: hood and face, the engraved plate, the case with its glass and door
       s += shadow(180, 548, 70, 8) + P('M124 290c0-14 24-22 56-22s56 8 56 22v62H124z', 'url(#gWood)', 'filter="url(#fWoodV)"') + C(180, 314, 30, 'url(#gGold)') + clockFace(180, 314, 25, going ? 10 : 12, going ? 10 : 0)
         + R(130, 350, 100, 190, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(124, 536, 112, 8, 'url(#gWoodDk)');
-      s += R(146, 356, 68, 30, 'url(#gBrassBody)', 'rx="3"') + [362, 368, 374, 380].map(y => Ln(154, y, 206, y, '#5a3e10', .7, 'stroke-opacity=".7" stroke-dasharray="2 1.4"')).join('');
+      // the engraved plate: three lines of writing, far too small to read without a glass
+      s += R(146, 356, 68, 30, 'url(#gBrassBody)', 'rx="3"') + R(146, 356, 68, 30, 'none', 'rx="3" stroke="#5a3e10" stroke-width="1"')
+        + [[363, 34], [371, 44], [379, 36]].map(([y, w]) => Ln(180 - w / 2, y, 180 + w / 2, y, '#3a2410', 1.6, 'stroke-dasharray="1.2 .8 2.4 .8 1.6 1.6 2 .8 .9 .8"')).join('');
       s += R(146, 402, 68, 80, '#0e0804', 'rx="4"');
       if (going) s += Ln(180, 404, 172, 462, 'url(#gGold)', 3) + C(171, 468, 12, 'url(#gGold)') + glow(171, 468, 30, 'Warm', .5);
       s += R(146, 402, 68, 80, 'url(#gGlass)', 'rx="4"') + R(146, 402, 68, 80, 'none', 'rx="4" stroke="#b68a3a" stroke-width="2"');
@@ -1444,6 +1446,21 @@ const Scenes = (() => {
       s += R(150, 494, 60, 30, '#1a1208', 'rx="8"') + C(180, 509, 7, done(st, 'face') ? '#5ab46a' : '#b84a3a');
       return s + glow(-30, 100, 420, 'Warm', .5) + vignette(.85);
     },
+    // the engraved plate close up, seen through the magnifying glass: the words large, the rest dim round the rim
+    plate() {
+      let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(0, 0, W, H, '#000', 'opacity=".3"');
+      s += shadow(180, 418, 150, 10, .6) + R(20, 226, 320, 184, 'url(#gBrassBody)', 'rx="10"') + R(20, 226, 320, 184, '#000', 'rx="10" filter="url(#fGrain)" opacity=".6"') + R(20, 226, 320, 184, 'none', 'rx="10" stroke="#5a3e10" stroke-width="2"')
+        + [[36, 242], [324, 242], [36, 394], [324, 394]].map(([x, y]) => C(x, y, 5, 'url(#gGold)') + Ln(x - 3, y, x + 3, y, '#5a3e10', 1.2)).join('');
+      // cut into the brass: a light edge under each line, the cut itself dark
+      const cut = (y, sz, t) => T(180, y + 1.4, sz, '#ffe9a8', t, 'font-family="Georgia,serif" letter-spacing="2" opacity=".55"') + T(180, y, sz, '#3a2410', t, 'font-family="Georgia,serif" letter-spacing="2"');
+      s += cut(272, 30, 'TO OPEN,') + cut(318, 34, 'A QUARTER') + cut(362, 34, 'TO FOUR');
+      // the glass: the room dims outside it; a brass rim, a wooden handle, a gleam on the glass
+      s += P('M0 0H360V640H0zM180 168a152 152 0 1 0 .1 0z', '#000', 'fill-rule="evenodd" opacity=".55"')
+        + Ln(290, 430, 334, 600, '#3a2010', 26, 'stroke-linecap="round"') + Ln(290, 430, 334, 600, '#7a4a24', 16, 'stroke-linecap="round"') + Ln(284, 412, 294, 446, 'url(#gGold)', 24)
+        + C(180, 320, 152, 'url(#gGlass)', 'opacity=".5"') + C(180, 320, 152, 'none', 'stroke="#5a3e10" stroke-width="18"') + C(180, 320, 152, 'none', 'stroke="url(#gGold)" stroke-width="11"')
+        + P('M70 268a122 122 0 0 1 78-82', 'none', 'stroke="#fff" stroke-opacity=".35" stroke-width="8" stroke-linecap="round"');
+      return s + glow(-30, 100, 420, 'Warm', .4) + vignette(.85);
+    },
   };
 
   // ------------------------------------------------------------------ THE STAR BOX
@@ -1475,6 +1492,14 @@ const Scenes = (() => {
       else s += bxDrawer(92, 410, 176, 54, { deep: 58, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: 'url(#gGold)',
         inside: (done(st, 'tip') ? '' : item('tip', 132, 438, .9, 12)) + shadow(224, 460, 36, 4, .5) + '<g transform="rotate(-4 224 438)">' + R(190, 420, 68, 36, '#efe2c4') + T(224, 431, 7, '#3a2410', 'WAKE THE MOONS,', 'letter-spacing=".4"') + T(224, 445, 7, '#3a2410', 'SMALLEST FIRST', 'letter-spacing=".4"') + '</g>' });
       return starScene(st, s, true);
+    },
+    // the card from the drawer, close up and readable
+    note() {
+      let s = R(0, 0, W, H, '#0a0a16') + R(0, 0, W, H, '#3a2244', 'filter="url(#fCloth)" opacity=".8"');
+      s += '<g transform="rotate(-3 180 320)">' + shadow(184, 420, 140, 12, .6) + R(36, 226, 288, 184, '#efe2c4', 'rx="4"') + R(36, 226, 288, 184, '#000', 'rx="4" filter="url(#fGrain)" opacity=".35"')
+        + R(48, 238, 264, 160, 'none', 'stroke="#b8a070" stroke-width="1.5" rx="2"')
+        + T(180, 292, 22, '#3a2410', 'WAKE THE MOONS,', 'font-family="Georgia,serif" letter-spacing="1"') + T(180, 340, 22, '#3a2410', 'SMALLEST FIRST', 'font-family="Georgia,serif" letter-spacing="1"') + '</g>';
+      return s + glow(-60, 300, 420, 'Candle', .8) + vignette(.9);
     },
     right(st) {
       const slid = done(st, 'slat');

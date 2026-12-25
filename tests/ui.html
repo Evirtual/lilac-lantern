@@ -497,6 +497,42 @@ function checkCard(sel, label) {
     eq(S().screen, 'home', 'back to the main screen'); eq(Object.keys(S().esc).length, 0, 'progress cleared'); eq(Object.keys(S().runs).length, 0, 'levels cleared');
   });
 
+  await t('the magnifying glass on the engraved plate takes you close: the words large in the picture, again on a later tap, and out by Step back, Esc or Android\u2019s back', async () => {
+    await open(412, 915); W.__ll.goPlay('clocks');
+    const until = async (f, ms = 1500) => { for (let n = 0; !f() && n < ms / 20; n++) await sleep(20); return f(); };
+    // the plate on the wall: writing too small to read, and without the glass it stays that way
+    await goTo('clocks');
+    ok(!/QUARTER/.test($('scene').innerHTML), 'no words to read on the plate from across the room');
+    await tapSpot('plate');
+    eq(run().view, 'clocks', 'with nothing in hand the plate does not open close');
+    ok(/too small to read/.test(cap()), `it says the writing is too small (${cap()})`);
+    // the glass: it looks like one on the shelf, and holding it on the plate takes you in
+    await goTo('bench'); await tapSpot('loupeSpot');
+    eq(L().items.loupe.name, 'Magnifying glass', 'its name');
+    await tapItem('loupe'); eq(run().held, 'loupe', 'held');
+    await goTo('clocks'); await tapSpot('plate');
+    ok(await until(() => run().view === 'plate'), `the glass takes you close to the plate (view ${run().view})`);
+    const words = () => [...qa('#scene text')].filter(e => /QUARTER|TO OPEN|TO FOUR/.test(e.textContent) && rect(e).height > 0);
+    const big = () => words().filter(e => rect(e).height >= 24).map(e => e.textContent);
+    ok(['TO OPEN,', 'A QUARTER', 'TO FOUR'].every(w => big().includes(w)), `the words are drawn large in the picture: ${big().join(' | ')}`);
+    for (const e of words()) ok(inside(rect(e), rect($('view')), 1), `${e.textContent} is wholly on screen`);
+    ok(/QUARTER TO FOUR/.test(cap()), 'the caption repeats it');
+    ok(S().runs.clocks.view === 'plate' || run().view === 'plate', 'and it stays until you step back');
+    await sleep(1200); eq(run().view, 'plate', 'still there a moment later');
+    // out by Step back; in again by a later tap, with or without the glass in hand
+    await click($('zoomOut')); ok(await until(() => run().view === 'clocks'), 'Step back goes back to the wall');
+    run().held = null; await tapSpot('plate'); ok(await until(() => run().view === 'plate'), 'a later tap on the plate opens it again');
+    ok(big().includes('A QUARTER'), 'with the words still large');
+    W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); ok(await until(() => run().view === 'clocks'), 'Esc steps back');
+    // Android's back: the app's own handler (app/native.js), run here as the Android app runs it
+    await tapSpot('plate'); ok(await until(() => run().view === 'plate'), 'in again');
+    W.Capacitor = { isNativePlatform: () => true, addListener() {}, nativePromise() {} };
+    W.eval(await (await W.fetch('app/native.js')).text());
+    eq(W.appBack(), 'escape', 'Android back, in a close look, does what Escape does');
+    ok(await until(() => run().view === 'clocks'), 'and steps back to the wall');
+    eq(S().screen, 'play', 'without leaving the level');
+  });
+
   await t('a lock that opens and steps back to its wall says what happened there, and keeps saying it', async () => {
     await open(412, 915);
     W.__ll.goPlay('inn');

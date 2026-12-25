@@ -14,6 +14,7 @@
 //          Hit rects are at least 47 x 47 where they can be (40 px on a 360 x 640 phone)
 // step:  { id, kind: open | take | use | combine | solve, spot? | view? (solve), needs?: [step ids],
 //          item? (take: what you get; use: what you must hold), items? (combine: the two), make? (combine),
+//          show?: a close-up to open once it is done (a use that lets you see something: the clue, seen, not only told),
 //          beam?: found only by holding a light on it, lamp?: and only with that light held, keep?: a use that keeps the item, escape?, say?, locked?,
 //          hints: [nudge, where, answer] }
 // light: { item: radius } for the dark: what you carry that lights it, and how far
@@ -633,6 +634,7 @@ const LevelData = [
     views: {
       bench: { name: 'The workbench' }, clocks: { name: 'The wall of clocks' }, door: { name: 'The shop door' },
       drawer: { up: 'bench', name: 'The bench drawer' }, face: { up: 'door', name: 'The clock lock' },
+      plate: { up: 'clocks', name: 'The engraving' },
     },
     start: { items: [] },
     // clocks I, II and III have one hand each: where it points
@@ -640,13 +642,13 @@ const LevelData = [
     // the engraving under the tall clock's face: a quarter to four
     time: [3, 45],
     items: {
-      loupe: { name: 'Watchmaker\u2019s loupe' }, oilcan: { name: 'Oil can' }, pendulum: { name: 'Brass pendulum' }, windKey: { name: 'Winding key' },
+      loupe: { name: 'Magnifying glass' }, oilcan: { name: 'Oil can' }, pendulum: { name: 'Brass pendulum' }, windKey: { name: 'Winding key' },
     },
     spots: [
       // the workbench
       { id: 'gears', view: 'bench', hit: [36, 196, 150, 112], sayAfter: { gears: 'The gears turn freely now' } },
       { id: 'lampB', view: 'bench', hit: [236, 118, 96, 150], say: 'A bench lamp, bent low over the work' },
-      { id: 'loupeSpot', view: 'bench', hit: [218, 298, 74, 47], glint: [254, 320] },
+      { id: 'loupeSpot', view: 'bench', hit: [218, 294, 80, 56], glint: [244, 312] },
       { id: 'tray', view: 'bench', hit: [36, 316, 144, 47], say: 'Tiny screws, sorted by size' },
       { id: 'drawerSpot', view: 'bench', hit: [104, 404, 152, 70], go: 'drawer', goAfter: 'gears', say: 'A drawer under the bench. It won\u2019t budge' },
       { id: 'pendSpot', view: 'drawer', hit: [80, 440, 200, 72], showAfter: 'drawer', glint: [180, 474] },
@@ -654,7 +656,9 @@ const LevelData = [
       { id: 'c1', view: 'clocks', hit: [22, 150, 96, 96], say: 'Clock I. It has only one hand' },
       { id: 'c2', view: 'clocks', hit: [136, 150, 88, 88], say: 'Clock II. One hand, like the others' },
       { id: 'c3', view: 'clocks', hit: [242, 150, 96, 96], say: 'Clock III. One hand as well' },
-      { id: 'plate', view: 'clocks', hit: [136, 348, 88, 47], say: 'Engraved: TO OPEN, A QUARTER TO FOUR' },
+      { id: 'plate', view: 'clocks', hit: [136, 348, 88, 47], go: 'plate', goAfter: 'engrave' },
+      // the engraving, close up through the glass
+      { id: 'words', view: 'plate', hit: [60, 236, 240, 168], say: 'Engraved: TO OPEN, A QUARTER TO FOUR' },
       { id: 'case', view: 'clocks', hit: [130, 400, 100, 86], sayAfter: { hang: 'The tall clock ticks. Its case stands open' } },
       { id: 'windSpot', view: 'clocks', hit: [148, 491, 64, 47], showAfter: 'hang', glint: [180, 515] },
       { id: 'bell', view: 'clocks', hit: [22, 330, 90, 130], say: 'Watch cases on hooks, waiting for watches' },
@@ -667,8 +671,8 @@ const LevelData = [
       { id: 'stand', view: 'door', hit: [262, 380, 76, 120], say: 'An umbrella stand. Only umbrellas' },
     ],
     steps: [
-      { id: 'loupe', kind: 'take', spot: 'loupeSpot', item: 'loupe', say: 'A watchmaker\u2019s loupe: it makes tiny things big',
-        hints: ['Clockmakers work with tiny things.', 'On the workbench, by the lamp.', 'Take the loupe from the workbench.'] },
+      { id: 'loupe', kind: 'take', spot: 'loupeSpot', item: 'loupe', say: 'A magnifying glass: it makes tiny things big',
+        hints: ['Clockmakers work with tiny things.', 'On the workbench, by the lamp.', 'Take the magnifying glass from the workbench.'] },
       { id: 'oil', kind: 'take', spot: 'oilSpot', item: 'oilcan', say: 'A little oil can, still half full',
         hints: ['Something stuck might want oiling.', 'The shelf by the shop door.', 'Take the oil can from the shelf.'] },
       { id: 'gears', kind: 'use', spot: 'gears', item: 'oilcan', say: 'The gears turn. Something clicks under the bench', locked: 'A train of gears, gummed solid',
@@ -682,8 +686,8 @@ const LevelData = [
         hints: ['One clock is missing a part.', 'The tall clock on the wall of clocks.', 'Hold the pendulum and tap the tall clock\u2019s case.'] },
       { id: 'windKey', kind: 'take', spot: 'windSpot', item: 'windKey', needs: ['hang'], say: 'A big winding key, at the bottom of the case',
         hints: ['The tall clock\u2019s case is open.', 'At the bottom of the tall clock.', 'Take the winding key.'] },
-      { id: 'engrave', kind: 'use', spot: 'plate', item: 'loupe', keep: true, say: 'Through the loupe: TO OPEN, A QUARTER TO FOUR', locked: 'Tiny engraving under the clock face. Far too small to read',
-        hints: ['Some writing here is very small.', 'The plate under the tall clock\u2019s face.', 'Hold the loupe and tap the plate under the face.'] },
+      { id: 'engrave', kind: 'use', spot: 'plate', item: 'loupe', keep: true, show: 'plate', say: 'Through the glass: TO OPEN, A QUARTER TO FOUR', locked: 'Tiny engraving under the clock face. Far too small to read',
+        hints: ['Some writing here is very small.', 'The plate under the tall clock\u2019s face.', 'Hold the magnifying glass and tap the plate under the face.'] },
       { id: 'face', kind: 'solve', view: 'face', needs: ['engrave'], say: 'The hands click into place. The lock is free',
         pz: { type: 'dial', syms: [['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'], ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55']], start: [0, 0], answer: [3, 9] },
         hints: ['The lock above the keyhole is a clock face.', 'The tall clock\u2019s engraving says when to open.', 'A quarter to four: set the hours to 3 and the minutes to 45.'] },
@@ -700,6 +704,7 @@ const LevelData = [
     views: {
       front: { name: 'Front' }, right: { name: 'Right side' }, back: { name: 'Back' }, left: { name: 'Left side' },
       stars: { up: 'front', name: 'The star panel' }, moons: { up: 'left', name: 'The moon buttons' },
+      note: { up: 'front', name: 'The card' },
     },
     start: { items: [] },
     // the gold stars on the back, once the soot is off: three rows of three, 1 is a star
@@ -713,7 +718,8 @@ const LevelData = [
       // the front: the star panel, and the drawer under it
       { id: 'starsSpot', view: 'front', hit: [80, 238, 200, 160], go: 'stars', goUntil: 'stars', sayAfter: { stars: 'The star panel, lit like the sky on the back' } },
       { id: 'tipSpot', view: 'front', hit: [92, 410, 92, 58], showAfter: 'stars', glint: [132, 438] },
-      { id: 'card', view: 'front', hit: [188, 410, 84, 56], showAfter: 'stars', say: 'A card: WAKE THE MOONS, SMALLEST FIRST' },
+      { id: 'card', view: 'front', hit: [188, 410, 84, 56], showAfter: 'stars', go: 'note' },
+      { id: 'cardWords', view: 'note', hit: [56, 250, 248, 130], say: 'A card: WAKE THE MOONS, SMALLEST FIRST' },
       // the right side: a slat that slides
       { id: 'slat', view: 'right', hit: [88, 250, 184, 56], say: 'The slat, slid away into the box', moved: { after: 'slat', hit: [248, 246, 47, 64] } },
       { id: 'clothSpot', view: 'right', hit: [100, 252, 148, 52], showAfter: 'slat', glint: [168, 279] },
