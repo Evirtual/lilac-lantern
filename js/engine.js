@@ -118,8 +118,26 @@ const Engine = (() => {
   // one press on a lock: a dial wheel (its index; dir -1 turns it back a symbol), a keypad key ('0'-'9', 'C', 'OK'), an order button (its key)
   // or a switch (its index): switches flip on and off, and open the lock once every one is set as the answer says;
   // or a star of a grid (its index), which flips its neighbours too
+  // A lock waits for its clue: until the steps it needs are done, setting its answer does not open it (early: the
+  // answer is set, but cannot be known yet). A keypad or a button order then starts again; wheels, switches and stars
+  // stay where they are, and settle() opens the lock once the clue is found.
+  const atAnswer = (pz, st) => st.v.every((x, i) => x === pz.answer[i]);
+  function settle(L, run, stepId) {
+    const s = step(L, stepId), pz = s?.pz;
+    if (!s || run.done[s.id] || !needsMet(run, s) || !run.pz[s.id] || pz.type === 'keypad' || pz.type === 'order' || !atAnswer(pz, run.pz[s.id])) return null;
+    return { solved: true, wrong: false, early: false, state: run.pz[s.id], text: apply(L, run, s) };
+  }
   function press(L, run, stepId, key, dir = 1) {
-    const s = step(L, stepId), pz = s.pz, st = pzState(L, run, s);
+    const s = step(L, stepId), was = !!run.done[stepId], r = pressRaw(L, run, s, key, dir);
+    if (!r.solved || was) return { ...r, early: false };
+    if (!needsMet(run, s)) {
+      if (s.pz.type === 'keypad') r.state.v = ''; else if (s.pz.type === 'order') r.state.v = [];
+      return { solved: false, wrong: false, early: true, state: r.state, text: '' };
+    }
+    return { ...r, early: false, text: apply(L, run, s) };
+  }
+  function pressRaw(L, run, s, key, dir) {
+    const pz = s.pz, st = pzState(L, run, s);
     if (run.done[s.id]) return { solved: true, wrong: false, state: st, text: '' };
     let solved = false, wrong = false;
     if (pz.type === 'dial') {
@@ -140,7 +158,7 @@ const Engine = (() => {
       if (st.v.some((k, i) => k !== pz.answer[i])) { wrong = true; st.v = []; }
       else solved = st.v.length === pz.answer.length;
     }
-    return { solved, wrong, state: st, text: solved ? apply(L, run, s) : '' };
+    return { solved, wrong, state: st, text: '' };
   }
 
   // ---------- the way out ----------
@@ -180,7 +198,7 @@ const Engine = (() => {
   const nextLevel = L => levelsOf(L.type).find(x => x.n === L.n + 1) || null;
 
   return { LEVELS, TYPES, TYPE_ORDER, PLANNED, level, levelsOf, spot, step, freshRun, isDark, lightR, spotShown, spotHit, spotSay, spotsIn, canGo, route, viewOf,
-    reachable, tap, combine, press, pzState, symsOf, gridFlip, gridPresses, ready, nextStep, plan, hint, revealHint, fmtTime, nextLevel, apply };
+    reachable, tap, combine, press, settle, pzState, symsOf, gridFlip, gridPresses, ready, nextStep, plan, hint, revealHint, fmtTime, nextLevel, apply };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 globalThis.Engine = Engine;

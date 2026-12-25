@@ -371,8 +371,16 @@ function checkCard(sel, label) {
     for (const k of ['1', '2', '3', '4', 'OK']) await press(k);
     eq(cap(), 'Not that number', 'wrong code'); eq(run().pz.latch.v, '', 'entry cleared'); ok(!run().done.latch, 'still locked');
     await press('C'); eq(run().pz.latch.v, '', 'C clears');
+    // a lock waits for its clue: its answer, set before the clue is found, does not open it
+    for (const k of [...E().step(L(), 'latch').pz.answer, 'OK']) await press(k);
+    ok(!run().done.latch, 'the right time, before the clock has told it, does not open the latch');
+    eq(cap(), 'It won\u2019t open yet. Find its clue first', 'and says why'); eq(run().pz.latch.v, '', 'entry cleared');
     await goTo('caddy'); await solveLock(E().step(L(), 'caddy'));
-    ok(run().done.caddy, 'the caddy opens'); eq(run().view, 'caddy', 'and stays open in front of you: the key is inside');
+    ok(!run().done.caddy, 'the word set before the window shows it: the caddy stays shut');
+    eq(cap(), 'Nothing gives yet. Find its clue first', 'and says why');
+    run().done.pane = true;   // the letters in the window, found
+    await goTo('latch'); await goTo('caddy');
+    ok(run().done.caddy, 'back at the caddy with the clue found, the wheels left at the word open it'); eq(run().view, 'caddy', 'and stays open in front of you: the key is inside');
     ok(spotEl('winderSpot'), 'the clock key to take');
     await open(412, 915);
     W.__ll.goPlay('moonbox');
@@ -452,7 +460,7 @@ function checkCard(sel, label) {
   await t('a lock that opens and steps back to its wall says what happened there, and keeps saying it', async () => {
     await open(412, 915);
     W.__ll.goPlay('inn');
-    const s = E().step(L(), 'latch');
+    const s = E().step(L(), 'latch'); run().done.wind = true;   // the clock has told the time
     await goTo('latch'); await solveLock(s);
     eq(run().view, 'door', 'stepped back to the door'); eq(cap(), s.say, 'the caption'); ok($('cap').classList.contains('on'), 'is showing');
   });
@@ -460,13 +468,13 @@ function checkCard(sel, label) {
   await t('the moment after a lock opens: taps still count (Step back goes at once, the key inside can be taken)', async () => {
     await open(412, 915);
     W.__ll.goPlay('inn');
-    const s = E().step(L(), 'latch');
+    const s = E().step(L(), 'latch'); run().done.wind = true;
     await goTo('latch'); W.__ll.fast = false;
     await solveLock(s); ok(run().done.latch, 'opened');
     await click($('zoomOut')); await sleep(600);
     eq(run().view, 'door', 'Step back, tapped at once, went at once (not after the moment)'); await sleep(400); eq(cap(), s.say, 'and the wall says what opened');
     W.__ll.fast = true;
-    W.__ll.goPlay('inn'); await sleep(20);
+    W.__ll.goPlay('inn'); await sleep(20); run().done.pane = true;
     await goTo('caddy'); W.__ll.fast = false;
     await solveLock(E().step(L(), 'caddy'));
     await tapSpot('winderSpot');

@@ -421,7 +421,11 @@ async function tapSpot(id) {
   const r = E.tap(L, run, id, { lit });
   const [x, y, w, h] = E.spotHit(L, run, sp), mid = [x + w / 2, y + h / 2];
   switch (r.kind) {
-    case 'go': busy = true; SND.tap(); await moveTo(r.go, 'in', mid); busy = false; return;
+    case 'go': {
+      busy = true; SND.tap(); await moveTo(r.go, 'in', mid); busy = false;
+      await settleHere();
+      return;
+    }
     case 'take': SND.take(); drawAll(r.step.item); cap(r.text); break;
     case 'open': case 'use': SND.open(); drawAll(); cap(r.text); break;
     case 'escape': SND.open(); drawAll(); cap(r.text); escaped(); break;
@@ -440,18 +444,27 @@ async function pressLock(key, dir = 1) {
   SND.click();
   drawScene();
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
-  if (r.solved) {
-    SND.solve(); cap(r.text); save(); drawAll();
-    // a lock that opened something to take stays open in front of you. Otherwise it steps back to its wall after a
-    // moment; taps in that moment still count (Step back goes at once), and if something else was said meanwhile, it stays
-    if (!L.spots.some(sp => sp.view === s.view && sp.showAfter === s.id)) {
-      const n = capN; opened = { view: s.view, text: r.text, n };
-      await wait(700);
-      if (RUN() === run && run.view === s.view && opened && opened.n === n && capN === n && !paused) await zoomOut();
-      drawAll();
-    }
+  // the answer is set before its clue is found: the lock waits for the clue (the player chose this over lucky guesses)
+  if (r.early) { SND.wrong(); cap(s.pz.type === 'keypad' || s.pz.type === 'order' ? 'It won\u2019t open yet. Find its clue first' : 'Nothing gives yet. Find its clue first', 2200); }
+  if (r.solved) await lockOpened(L, run, s, r);
+  save();
+}
+async function lockOpened(L, run, s, r) {
+  SND.solve(); cap(r.text); save(); drawAll();
+  // a lock that opened something to take stays open in front of you. Otherwise it steps back to its wall after a
+  // moment; taps in that moment still count (Step back goes at once), and if something else was said meanwhile, it stays
+  if (!L.spots.some(sp => sp.view === s.view && sp.showAfter === s.id)) {
+    const n = capN; opened = { view: s.view, text: r.text, n };
+    await wait(700);
+    if (RUN() === run && run.view === s.view && opened && opened.n === n && capN === n && !paused) await zoomOut();
+    drawAll();
   }
   save();
+}
+// in a lock's close-up whose wheels were left at its answer before the clue was found: once the clue is found, it opens
+async function settleHere() {
+  const L = LV(), run = RUN(), s = L.steps.find(x => x.kind === 'solve' && x.view === run.view), o = s && E.settle(L, run, s.id);
+  if (o) await lockOpened(L, run, s, o);
 }
 // a tap on the shelf: hold it; tap it again to look; tap another to put them together
 function tapItem(it) {
@@ -460,7 +473,7 @@ function tapItem(it) {
   if (run.held && run.held !== it) {
     const r = E.combine(L, run, run.held, it);
     // no match: you simply hold the other thing instead
-    if (r.ok) { SND.solve(); drawAll(r.step.make); cap(r.text); }
+    if (r.ok) { SND.solve(); drawAll(r.step.make); cap(r.text); setTimeout(settleHere, 900); }
     else { SND.tap(); run.held = it; drawAll(); if (r.later) cap(r.text); }   // a pair that belongs together, but not yet, says why
     save(); return;
   }

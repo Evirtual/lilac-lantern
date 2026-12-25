@@ -3,8 +3,8 @@
 //   silent     a tap that says nothing and does nothing
 //   repeat     a tap on something already used that tells again what was just done ("You prise the board up...")
 //   empty      a caption saying a place is empty, while something to pick up lies on it
-//   early      a lock that can be reached and opened before its clue can be known (the rules let a guess open it),
-//              with how many tries a guess needs at most
+//   early      a lock that can be reached and opened before its clue can be known: one that names no clue step
+//              (a lock that names its clue steps waits for them: the engine tests prove that)
 //   carried    things still carried at the escape that did nothing more (fine, but worth a look)
 //
 //   node tools/logic.mjs [--levels attic] [--walks 40] [--dir <game folder>]
@@ -46,13 +46,6 @@ for (const L of E.LEVELS) {
           if (lying) note('empty', L.id, `${v}/${sp.id} says "${r.text}" while ${lying.id} (to pick up) lies on or right by it`);
         }
       }
-    }
-    // locks reachable before their clue: the rules open a lock by its answer whatever its needs say
-    for (const s of L.steps.filter(x => x.kind === 'solve' && !run.done[x.id] && (x.needs || []).some(n => !run.done[n]))) {
-      if (!openViews(E, L, run).includes(s.view)) continue;
-      const pz = s.pz, tries = pz.type === 'dial' ? pz.answer.reduce((n, _, k) => n * E.symsOf(pz, k).length, 1) : pz.type === 'keypad' ? 10 ** pz.answer.length
-        : pz.type === 'order' ? [...Array(pz.answer.length)].reduce((n, _, i) => n * (pz.keys.length - i), 1) : 2 ** pz.answer.length;
-      note('early', L.id, `${s.view}: can be opened before ${s.needs.filter(n => !run.done[n]).join(', ')} (its clue) by a guess; at most ${tries} tries${tries <= 120 ? ' (a player may well hit it by fiddling)' : ''}`);
     }
   }
   for (const s of L.steps.filter(x => x.kind === 'solve' && !(x.needs || []).length)) {

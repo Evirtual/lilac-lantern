@@ -116,6 +116,33 @@ test('a wheel turns both ways, and round past either end', () => {
   }
 });
 
+// sets a lock to its answer with real presses; returns the last press's result
+function enterAnswer(L, run, st) {
+  const pz = st.pz, v = E.pzState(L, run, st).v; let r = null;
+  if (pz.type === 'dial') pz.answer.forEach((a, k) => { const n = E.symsOf(pz, k).length; for (let i = (a - v[k] + n) % n; i > 0; i--) r = E.press(L, run, st.id, k); });
+  else if (pz.type === 'switches') pz.answer.forEach((a, k) => { if (a !== v[k]) r = E.press(L, run, st.id, k); });
+  else if (pz.type === 'grid') for (const k of E.gridPresses(pz, [...v])) r = E.press(L, run, st.id, k);
+  else if (pz.type === 'keypad') { for (const d of pz.answer) E.press(L, run, st.id, d); r = E.press(L, run, st.id, 'OK'); }
+  else for (const k of pz.answer) r = E.press(L, run, st.id, k);
+  return r;
+}
+
+test('a lock waits for its clue: the answer set before the clue is found does not open it', () => {
+  let n = 0;
+  for (const L of E.LEVELS) for (const st of L.steps.filter(x => x.kind === 'solve' && (x.needs || []).length)) {
+    n++;
+    const run = E.freshRun(L), r = enterAnswer(L, run, st);
+    assert.ok(r && r.early && !r.solved && !run.done[st.id], `${L.id}.${st.id}: a lucky guess does not open it`);
+    for (const id of st.needs) run.done[id] = true;
+    if (st.pz.type === 'keypad' || st.pz.type === 'order') {
+      assert.equal(E.pzState(L, run, st).v.length, 0, `${L.id}.${st.id}: the code starts again`);
+      assert.equal(E.settle(L, run, st.id), null, `${L.id}.${st.id}: nothing to settle`);
+      assert.ok(enterAnswer(L, run, st).solved, `${L.id}.${st.id}: with the clue found, the answer opens it`);
+    } else assert.ok(E.settle(L, run, st.id)?.solved && run.done[st.id], `${L.id}.${st.id}: left at its answer, it opens once the clue is found`);
+  }
+  assert.equal(n, E.LEVELS.flatMap(L => L.steps.filter(x => x.kind === 'solve')).length, 'every lock names its clue, and was tried');
+});
+
 test('the clues add up: what you find is the answer to its lock', () => {
   const inn = E.level('inn'), dial = E.step(inn, 'caddy').pz;
   assert.deepEqual(dial.answer.map(i => dial.syms[i]), inn.word, 'the letters in the window set the tea caddy');
