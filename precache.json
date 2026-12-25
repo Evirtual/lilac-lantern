@@ -13,6 +13,7 @@
  "js/art.js",
  "js/engine.js",
  "js/levels.js",
+ "js/lvbg.js",
  "js/scenes.js",
  "js/version.js"
 ]
