@@ -33,7 +33,7 @@ HOW IT TREATS YOU
 - No account. Your progress stays on your phone.
 
 **Category:** Game, Puzzle. **Tags:** choose escape room and puzzle ones in Play Console.
-**Privacy policy:** https://evirtual.github.io/lilac-lantern/privacy.html (must be live before sending the app in)
+**Privacy policy:** https://lilaclantern.edgarasneverdauskas.com/privacy.html (must be live before sending the app in)
 **Contact email:** needed, and shown publicly on Google Play. Choose one you are happy to show.
 
 # Answers for the forms in Play Console
