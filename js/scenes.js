@@ -24,7 +24,8 @@ const Scenes = (() => {
   // ------------------------------------------------------------------ THE LANTERN INN
   // the brass push-button lock, and the keyhole plate under it; the bolt shows until it is drawn back
   // twelve buttons as in its close-up; once it lets you in, its little window shows green
-  const innLock = bolt => { let s = R(198, 224, 44, 56, 'url(#gBrassBody)', 'rx="6"') + R(204, 230, 32, 10, '#1a1208', 'rx="2"') + (bolt ? R(206, 232, 28, 6, '#4dff88', 'rx="1" opacity=".8"') : '');
+  const innLock = (bolt, st) => { let s = R(198, 224, 44, 56, 'url(#gBrassBody)', 'rx="6"') + R(204, 230, 32, 10, '#1a1208', 'rx="2"') + (bolt ? R(206, 232, 28, 6, '#4dff88', 'rx="1" opacity=".8"') : '')
+      + T(220, 234.4, 6.4, bolt ? '#0a2a14' : '#c8f0d0', bolt ? '0 9 1 5' : typed(st.run.pz.latch || { v: '' }, 4), 'font-family="Georgia,serif"');   // as close up: what is typed, then the code
     for (let i = 0; i < 12; i++) s += C(209 + (i % 3) * 11, 246 + Math.floor(i / 3) * 8.6, 2.7, '#efe6d0');
     if (!bolt) s += R(240, 238, 12, 6, '#8a9098');
     return s + R(208, 294, 36, 52, 'url(#gGold)', 'rx="6"') + E(226, 310, 9, 9, 'url(#gBrassRim)') + C(226, 330, 3.4, '#1a0c04') + P('M224 330h4l1.4 9h-6.8z', '#1a0c04'); };
@@ -141,7 +142,7 @@ const Scenes = (() => {
           + onLeaf([[122, 116], [172, 104], [172, 484], [122, 470]], { x: 122, y: 116, w: 126, h: 354 }, { x: 196, y: 222, w: 58, h: 126 }, innLock(true));
       }
       else {
-        s += shadow(220, 284, 26, 6) + innLock(bolt);
+        s += shadow(220, 284, 26, 6) + innLock(bolt, st);
       }
       // the coat on its high peg, or on the floor
       s += R(18, 98, 100, 8, 'url(#gWoodLt)', 'rx="2"') + [40, 68, 96].map(x => C(x, 104, 4, 'url(#gGold)')).join('');
@@ -1111,7 +1112,7 @@ const Scenes = (() => {
           // the hasp over the near edge, its staple, the padlock through it, or lying open beside
           + R(172, 520, 16, 22, '#3a3e44', 'rx="2"') + C(180, 538, 1.6, '#8a929c');
         s += free ? '<g transform="rotate(70 214 532)">' + R(204, 524, 20, 18, 'url(#gIron)', 'rx="4"') + P('M208 524v-8a6 6 0 0 1 12 0', 'none', 'stroke="#8a929c" stroke-width="3"') + '</g>' + shadow(214, 542, 16, 3, .4)
-          : P('M172 528v-8a8 8 0 0 1 16 0v8', 'none', 'stroke="#8a929c" stroke-width="3.4"') + R(166, 526, 28, 24, 'url(#gIron)', 'rx="5"') + R(166, 526, 28, 4, '#fff', 'rx="2" opacity=".15"') + [0, 1, 2, 3].map(i => R(169.5 + i * 5.6, 535, 4, 8, '#d8dee4', 'rx="1"')).join('');
+          : P('M172 528v-8a8 8 0 0 1 16 0v8', 'none', 'stroke="#8a929c" stroke-width="3.4"') + R(166, 526, 28, 24, 'url(#gIron)', 'rx="5"') + R(166, 526, 28, 4, '#fff', 'rx="2" opacity=".15"') + (pp => { const v = st.run.pz.padlock?.v || pp.start; return [0, 1, 2, 3].map(i => R(169.5 + i * 5.6, 535, 4, 8, '#d8dee4', 'rx="1"') + T(171.5 + i * 5.6, 539.4, 5, '#1a1e22', pp.syms ? pp.syms[v[i]] : v[i], 'font-family="Georgia,serif" font-weight="700"')).join(''); })(lockOf(st, 'padlock').pz);   // as close up: the wheels' digits
       }
       // the loose board, one of the floorboards; lifted, the gap below it and the joist
       const bx = (xw, y) => 180 + (xw - 180) * (y - 250) / 220;
@@ -1534,8 +1535,9 @@ const Scenes = (() => {
       s += R(108, 116, 144, 388, '#1a1008');
       // the clock lock and its keyhole plate: on the door shut, or carried on it open, the hands where they were set
       // the brass panel of its close-up, small: the clock face, the HOURS and MINUTES wheels, the light that turns green
-      const clockLock = () => R(150, 228, 60, 98, 'url(#gBrassBody)', 'rx="9"') + R(150, 228, 60, 98, 'none', 'rx="9" stroke="#5a3e10" stroke-width="1.5"') + C(180, 254, 21, 'url(#gGold)') + clockFace(180, 254, 17, free ? 3 : 12, free ? 45 : 0)
-        + [166, 194].map(x => R(x - 7, 284, 14, 20, '#2a1a04', 'rx="2"')).join('') + R(173, 310, 14, 8, '#1a1208', 'rx="3"') + C(180, 314, 2.4, free ? '#4dff88' : '#c8302a') + R(158, 334, 44, 52, 'url(#gBrassBody)', 'rx="6"') + C(180, 360, 14, '#1a0c04') + C(180, 360, 11, 'url(#gBrassRim)') + R(175, 355, 10, 10, '#1a0c04', 'rx="1"') + R(177, 357, 6, 6, '#6a4a10');   // a winding hole: a brass boss round a square arbor, for the winding key
+      const fp = lockOf(st, 'face').pz, fv = free ? fp.answer : (st.run.pz.face?.v || fp.start), fs = [fp.syms[0][fv[0]], fp.syms[1][fv[1]]];   // as close up: the hands and the windows follow the wheels
+      const clockLock = () => R(150, 228, 60, 98, 'url(#gBrassBody)', 'rx="9"') + R(150, 228, 60, 98, 'none', 'rx="9" stroke="#5a3e10" stroke-width="1.5"') + C(180, 254, 21, 'url(#gGold)') + clockFace(180, 254, 17, +fs[0] % 12, +fs[1])
+        + [166, 194].map((x, i) => R(x - 7, 284, 14, 20, '#2a1a04', 'rx="2"') + T(x, 296.5, 7, '#f3d68a', fs[i], 'font-family="Georgia,serif"')).join('') + R(173, 310, 14, 8, '#1a1208', 'rx="3"') + C(180, 314, 2.4, free ? '#4dff88' : '#c8302a') + R(158, 334, 44, 52, 'url(#gBrassBody)', 'rx="6"') + C(180, 360, 14, '#1a0c04') + C(180, 360, 11, 'url(#gBrassRim)') + R(175, 355, 10, 10, '#1a0c04', 'rx="1"') + R(177, 357, 6, 6, '#6a4a10');   // a winding hole: a brass boss round a square arbor, for the winding key
       if (out) s += clockStreet() + onLeaf([[116, 124], [164, 110], [164, 520], [116, 504]], { x: 116, y: 124, w: 128, h: 380 }, { x: 146, y: 234, w: 68, h: 154 }, clockLock());
       else s += '<g>' + R(116, 124, 128, 380, 'url(#gWood)', 'filter="url(#fWoodV)"')
         + R(132, 138, 96, 84, '#0e1a30') + C(204, 162, 6, '#ffe8a8') + glow(204, 162, 40, 'Warm', .8) + R(132, 138, 96, 84, 'url(#gGlass)') + R(178, 138, 4, 84, '#1a1008') + R(132, 178, 96, 4, '#1a1008')

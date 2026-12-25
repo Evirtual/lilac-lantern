@@ -205,7 +205,7 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 .fold{padding:12px 0;border-top:1px dashed #b08a50;font-size:16px}
 .fold b{display:block;font:800 12px Rubik,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#a05a10;margin-bottom:4px}
 .fold.shut{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#8a6a40;font-weight:600}
-.fold.shut button{flex:none;padding:9px 18px;border-radius:999px;background:#6a3a12;color:#fff6dc;font-weight:700;font-size:14px}
+.fold.shut button{flex:none;min-height:40px;padding:9px 18px;border-radius:999px;background:#6a3a12;color:#fff6dc;font-weight:700;font-size:14px}
 .fold.shut button:disabled{background:#6a3a1240;color:#6a3a1280;cursor:default}
 .pnote{margin:6px 0 0;font-size:13px;color:#7a5a30}
 .pclose{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#6a3a1218;color:#6a3a12;font-size:24px;line-height:1}

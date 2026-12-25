@@ -193,7 +193,7 @@ const LevelData = [
       { id: 'oil', kind: 'take', spot: 'oilSpot', item: 'oil', say: 'A can of lamp oil',
         hints: ['A lamp shop keeps fuel somewhere.', 'Low on the lamp shelves.', 'Light the bottom shelf and take the can of oil.'] },
       { id: 'lantern', kind: 'take', spot: 'lanternSpot', item: 'lantern', say: 'A lantern. Its tank is empty',
-        hints: ['Your candle is small. Something could give more light.', 'On the wall shelf by the counter.', 'Take the lantern from the wall shelf by the counter.'] },
+        hints: ['Your candle is small. Something could give more light.', 'On the counter, at its left end.', 'Take the big lantern standing on the counter.'] },
       { id: 'fill', kind: 'combine', items: ['lantern', 'oil'], make: 'filled', say: 'You fill the tank',
         hints: ['The lantern needs fuel.', 'The lantern and the oil.', 'Tap the lantern, then the oil.'] },
       { id: 'light', kind: 'combine', items: ['filled', 'candle'], make: 'lamp', say: 'The wick catches. Much more light',
