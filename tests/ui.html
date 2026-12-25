@@ -639,8 +639,8 @@ function checkCard(sel, label) {
     eq(S().sound, false, 'M turns it off');
     await open(412, 915, W.localStorage.getItem('lilacLantern18'));
     eq(S().sound, false, 'kept after a reload');
-    await click($('rulesBtn')); await sleep(10);
-    ok($('menu').open && !$('tab-rules').hidden, 'the ? button opens the rules'); await closeMenu();
+    await menu('rules');
+    ok($('menu').open && !$('tab-rules').hidden, 'the Menu opens the rules'); await closeMenu();
     await menu('stats');
     eq(txt('progNote').split('.')[0], `0 of ${E().LEVELS.length} built levels escaped`, 'progress note');
     eq(qa('#statCards .kcard').length, 3, 'a card per kind');
@@ -662,6 +662,30 @@ function checkCard(sel, label) {
       ok(Math.abs(rect(q('#menu .drawer')).top) < .5, `bars ${bars.join('/')}: the Menu's own colour runs up through the status bar`);
       await click($('menuClose')); await sleep(20);
     } } finally { BARS = null; }
+  });
+
+  await t('the ? button shows wherever Back shows; on the main screen both are hidden, the title sits between Menu and Sound, and the rules stay in the Menu', async () => {
+    for (const [w, h] of [[412, 919], [1280, 800]]) {
+      await open(w, h);
+      const shown = el => getComputedStyle(el).visibility !== 'hidden', cx = el => mid(rect(el));
+      const where = `${w}x${h}`;
+      ok(!shown($('rulesBtn')) && !shown($('backBtn')), `${where}: on the main screen, no ? and no Back`);
+      const between = (cx($('menuBtn')) + cx($('soundBtn'))) / 2, title = cx(q('.title h1'));
+      ok(Math.abs(title - between) <= 1, `${where}: the title is centred between Menu and Sound (title at ${title.toFixed(1)}, halfway ${between.toFixed(1)})`);
+      await menu('rules');
+      ok($('menu').open && !$('tab-rules').hidden, `${where}: the Menu's Rules tab opens the rules on the main screen`); await closeMenu();
+      W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: '?', bubbles: true })); await sleep(15);
+      ok($('menu').open && !$('tab-rules').hidden, `${where}: so does the ? key`); await closeMenu();
+      for (const [name, go] of [['a kind\u2019s levels', () => W.__ll.goLevels('rooms')], ['a level', () => W.__ll.goPlay('inn')]]) {
+        go(); await sleep(20);
+        ok(shown($('rulesBtn')) && shown($('backBtn')), `${where}: in ${name}, the ? shows with Back`);
+        await click($('rulesBtn'));
+        ok($('menu').open && !$('tab-rules').hidden, `${where}: in ${name}, the ? opens the rules`); await closeMenu();
+      }
+      await click($('backBtn')); await click($('backBtn'));
+      eq(S().screen, 'home', `${where}: Back twice leads home`);
+      ok(!shown($('rulesBtn')) && !shown($('backBtn')), `${where}: back on the main screen, the ? hides again`);
+    }
   });
 
   await t('up to 600 wide the Menu fills the screen; wider, it is a panel in the middle that a click beside closes', async () => {

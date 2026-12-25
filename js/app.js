@@ -224,7 +224,8 @@ const thumbSvg = (L, tid) => `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio
 function show(screen) {
   S.screen = screen; document.body.dataset.screen = screen;
   for (const id of ['home', 'levels', 'play']) $(id).hidden = id !== screen;
-  $('backBtn').classList.toggle('gone', screen === 'home');
+  // Back, and the ? beside it, only where there is somewhere to go back from: the main screen has the rules in the Menu (and the ? key)
+  for (const id of ['backBtn', 'rulesBtn']) $(id).classList.toggle('gone', screen === 'home');
   if (screen !== 'play') stopClock();
   save();
 }

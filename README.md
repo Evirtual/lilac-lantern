@@ -41,7 +41,8 @@ Six levels per kind are planned; four per kind are built so far. The path, the s
   the time counting up to your escape time, hints used, and a new best against the old one. A tap closes it once the
   time has shown for a moment; the card with **Levels** and **Next level** follows.
 - Reduced motion turns the zooms, slides and the escape celebration into quick, still changes.
-- The header is the same on every screen: Menu and Back on the left, Rules (?) and Sound on the right. The speaker, the
+- The header: Menu and Back on the left, Rules (?) and Sound on the right. On the main screen Back and ? hide (the
+  rules are in the Menu, and on the ? key) and the name sits between Menu and Sound. The speaker, the
   M key and the switch in the Menu are one setting. The Menu is a drawer with Play, Stats and Rules.
 
 ## How the pictures are made
