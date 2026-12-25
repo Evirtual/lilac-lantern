@@ -8,6 +8,8 @@
 //
 //   node tools/playtap.mjs [--levels inn,attic] [--sizes 412x915,360x780] [--real] [--dir <game folder>] [--out <folder>]
 //
+// --shots <folder> (for checking by eye; no sweeps then): during the way out, a picture a moment into every tap or drag and one once it
+// settles, as <folder>/<level>/NNN-<step>-<during|after>.png, and <folder>/<level>/steps.json saying what each tap was.
 // --real plays with the animations on (slower; catches taps lost while the picture moves). Failures (something a
 // player would see go wrong) and notes (a tap that says nothing, a middle covered, a light that misses) go to
 // <out>/playtap.md and .json, each with a screenshot marking where the finger went. Exit code 1 if anything failed.
@@ -61,15 +63,19 @@ async function playLevel(page, cdp, id, size) {
     }
     report.push({ kind, size: sz, level: id, msg, shot });
   }
-  const settle = (ms = 0) => page.waitForTimeout(fast ? 30 + ms / 10 : 650 + ms);
-  async function tap(x, y) { taps++; await page.touchscreen.tap(x, y); await settle(); }
+  // settled: with animations on, once the game takes taps again (an item in use, a lock opening), and then a moment more
+  const settle = async (ms = 0) => { if (fast) return page.waitForTimeout(30 + ms / 10); await page.waitForFunction(() => !window.__ll.busy, null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(650 + ms); };
+  const shots = o.shots && o.shots !== true ? join(String(o.shots), id) : null, log = []; let shooting = false, step = '', n = 0;
+  if (shots) await ensureDir(shots);
+  const shoot = async (ph) => { const p = `${String(n).padStart(3, '0')}-${slug(step)}-${ph}.png`; await page.screenshot({ path: join(shots, p) }); return p; };
+  async function tap(x, y) { taps++; if (shooting) { n++; log.push({ n, step, at: [Math.round(x), Math.round(y)] }); } await page.touchscreen.tap(x, y); if (shooting) { await page.waitForTimeout(160); log.at(-1).during = await shoot('during'); } await settle(); if (shooting) log.at(-1).after = await shoot('after'); }
   async function touchDrag(pts, holdMs = 0) {
     const tp = ([x, y]) => ({ touchPoints: [{ x, y, id: 1, radiusX: 6, radiusY: 6, force: 1 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...tp(pts[0]) });
     for (const p of pts.slice(1)) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...tp(p) }); await page.waitForTimeout(16); }
     if (holdMs) await page.waitForTimeout(holdMs);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    taps++; await settle();
+    taps++; if (shooting) { n++; log.push({ n, step, drag: pts.map(p => p.map(Math.round)) }); log.at(-1).during = await shoot('during'); } await settle(); if (shooting) log.at(-1).after = await shoot('after');
   }
   const snap = () => P('snap');
   const diff = (a, b) => ({ doneAdd: b.done.filter(x => !a.done.includes(x)), doneDel: a.done.filter(x => !b.done.includes(x)),
@@ -88,6 +94,7 @@ async function playLevel(page, cdp, id, size) {
     if (want.cap != null && want.cap !== '' && !(after.capOn && after.cap === want.cap)) bad.push(`caption "${after.capOn ? after.cap : ''}" (wanted "${want.cap}")`);
     if (want.pz && !want.pz(JSON.parse(after.pz))) bad.push(`lock state ${after.pz}`);
     if (after.inspect && !want.inspect) bad.push('a close-up of an item opened');
+    if (shooting && log.length && !log.at(-1).what) { log.at(-1).what = what; log.at(-1).cap = after.capOn ? after.cap : ''; log.at(-1).ok = !bad.length; }
     if (bad.length) await record('fail', `${what}: ${bad.join('; ')}`, at);
     return !bad.length;
   }
@@ -242,7 +249,7 @@ async function playLevel(page, cdp, id, size) {
   // ---- play ----
   const start = await snap();
   if (start.cap !== Lv.intro && !(start.capOn)) await record('fail', 'no intro caption at the start');
-  await sweep('start');
+  if (!shots) await sweep('start');   // with --shots the way out is played as a player would, every step pictured
   const mid = Math.floor(Lv.plan.length / 2);
   let reloaded = false;
   for (let guard = 0; guard < 120; guard++) {
@@ -256,8 +263,9 @@ async function playLevel(page, cdp, id, size) {
       if (lost.length || s1.screen !== 'play') await record('fail', `reload mid-level lost ${lost.map(k => `${k} (${JSON.stringify(s0[k])} became ${JSON.stringify(s1[k])})`).join(', ')}${s1.screen !== 'play' ? '; came back on ' + s1.screen : ''}`);
       if (!/Carrying on/.test(s1.cap)) await record('fail', `reload mid-level: no "Carrying on" caption (got "${s1.cap}")`);
     }
-    if (s.escape) await sweep('end');
-    const w = s.id;
+    if (s.escape && !shots) await sweep('end');
+    const w = s.id; shooting = !!shots; step = w;
+    if (shooting) { n++; log.push({ n, step, what: 'before ' + w }); log.at(-1).after = await shoot('before'); }
     if (s.kind === 'combine') {
       await hold(s.items[0], w);
       const b = await snap(), t = await P('itemTap', s.items[1]); await tap(t.x, t.y);
@@ -273,6 +281,7 @@ async function playLevel(page, cdp, id, size) {
       if (s.beam) await shineOn(s.spot, want, `${w}: hold the light on ${s.spot}`);
       else await tapSpot(s.spot, want, `${w}: tap ${s.spot}${s.kind === 'use' ? ' holding ' + s.item : ''}`);
     }
+    shooting = false;
     const s1 = await snap();
     if (!s1.done.includes(w)) {   // the step did not happen by tapping: do it through the rules, so the rest of the level is still checked
       await page.evaluate(([id, w]) => { const L = __ll.E.level(id), r = __ll.run; __ll.E.apply(L, r, __ll.E.step(L, w)); r.escaped = false; __ll.goPlay(id); }, [id, w]);
@@ -290,6 +299,7 @@ async function playLevel(page, cdp, id, size) {
       e = await snap(); if (!e.done_card) await record('fail', 'a tap on the celebration did not bring up the escaped card');
     }
   }
+  if (shots) { if (e.escaped) { step = 'escaped'; n++; log.push({ n, step, what: 'the escaped card', after: await shoot('after') }); } await writeFile(join(shots, 'steps.json'), JSON.stringify(log, null, 1)); }
   if (page.errors.length) { await record('fail', 'page errors: ' + page.errors.join(' | ')); page.errors.length = 0; }
   return { escaped: e.escaped, taps, fails: nf, notes: nn };
 }

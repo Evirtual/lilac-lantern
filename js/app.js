@@ -188,12 +188,19 @@ const bare = svg => svg.replace(/<\/?svg[^>]*>/g, '');
 
 // ---------- a scene picture: the view, darkness with the light cut out, glints, and the spots to tap ----------
 const lightR = (L, run) => E.lightR(L, run);
+// the light's colour is the colour of what makes it: a flame (match, candle, lighter, oil lamp, the lamp behind the stencil) is warm,
+// a torch or bike lamp a pale white, the UV lamp violet
+const lightTint = (L, run) => { if (run.held === 'uv') return 'Uv';
+  const src = Object.entries(L.light || {}).filter(([it]) => run.items.includes(it)).sort((a, b) => b[1] - a[1])[0]?.[0] || '';   // the strongest light you carry
+  return /match|candle|lighter|lamp|lantern|projector/i.test(src) && !/bike/i.test(src) ? 'Fire' : ''; };
 function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
   const dark = E.isDark(L, run, view), r = lightR(L, run);
   const beamOn = !thumb && dark && r > 0;
   const step = L.steps.find(s => s.kind === 'solve' && s.view === view);
   const pz = step ? E.pzState(L, run, step) : null;
   let s = Scenes.view(L, view, { run, beam: beamOn, thumb, pz });
+  // flame light turns what it falls on amber, pale plaster too: a tint multiplied into the room under the light
+  if (beamOn && lightTint(L, run) === 'Fire') s += `<circle id="bTint" cx="${beam.x}" cy="${beam.y}" r="${r * 1.15}" fill="url(#gTintFire)" style="mix-blend-mode:multiply" pointer-events="none"/>`;
   if (beamOn) s = `<defs><mask id="mReveal"><rect width="${VW}" height="${VH}" fill="#000"/><circle id="bIn" cx="${beam.x}" cy="${beam.y}" r="${r}" fill="url(#gBeamIn)"/></mask></defs>` + s;
   let night = '', glow = '';
   if (dark) {
@@ -202,7 +209,7 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
     night = `<defs><mask id="${mid}"><rect width="${VW}" height="${VH}" fill="#fff"/><circle ${thumb ? '' : 'id="bHole"'} cx="${bx}" cy="${by}" r="${br}" fill="url(#gBeamHole)"/></mask></defs>`
       + `<rect width="${VW}" height="${VH}" fill="#030208" opacity=".99" mask="url(#${mid})" pointer-events="none"/>`;
     // a lamp held for its own marks tints the light. In a level the #warm layer screens it over the room; in a picture, the circle itself
-    glow = `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam${!thumb && L.steps.some(x => x.lamp && x.lamp === run.held) ? 'Uv' : ''})" ${thumb ? 'style="mix-blend-mode:screen" ' : ''}pointer-events="none"/>`;
+    glow = `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam${thumb ? '' : lightTint(L, run)})" ${thumb ? 'style="mix-blend-mode:screen" ' : ''}pointer-events="none"/>`;
   }
   if (thumb) return s + night + glow;
   // glints on things still to be picked up, now and then
@@ -419,9 +426,66 @@ function drawAll(pop) { drawScene(); drawShelf(pop); drawTop(); }
 
 // an animation that never holds the game up: a background tab may slow it to a crawl
 const anim = (el, kf, o) => Promise.race([el.animate(kf, o).finished.catch(() => {}), new Promise(r => setTimeout(r, o.duration + 120))]);
-async function moveTo(view, dir, from) {
+
+// ---------- an item seen going where it is used, and coming off the room onto the shelf ----------
+// A copy of the item's own drawing flies between its place on the shelf and the thing in the room, grows or shrinks to
+// the size it is drawn there, and does what it does: a key goes in and turns, a rag wipes, scissors snip, a needle pokes.
+// Only then does the room show what changed. With reduced motion (or the tests' fast mode) the room just changes.
+const ACTS = {
+  turn: [[0, ''], [.45, ' scale(.8)'], [1, ' scale(.8) rotate(90deg)'], 460],
+  place: [[0, ' translateY(-10px)'], [.6, ' translateY(3px) scale(.96)'], [1, ''], 260],
+  wipe: [[0, ''], [.2, ' translateX(-16px) rotate(-10deg)'], [.45, ' translateX(16px) rotate(10deg)'], [.7, ' translateX(-12px) rotate(-6deg)'], [1, ''], 600],
+  cut: [[0, ''], [.3, ' rotate(-16deg)'], [.55, ' rotate(6deg)'], [.8, ' rotate(-16deg)'], [1, ''], 400],
+  poke: [[0, ''], [.5, ' translate(8px,-8px) scale(.82)'], [1, ''], 320],
+  pour: [[0, ''], [.3, ' rotate(-55deg)'], [.8, ' rotate(-55deg)'], [1, ''], 680],
+  hook: [[0, ''], [.4, ' translateY(-22px) rotate(-24deg)'], [.7, ' translateY(12px)'], [1, ''], 480],
+  hold: [[0, ''], [.5, ' scale(1.08)'], [1, ''], 460],
+};
+// where a key's tip is in its drawing (48 units): the keys are drawn bow to the left, the bit to the right, tilted up
+const KEY_TIP = [.84, .4];
+const actOf = (it, act) => act || (/key/i.test(it) ? 'turn' : 'place');
+function spotBox(L, run, sp) {
+  const [x, y, w, h] = E.spotHit(L, run, sp), m = $('scene').getScreenCTM(), a = new DOMPoint(x, y).matrixTransform(m), b = new DOMPoint(x + w, y + h).matrixTransform(m);
+  return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+}
+const slotOf = it => document.querySelector(`#inv .slot[data-item="${it}"]`);
+function flyer(it, x, y, w) {
+  const f = document.createElement('div'); f.className = 'flyer'; f.innerHTML = Art.icon(it);
+  Object.assign(f.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: w + 'px' }); document.body.append(f); return f;
+}
+// the size an item is drawn at over a thing in the room: about as big as the thing, within reason
+const drawnSize = (b, k = 1) => Math.max(36, Math.min(104, Math.min(b.w, b.h) * .9 * k));
+// fly from the shelf to the thing and act there; returns how to finish once the room has changed
+async function useFx(it, sp, act, keep) {
+  const slot = slotOf(it); if (still() || !slot) return null;
+  const L = LV(), run = RUN(), s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2;
+  const how = actOf(it, act), [ox, oy] = how === 'turn' ? KEY_TIP : [.5, .5];   // a key is held by its tip at the hole, and turns about it
+  const b = spotBox(L, run, sp), w1 = drawnSize(b, how === 'turn' ? 1.35 : 1), k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
+  const f = flyer(it, x0, y0, w0), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden';
+  f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`;
+  const at = `translate(${dx}px,${dy}px) scale(${k})`;
+  await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+  const a = ACTS[how] || ACTS.place, d = a.at(-1);
+  await anim(f, a.slice(0, -1).map(([o, t]) => ({ offset: o, transform: at + t })), { duration: d, easing: 'ease-in-out', fill: 'forwards' });
+  return async () => {
+    if (keep) { f.style.transformOrigin = ''; const s2 = (slotOf(it) || slot).getBoundingClientRect(); await anim(f, [{ transform: at }, { transform: `translate(${s2.left + (s2.width - w0) / 2 - x0}px,${s2.top + (s2.height - w0) / 2 - y0}px)` }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); }
+    else await anim(f, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' });
+    f.remove(); const i2 = slotOf(it)?.querySelector('svg'); if (i2) i2.style.visibility = '';
+  };
+}
+// from the thing in the room onto the shelf, at the size it was drawn there
+async function takeFx(it, b) {
+  const slot = slotOf(it); if (!slot) return;
+  if (still()) { slot.classList.add('pop'); return; }
+  const s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2, w1 = drawnSize(b);
+  const icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden';
+  const f = flyer(it, x0, y0, w0), from = `translate(${b.x + b.w / 2 - (x0 + w0 / 2)}px,${b.y + b.h / 2 - (y0 + w0 / 2)}px) scale(${w1 / w0})`;
+  await anim(f, [{ transform: from }, { transform: from + ' translateY(-14px) scale(1.08)', offset: .25 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  f.remove(); if (icon) icon.style.visibility = ''; slot.classList.add('pop');
+}
+async function moveTo(view, dir, from, keepCap) {
   const run = RUN(), sc = $('stage');   // the room moves with its darkness and light
-  $('cap').classList.remove('on');
+  if (!keepCap) $('cap').classList.remove('on');   // a caption about where you were goes; one still true where you go stays
   if (still()) { run.view = view; drawScene(); save(); return; }
   if (dir === 'in' || dir === 'out') {
     const [x, y] = from || [VW / 2, VH / 2], o = `${(x - vb[0]) / vb[2] * 100}% ${(y - vb[1]) / vb[3] * 100}%`;
@@ -431,9 +495,10 @@ async function moveTo(view, dir, from) {
     await anim(sc, dir === 'in' ? [{ transform: 'scale(.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }] : [{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.6,.4,1)' });
   } else {
     const d = dir === 'right' ? -1 : 1;
-    await anim(sc, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${d * 30}%)`, opacity: 0 }], { duration: 180, easing: 'ease-in' });
+    // a turn dims the room as it slides, never to black: a lit room never flashes dark between two walls
+    await anim(sc, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${d * 16}%)`, opacity: .3 }], { duration: 150, easing: 'ease-in' });
     run.view = view; drawScene(); save();
-    await anim(sc, [{ transform: `translateX(${-d * 30}%)`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    await anim(sc, [{ transform: `translateX(${-d * 16}%)`, opacity: .3 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 210, easing: 'ease-out' });
   }
 }
 let busy = false;
@@ -450,9 +515,9 @@ async function zoomOut() {
   if (!up || busy) return;
   const said = opened && opened.view === run.view && opened.n === capN ? opened.text : null; opened = null;
   busy = true; SND.tap();
-  await moveTo(up, 'out');
+  await moveTo(up, 'out', null, !!said);
   busy = false;
-  if (said) cap(said, 2400);   // stepping back clears the caption: say it again on the wall
+  if (said) cap(said, 2400);   // what the lock said stays on through the step back, and a while on the wall
 }
 
 // the light covers a spot if the spot comes near enough its middle
@@ -474,13 +539,18 @@ async function tapSpot(id) {
       await settleHere();
       return;
     }
-    case 'take': SND.take(); drawAll(r.step.item); cap(r.text); break;
-    case 'open': case 'use':
-      SND.open(); drawAll();
+    case 'take': { const b = spotBox(L, run, sp); SND.take(); drawAll(); cap(r.text); busy = true; await takeFx(r.step.item, b); busy = false; break; }
+    case 'open': case 'use': {
+      let fin = null; if (r.kind === 'use' && r.step.item) { busy = true; fin = await useFx(r.step.item, sp, r.step.act, r.step.keep); }
+      SND.open(); drawAll(); busy = false; if (fin) fin();
       // a use that lets you see something takes you close: the clue is in the picture, the caption only repeats it
       if (r.step.show) { busy = true; await moveTo(r.step.show, 'in', mid); busy = false; cap(r.text); save(); return; }
       cap(r.text); break;
-    case 'escape': SND.open(); drawAll(); cap(r.text); escaped(); break;
+    }
+    case 'escape': {
+      busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false) : null;
+      SND.open(); drawAll(); cap(r.text); if (fin) fin(); if (!still()) await wait(450); busy = false; escaped(); break;
+    }
     case 'wrong': SND.wrong(); shake(); cap(r.text); break;
     case 'locked': SND.wrong(); cap(r.text); break;
     case 'none': if (dark) cap('Too dark to see. Bring the light closer', 1800); break;
@@ -503,6 +573,9 @@ async function pressLock(key, dir = 1) {
 }
 async function lockOpened(L, run, s, r) {
   SND.solve(); cap(r.text); save(); drawAll();
+  // in the dark, the light glides to what the lock opened, so you see it come out
+  const shown = L.spots.find(sp => sp.view === s.view && sp.showAfter === s.id && sp.glint);
+  if (shown && beamOn()) { beamAim = [...shown.glint]; if (still()) { setBeam(...beamAim); beamAim = null; } else if (!aimRaf) aimRaf = requestAnimationFrame(stepBeam); }
   // a lock that opened something to take stays open in front of you. Otherwise it steps back to its wall after a
   // moment; taps in that moment still count (Step back goes at once), and if something else was said meanwhile, it stays
   if (!L.spots.some(sp => sp.view === s.view && sp.showAfter === s.id)) {
@@ -575,7 +648,7 @@ function stepBeam() {
 const beamThere = () => { if (beamAim) { cancelAnimationFrame(aimRaf); aimRaf = 0; setBeam(...beamAim); beamAim = null; } };
 function setBeam(x, y) {
   beam = { x: Math.max(0, Math.min(VW, x)), y: Math.max(0, Math.min(VH, y)) };
-  for (const id of ['bHole', 'bIn', 'bWarm']) { const c = $(id); if (c) { c.setAttribute('cx', beam.x); c.setAttribute('cy', beam.y); } }
+  for (const id of ['bHole', 'bIn', 'bWarm', 'bTint']) { const c = $(id); if (c) { c.setAttribute('cx', beam.x); c.setAttribute('cy', beam.y); } }
   // marks that only show in the light are found by holding it on them
   const L = LV(), run = RUN();
   clearTimeout(beamT);
@@ -585,13 +658,18 @@ function setBeam(x, y) {
 $('scene').addEventListener('pointerdown', e => {
   tappedUp = false;
   if (!beamOn()) { drag = null; return; }
+  if (drag && e.pointerId !== drag.id) return;   // a second finger (a thumb resting on the glass) does not take the light
   // a drag never becomes a tap (a finger's moves come here wherever it goes: touch keeps to where it went down)
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
   moveBeam(e);
 });
+window.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch' || drag || S.screen !== 'play' || $('scene').contains(e.target)) return;
+  moveBeam(e);   // the header and the shelf cover the top and bottom of the room: over them, the mouse still steers the light
+});
 $('scene').addEventListener('pointermove', e => {
   if (drag && e.pointerId === drag.id && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 12) drag.moved = true;
-  if (drag || e.pointerType !== 'touch') moveBeam(e);
+  if (drag ? e.pointerId === drag.id : e.pointerType !== 'touch') moveBeam(e);   // only the finger holding the light moves it
 });
 // a wheel turns by a tap on the symbol wanted, or by a swipe: up brings the one below into the window, down the one above
 let swipe = null;
@@ -667,7 +745,7 @@ function escaped() {
   const nx = E.nextLevel(L), left = E.levelsOf(L.type).length - E.levelsOf(L.type).filter(x => S.esc[x.id]).length;
   setTimeout(() => celebrate(L, run, b, isBest).then(() => {
     $('dLine').textContent = `${E.fmtTime(run.elapsed)} \u00b7 ${run.hintsUsed === 0 ? 'no hints' : plural(run.hintsUsed, 'hint')}`;
-    $('dMore').textContent = nx ? `Next: ${nx.name}` : `That was the last ${E.TYPES[L.type].name.toLowerCase()} level built so far${left ? '' : ', and you have escaped them all'}. More are coming.`;
+    $('dMore').textContent = nx ? `Next: ${nx.name}` : `That was the last level of ${E.TYPES[L.type].name.toLowerCase()} built so far${left ? '' : ', and you have escaped them all'}. More are coming.`;
     $('dNext').textContent = nx ? 'Next level' : 'Other kinds';
     $('done').hidden = false; $('dNext').focus();
   }), fast ? 0 : 700);
@@ -696,7 +774,8 @@ function celebrate(L, run, before, isBest) {
   return new Promise(resolve => {
     const el = $('cel'), t = run.elapsed, calm = still();
     el.style.setProperty('--rc', CEL_COL[L.type] || '#ffc83a');
-    el.querySelector('.cart').innerHTML = CEL_ART;
+    const wayOut = L.steps.find(x => x.escape)?.item;   // the level's own way out, as it was drawn on the shelf: the bee key, the star key, the ring
+    el.querySelector('.cart').innerHTML = wayOut ? Art.icon(wayOut) : CEL_ART;
     $('celPlace').textContent = `${L.name} \u00b7 level ${L.n}`;
     const hints = run.hintsUsed === 0 ? 'No hints used' : plural(run.hintsUsed, 'hint') + ' used';
     const best = !before ? ['First escape', ''] : isBest ? [`New best time, was ${E.fmtTime(before.t)}`, 'new'] : [`Best ${E.fmtTime(before.t)}`, ''];
@@ -834,7 +913,7 @@ addEventListener('resize', () => { fitTitle(); fitScene(); if (S.screen === 'hom
 
 // ---------- start where the player left off ----------
 drawSound();
-if (S.screen === 'play' && S.cur) { goPlay(S.cur); const run = RUN(); if (run.elapsed || Object.keys(run.done).length) cap(`Carrying on: ${E.fmtTime(run.elapsed)} on the clock`, 2600); }
+if (S.screen === 'play' && S.cur) { goPlay(S.cur); const run = RUN(); if (run.elapsed || Object.keys(run.done).length) cap(`Carrying on where you left off, at ${E.fmtTime(run.elapsed)}`, 2600); }
 else if (S.screen === 'levels') goLevels(S.type);
 else goHome();
 document.fonts?.ready.then(() => { fitTitle(); fitScene(); });
@@ -842,7 +921,7 @@ document.fonts?.ready.then(() => { fitTitle(); fitScene(); });
 if (TEST) window.__ll = {
   pw: () => parseFloat($('app').style.getPropertyValue('--pw')) || 0,
   get S() { return S; }, E, save, load,
-  get L() { return LV(); }, get run() { return RUN(); }, get paused() { return paused; }, get beam() { return beam; }, get door() { return door; },
+  get L() { return LV(); }, get run() { return RUN(); }, get paused() { return paused; }, get busy() { return busy; }, get beam() { return beam; }, get door() { return door; },
   set fast(v) { fast = !!v; document.documentElement.classList.toggle('fast', fast); },
   setBeam, goHome, goLevels, goPlay,
 };

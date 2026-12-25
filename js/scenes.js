@@ -7,11 +7,34 @@ const Scenes = (() => {
   const done = (st, id) => !!st.run.done[id];
   const lockOf = (st, id) => st.L.steps.find(s => s.id === id);
   const item = (id, x, y, s = 1, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s}) translate(-24 -24)">` + Art.icon(id).replace(/<\/?svg[^>]*>/g, '') + '</g>';
+  // a door's fittings go with it when it opens. door: the shut door's box; pts: the open leaf's corners (hinge top, free top,
+  // free bottom, hinge bottom); box: the part of the shut door the fitting sits in; svg: the fitting, drawn as on the shut door.
+  // It is carried onto the leaf, foreshortened as the leaf is, so the lock, the sign and the handle are the same ones you saw.
+  const leafAt = (pts, u, v) => { const [a, b, c, d] = pts, t = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], w = [d[0] + (c[0] - d[0]) * u, d[1] + (c[1] - d[1]) * u]; return [t[0] + (w[0] - t[0]) * v, t[1] + (w[1] - t[1]) * v]; };
+  const onLeaf = (pts, door, box, svg) => {
+    const uv = (x, y) => leafAt(pts, (x - door.x) / door.w, (y - door.y) / door.h), p0 = uv(box.x, box.y), p1 = uv(box.x + box.w, box.y), p2 = uv(box.x, box.y + box.h);
+    const a = (p1[0] - p0[0]) / box.w, b = (p1[1] - p0[1]) / box.w, c = (p2[0] - p0[0]) / box.h, d = (p2[1] - p0[1]) / box.h;
+    return `<g transform="matrix(${[a, b, c, d, p0[0] - a * box.x - c * box.y, p0[1] - b * box.x - d * box.y].map(n => +n.toFixed(4)).join(' ')})">${svg}</g>`; };
   const rug = (y, col = '#5a2228', edge = '#d6a94a') => P(`M50 ${y}h260l40 ${H - y}H10z`, col, 'filter="url(#fCloth)"') + P(`M62 ${y + 10}h236l30 ${H - y - 14}H32z`, 'none', `stroke="${edge}" stroke-opacity=".45" stroke-width="2"`);
 
   // ------------------------------------------------------------------ THE LANTERN INN
+  // the brass push-button lock, and the keyhole plate under it; the bolt shows until it is drawn back
+  // twelve buttons as in its close-up; once it lets you in, its little window shows green
+  const innLock = bolt => { let s = R(198, 224, 44, 56, 'url(#gBrassBody)', 'rx="6"') + R(204, 230, 32, 10, '#1a1208', 'rx="2"') + (bolt ? R(206, 232, 28, 6, '#4dff88', 'rx="1" opacity=".8"') : '');
+    for (let i = 0; i < 12; i++) s += C(209 + (i % 3) * 11, 246 + Math.floor(i / 3) * 8.6, 2.7, '#efe6d0');
+    if (!bolt) s += R(240, 238, 12, 6, '#8a9098');
+    return s + R(208, 294, 36, 52, 'url(#gGold)', 'rx="6"') + E(226, 310, 9, 9, 'url(#gBrassRim)') + C(226, 330, 3.4, '#1a0c04') + P('M224 330h4l1.4 9h-6.8z', '#1a0c04'); };
   // a wall sconce with a lit candle: the room's own light
   const sconce = (x, y) => R(x - 3, y, 6, 26, 'url(#gGold)', 'rx="2"') + E(x, y + 26, 12, 4, 'url(#gGold)') + R(x - 5, y - 22, 10, 22, '#f2e8d0', 'rx="2"') + flame(x, y - 28, 1.2) + glow(x, y - 26, 60, 'Candle', 1);
+  // the tea caddy, shut or with its lid up and the clock key inside: the one drawing for the room and the close-up
+  const caddyTin = st => { const open = done(st, 'caddy'); let s = '';
+    if (open) s += P('M60 214l18-100h204l18 100z', '#2a4a36') + P('M74 204l14-80h184l14 80z', '#0e2018') + R(60, 206, 240, 8, 'url(#gGold)');
+    s += R(66, 214, 228, 290, '#1e3a2a', 'rx="8"') + R(66, 214, 228, 290, '#000', 'rx="8" filter="url(#fGrain)"') + R(66, 214, 228, 12, 'url(#gGold)')
+      + R(66, 492, 228, 12, 'url(#gGold)') + R(80, 236, 200, 250, 'none', 'rx="6" stroke="#d6a94a" stroke-opacity=".5" stroke-width="2"');
+    if (!open) s += R(56, 196, 248, 26, '#2a4a36', 'rx="6"') + R(56, 196, 248, 6, '#4a6a56', 'rx="3"') + R(56, 216, 248, 6, 'url(#gGold)');
+    else { s += R(70, 190, 220, 30, '#06100c', 'rx="4"'); if (!done(st, 'winder')) s += '<clipPath id="cadMouth"><rect x="60" y="120" width="240" height="96"/></clipPath><g clip-path="url(#cadMouth)">' + item('winder', 180, 196, 1.3, 110) + '</g>'; }   // standing in the tea, its bow over the rim
+    return s + R(96, 262, 168, 156, 'url(#gBrassBody)', 'rx="14"') + R(96, 262, 168, 156, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"'); };
+  const sconceOut = (x, y) => R(x - 3, y, 6, 26, 'url(#gGold)', 'rx="2"') + E(x, y + 26, 12, 4, 'url(#gGold)') + E(x, y - 1, 8, 3, '#efe4c8') + P(`M${x - 7} ${y - 1}c0 5 2 9 3 12M${x + 6} ${y}c1 4 0 7-1 9`, 'none', 'stroke="#efe4c8" stroke-width="2.4" stroke-linecap="round"') + Ln(x, y - 2, x, y - 6, '#1a1208', 1.2);
   const innLight = (x, y) => glow(x, y, 420, 'Warm', .55) + R(0, 0, W, H, '#140a04', 'opacity=".18" pointer-events="none"');
 
   const inn = {
@@ -27,7 +50,9 @@ const Scenes = (() => {
         + R(94, 132, 146, 192, 'url(#gGlass)', 'opacity=".5"')
         + R(164, 132, 6, 192, '#2a180c') + R(94, 224, 146, 6, '#2a180c') + R(78, 330, 178, 12, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(78, 341, 178, 3, '#0007');
       // the letters scratched in the glass, once a flame is held to it
-      if (lit) s += glow(150, 214, 90, 'Candle', .8) + '<g filter="url(#fChalk)">' + ['O', 'W', 'L'].map((c, i) => T(132 + i * 36, 190, 30, '#fff8e0', c, 'font-family="Georgia,serif" opacity=".85"')).join('') + '</g>';
+      // the candle you held to it is left on the sill, still lit; the letters show in the lower panes, in its light
+      if (lit) s += glow(150, 290, 100, 'Candle', .85) + '<g filter="url(#fChalk)">' + [['O', 109], ['W', 130], ['L', 151]].map(([c, x]) => T(x, 262, 22, '#fff8e0', c, 'font-family="Georgia,serif" opacity=".85"')).join('') + '</g>';
+      if (lit) s += shadow(150, 331, 16, 3, .5) + item('candle', 150, 310, 1);
       // curtains on a brass rod
       s += R(54, 110, 226, 5, 'url(#gGold)', 'rx="2"') + C(54, 112, 5, 'url(#gGold)') + C(280, 112, 5, 'url(#gGold)')
         + P('M58 114h34c-4 70 6 150-2 236H52c8-86-2-166 6-236z', 'url(#gCurt)', 'filter="url(#fCloth)"')
@@ -42,29 +67,21 @@ const Scenes = (() => {
       s += shadow(304, 470, 50, 8) + R(256, 316, 96, 12, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(262, 328, 84, 46, 'url(#gWood)', 'filter="url(#fWoodV)"')
         + R(270, 338, 68, 26, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + E(304, 351, 5, 3, 'url(#gGold)')
         + R(264, 374, 8, 94, 'url(#gWoodDk)') + R(336, 374, 8, 94, 'url(#gWoodDk)');
-      s += shadow(300, 314, 36, 5) + R(268, 274, 64, 42, '#1e3a2a', 'rx="3"') + R(268, 274, 64, 42, '#000', 'rx="3" filter="url(#fGrain)"') + R(264, 266, 72, 10, '#2a4a36', 'rx="3"')
-        + R(268, 274, 64, 3, 'url(#gGold)') + R(280, 284, 40, 22, 'url(#gGold)', 'rx="3"') + [289, 300, 311].map(x => R(x - 4, 287, 8, 16, '#2a1a04', 'rx="2"')).join('')
-        + (done(st, 'caddy') ? P('M264 266l6-26h60l6 26z', '#2a4a36') : '');
+      // the tea caddy: the same tall tin as its close-up, drawn small: lid, gold bands, the brass plate and its three letter wheels
+      s += shadow(300, 314, 36, 5) + `<g transform="translate(300 316) scale(.3) translate(-180 -504)">${caddyTin(st)}${[128, 180, 232].map(x => R(x - 20, 308, 40, 64, '#2a1a04', 'rx="6"')).join('')}${T(180, 452, 13, '#d6a94a', 'FINE TEAS', 'letter-spacing="4" font-family="Georgia,serif"')}</g>`;
       s += rug(520);
       // the cushion, knocked to the floor
       if (done(st, 'cushion')) s += shadow(108, 520, 80, 7, .6) + P('M48 494c2-5 6-7 12-7h108c8 0 12 2 14 7l8 18c2 6-1 9-8 9H38c-7 0-10-3-8-9z', 'url(#gQuilt)', 'filter="url(#fCloth)"')
         + P('M32 512c40 3 120 3 156 0', 'none', 'stroke="#2a1838" stroke-opacity=".6" stroke-width="3"') + [76, 110, 144].map(x => E(x, 502, 2.6, 1.6, '#2a1838')).join('') + P('M54 492c36-3 90-3 120 0', 'none', 'stroke="#fff" stroke-opacity=".15" stroke-width="2"');
-      s += sconce(26, 200) + innLight(26, 180) + P('M94 324h146l60 316H40z', 'url(#gMoon)', 'filter="url(#fSoft)" style="mix-blend-mode:screen" pointer-events="none"');
+      // the window wall's sconce has burnt down to a cold puddle of wax: the light here comes in from the lamp round the corner,
+      // so there is no flame to hold to the glass until you light one
+      s += sconceOut(26, 200) + innLight(-40, 150) + P('M94 324h146l60 316H40z', 'url(#gMoon)', 'filter="url(#fSoft)" style="mix-blend-mode:screen" pointer-events="none"');
       return s + vignette();
     },
     caddy(st) {
       const open = done(st, 'caddy');
       let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWood)"') + R(0, 0, W, H, '#000', 'opacity=".3"');
-      s += shadow(180, 520, 150, 22, .7);
-      if (open) s += P('M60 214l18-100h204l18 100z', '#2a4a36') + P('M74 204l14-80h184l14 80z', '#0e2018') + R(60, 206, 240, 8, 'url(#gGold)');
-      s += R(66, 214, 228, 290, '#1e3a2a', 'rx="8"') + R(66, 214, 228, 290, '#000', 'rx="8" filter="url(#fGrain)"') + R(66, 214, 228, 12, 'url(#gGold)')
-        + R(66, 492, 228, 12, 'url(#gGold)') + R(80, 236, 200, 250, 'none', 'rx="6" stroke="#d6a94a" stroke-opacity=".5" stroke-width="2"');
-      if (!open) s += R(56, 196, 248, 26, '#2a4a36', 'rx="6"') + R(56, 196, 248, 6, '#4a6a56', 'rx="3"') + R(56, 216, 248, 6, 'url(#gGold)');
-      else {
-        s += R(70, 190, 220, 30, '#06100c', 'rx="4"');
-        if (!done(st, 'winder')) s += item('winder', 180, 220, 1.3, -12);
-      }
-      s += R(96, 262, 168, 156, 'url(#gBrassBody)', 'rx="14"') + R(96, 262, 168, 156, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
+      s += shadow(180, 520, 150, 22, .7) + caddyTin(st);
       s += wheels(lockOf(st, 'caddy').pz, st.pz, 180, 340, { w: 44, gap: 52 });
       s += T(180, 452, 13, '#d6a94a', 'FINE TEAS', 'letter-spacing="4" font-family="Georgia,serif"');
       return s + glow(-30, 120, 420, 'Warm', .6) + vignette(.9);
@@ -83,16 +100,17 @@ const Scenes = (() => {
       // the mantelpiece and what stands on it
       s += R(72, 248, 216, 16, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(72, 262, 216, 4, '#0007') + R(84, 264, 14, 22, 'url(#gWood)') + R(262, 264, 14, 22, 'url(#gWood)');
       s += shadow(180, 248, 40, 5) + P('M146 248v-70c0-24 14-34 34-34s34 10 34 34v70z', 'url(#gWood)', 'filter="url(#fWoodV)"') + R(140, 240, 80, 9, 'url(#gWoodLt)', 'rx="2"')
-        + C(180, 190, 28, 'url(#gGold)') + clockFace(180, 190, 24, ch, cm) + (wound ? '' : C(188, 200, 2, '#1a0c04'));
-      s += E(106, 246, 14, 4, 'url(#gGold)');
-      if (!done(st, 'stub')) s += R(98, 216, 16, 30, '#f2e8d0', 'rx="2"') + P('M98 222c4 2 6-1 8 1s5 1 8-1', 'none', 'stroke="#d8c8a8" stroke-width="2"') + Ln(106, 216, 106, 210, '#2a2018', 1.4);
+        + C(180, 190, 28, 'url(#gGold)') + clockFace(180, 190, 24, ch, cm) + C(188, 202, 5.6, '#b68a3a') + C(188, 202, 5.6, 'none', 'stroke="#5a3e10" stroke-width="1"') + C(188, 202, 3.4, '#1a0c04') + R(186.6, 200.6, 2.8, 2.8, '#b68a3a')
+          + (wound ? item('winder', 188, 191.5, .62, 30) : '');   // once wound, the clock key stays in its hole, standing up out of it
+      if (!done(st, 'stub')) s += item('stub', 106, 223, 1.15);   // the short stub on its saucer, as it is on the shelf; it goes with its saucer
       s += E(254, 246, 12, 3, '#0006') + P('M244 246c-4-18 2-30 10-30s14 12 10 30z', 'url(#gVase)') + P('M250 218c0-6 8-6 8 0', 'none', 'stroke="#1f4a4c" stroke-width="3"');
       // the hanging lantern, with no oil in it
       s += Ln(50, 92, 50, 128, '#2a2420', 2) + P('M36 132h28l-4 8H40z', '#2e2a26') + R(38, 140, 24, 60, '#8fa4ae', 'rx="3" opacity=".25"')
         + P('M38 140v60M62 140v60M50 140v8', 'none', 'stroke="#2e2a26" stroke-width="2.4"') + R(34, 200, 32, 12, '#2e2a26', 'rx="3"') + R(38, 140, 24, 60, 'url(#gGlass)', 'rx="3"');
       // the fire irons
-      s += shadow(306, 500, 22, 5) + E(306, 496, 16, 5, '#2a2a2a') + R(304, 340, 4, 156, '#3a3e44');
-      if (!done(st, 'poker')) s += R(296, 318, 4, 176, '#2e3236') + P('M298 318c-8 0-10-10-2-12', 'none', 'stroke="#2e3236" stroke-width="3.5" stroke-linecap="round"') + R(294, 304, 8, 16, '#b68a3a', 'rx="3"');
+      // the stand: its centre post with a ring at the top; the poker stands in it handle up, its hook down at the foot, as on the shelf
+      s += shadow(306, 500, 22, 5) + E(306, 496, 16, 5, '#2a2a2a') + R(304, 340, 4, 156, '#3a3e44') + C(306, 338, 5, 'none', 'stroke="#3a3e44" stroke-width="2.4"');
+      if (!done(st, 'poker')) s += R(296, 316, 4, 170, '#2e3236') + P('M298 484c-9 0-11 8-3 11', 'none', 'stroke="#2e3236" stroke-width="3.5" stroke-linecap="round"') + R(294, 302, 8, 18, '#b68a3a', 'rx="3"');
       s += R(312, 330, 4, 164, '#2e3236') + R(310, 318, 8, 14, '#b68a3a', 'rx="3"') + P('M312 494l-6 8M316 494l6 8', 'none', 'stroke="#2e3236" stroke-width="3"');
       s += rug(520, '#2a3a5a') + innLight(-40, 220);
       return s + vignette();
@@ -116,14 +134,10 @@ const Scenes = (() => {
           + P('M122 470H248L292 566H82z', '#ffcf7a', 'opacity=".1" style="mix-blend-mode:screen" pointer-events="none"') + glow(190, 260, 160, 'Warm', .5)
           // the door, swung open into the room on its hinges
           + P('M122 116l50-12v380l-50-14z', 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M128 134l36-8v124l-36 6zM128 274l36-5v196l-36-8z', 'none', 'stroke="#1a0c04" stroke-opacity=".45" stroke-width="2"') + Ln(172, 104, 172, 484, '#1a0c04', 2, 'stroke-opacity=".6"')
-          + C(164, 300, 4.4, 'url(#gGold)') + R(160, 280, 8, 10, '#8a9098', 'rx="1"');
+          + onLeaf([[122, 116], [172, 104], [172, 484], [122, 470]], { x: 122, y: 116, w: 126, h: 354 }, { x: 196, y: 222, w: 58, h: 126 }, innLock(true));
       }
       else {
-        // the brass push-button lock, and the keyhole under it
-        s += shadow(220, 284, 26, 6) + R(198, 224, 44, 56, 'url(#gBrassBody)', 'rx="6"') + R(204, 230, 32, 10, '#1a1208', 'rx="2"');
-        for (let i = 0; i < 9; i++) s += C(209 + (i % 3) * 11, 250 + Math.floor(i / 3) * 9, 3, '#efe6d0');
-        if (!bolt) s += R(240, 238, 12, 6, '#8a9098');
-        s += R(208, 294, 36, 52, 'url(#gGold)', 'rx="6"') + E(226, 310, 9, 9, 'url(#gBrassRim)') + C(226, 330, 3.4, '#1a0c04') + P('M224 330h4l1.4 9h-6.8z', '#1a0c04');
+        s += shadow(220, 284, 26, 6) + innLock(bolt);
       }
       // the coat on its high peg, or on the floor
       s += R(18, 98, 100, 8, 'url(#gWoodLt)', 'rx="2"') + [40, 68, 96].map(x => C(x, 104, 4, 'url(#gGold)')).join('');
@@ -132,13 +146,16 @@ const Scenes = (() => {
         + P('M42 250h28l-2 8H44z', '#1c2434');
       // the washstand
       s += shadow(308, 470, 40, 7) + R(274, 330, 70, 10, 'url(#gWoodLt)') + R(280, 340, 58, 34, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(280, 374, 6, 94, 'url(#gWoodDk)') + R(332, 374, 6, 94, 'url(#gWoodDk)')
-        + E(309, 330, 30, 7, 'url(#gEnamel)') + P('M296 330c-6-30 2-46 12-48 2-6 10-6 12 0 10 2 16 18 10 48z', 'url(#gEnamel)') + P('M326 296c10 2 10 14 2 18', 'none', 'stroke="#a4a89e" stroke-width="3"');
+        + E(309, 330, 30, 7, 'url(#gEnamel)') + P('M296 330c-6-30 2-46 12-48 2-6 10-6 12 0 10 2 16 18 10 48z', 'url(#gEnamel)') + P('M327 290c13 2 13 20 1 25', 'none', 'stroke="#8a8e86" stroke-width="4.5" stroke-linecap="round"')   // a jug: its handle, its open mouth and its lip poured out to a spout
+          + E(314, 284, 9, 3, '#6a6e66') + P('M306 283l-14-8 6 12z', 'url(#gEnamel)') + P('M306 283l-14-8', 'none', 'stroke="#8a8e86" stroke-width="1.2"');
       s += rug(520, '#3a2a4a');
       if (done(st, 'coatDown')) {
         // the coat in a heap on the floor: a sleeve flung out, the collar, the pocket the key fell from
         s += shadow(84, 524, 70, 7, .6) + P('M20 514c2-14 18-24 40-24 12-6 32-8 48-2 16 3 30 10 34 20 2 9-4 15-14 15-22 4-46 4-68 2-22-1-40-3-40-11z', 'url(#gCoat)', 'filter="url(#fCloth)"')
           + P('M104 498c16-4 34 2 42 14-8 5-20 5-30 1z', '#2a3446', 'filter="url(#fCloth)"') + P('M30 506c8-8 22-12 34-8l-4 8c-10-2-20 0-26 6z', '#141a26')
           + P('M60 500c4 8 4 16 0 24', 'none', 'stroke="#141a26" stroke-width="2"') + [[68, 504], [70, 516]].map(([x, y]) => E(x, y, 2.6, 1.8, '#c8a050')).join('') + P('M80 512h34l-2 7H82z', '#1c2434');
+        // the poker you hooked it down with, put down by the heap
+        s += shadow(176, 528, 34, 3, .5) + '<g transform="translate(176 520) rotate(28) scale(1.6) translate(-24 -24)">' + Art.icon('poker').replace(/<\/?svg[^>]*>/g, '') + '</g>';
         if (!done(st, 'doorKey')) s += item('doorKey', 98, 512, .66, -10);
       }
       s += innLight(360, 200);
@@ -169,15 +186,16 @@ const Scenes = (() => {
   const bxRest = (side = 'L') => shadow(side === 'L' ? 196 : 164, 490, 176, 20, .55) + shadow(180, 474, 136, 6, .85);
   // a drawer pulled out towards you, from its hole [x, y, w, h]: the hole's edges run down to the drawer's front, which is
   // the hole's size again a little nearer; what lies in it (inside) is drawn before the front, so it sits in the drawer
-  function bxDrawer(x, y, w, h, { deep = 60, front = '#3a2010', fx = '', wall = '#1a0c06', floor = '#3a1a2a', knob = 'url(#gBrassRim)', inside = '' } = {}) {
-    const fy = y + deep, fh = Math.round(h * .94);
+  function bxDrawer(x, y, w, h, { deep = 60, front = '#3a2010', fx = '', wall = '#1a0c06', floor = '#3a1a2a', knob = 'url(#gBrassRim)', bar = false, inside = '' } = {}) {
+    // pulled out a short way, toward you: its front a little lower and a touch wider, the same height, the hole it came from above it
+    deep = Math.min(deep, 30); const fy = y + deep, fh = h;
     return R(x - 2, y - 2, w + 4, 6, '#05040a', 'opacity=".8"')
       + P(`M${x} ${y}h${w}l8 ${deep}H${x - 8}z`, wall) + P(`M${x + 8} ${y + 6}h${w - 16}l6 ${deep - 10}H${x + 2}z`, floor, 'filter="url(#fCloth)"')
       + P(`M${x + 8} ${y + 6}h${w - 16}l6 ${deep - 10}H${x + 2}z`, 'url(#bxDeep)', 'opacity=".6"')
       + P(`M${x} ${y}l-8 ${deep}h6l8-${deep - 4}z`, '#fff', 'opacity=".08"') + P(`M${x + w} ${y}l8 ${deep}h-6l-8-${deep - 4}z`, '#000', 'opacity=".3"')
       + inside
-      + shadow(x + w / 2, fy + fh + 4, w / 2 + 6, 5, .6) + R(x - 8, fy, w + 16, fh, front, `rx="3" ${fx}`) + R(x - 8, fy, w + 16, 3, '#fff', 'opacity=".15"') + R(x - 8, fy, w + 16, fh, 'none', 'rx="3" stroke="#000" stroke-opacity=".35" stroke-width="1.5"')
-      + (knob ? C(x + w / 2, fy + fh / 2, 6, knob) : '');
+      + shadow(x + w / 2, fy + fh + 4, w / 2 + 6, 5, .6) + R(x - 3, fy, w + 6, fh, front, `rx="3" ${fx}`) + R(x - 3, fy, w + 6, 3, '#fff', 'opacity=".15"') + R(x - 3, fy, w + 6, fh, 'none', 'rx="3" stroke="#000" stroke-opacity=".35" stroke-width="1.5"')
+      + (knob ? (bar ? R(x + w / 2 - 12, fy + fh / 2 - 4, 24, 8, knob, 'rx="3"') : C(x + w / 2, fy + fh / 2, 6, knob)) : '');   // the same pull it had shut: a bar or a knob
   }
   // close to the front of a chest whose lid shuts with a hasp: the lock body with its number wheels is fixed on the face,
   // and a brass strap from the lid drops into it. Shut: the lid's top going away above, its thick edge, the seam.
@@ -212,7 +230,7 @@ const Scenes = (() => {
   function bxFrontLock(open, nums) {
     let s = shadow(182, 272, 40, 4, .5) + R(146, 236, 68, 34, 'url(#gBrassBody)', 'rx="6"') + R(146, 236, 68, 34, 'none', 'rx="6" stroke="#5a3e10" stroke-width="2"');
     [0, 1, 2].forEach(i => { const x = 158 + i * 22;
-      s += R(x - 8, 242, 16, 22, '#1a1208', 'rx="3"') + R(x - 6, 244, 12, 18, '#efe2c4', 'rx="2"') + T(x, 253, 11, open ? '#3a2410' : '#3a241080', open ? nums[i] : '?', 'font-family="Georgia,serif"'); });
+      s += R(x - 8, 242, 16, 22, '#1a1208', 'rx="3"') + R(x - 6, 244, 12, 18, '#efe2c4', 'rx="2"') + T(x, 253, 11, '#3a2410', nums[i], 'font-family="Georgia,serif"'); });
     if (!open) s += R(170, 206, 20, 34, 'url(#gBrassBody)', 'rx="3"') + R(170, 206, 20, 34, 'none', 'rx="3" stroke="#5a3e10" stroke-width="1.2"') + C(180, 216, 2, '#5a3e10');
     return s;
   }
@@ -240,10 +258,10 @@ const Scenes = (() => {
     const foot = x => shadow(x + 4, 504, 22, 5, .6) + E(x, 488, 20, 18, 'url(#gBrassRim)') + E(x - 5, 481, 9, 6, '#fff', 'opacity=".25"');
     const gone = done(st, 'foot') && { front: 278, right: 82 }[face];
     s += [82, 278].map(x => x === gone ? R(x - 6, 470, 12, 10, 'url(#gGold)', 'rx="2"') + [473, 476].map(y => Ln(x - 6, y, x + 6, y, '#5a3e10', 1)).join('') : foot(x)).join('');
-    // the lid, then the face
-    s += P('M66 150h228l16 76H50z', 'url(#gLacquerTop)') + P('M66 150h228l16 76H50z', '#000', 'filter="url(#fGrain)"') + P('M78 158h204l11 60H67z', 'none', 'stroke="#d6a94a" stroke-opacity=".55" stroke-width="2"')
+    // the lid, then the face; once the moons unlock it, the lid stands open on every side, as the other boxes' lids do
+    if (done(st, 'phases')) s += bxOpenLid({ inner: '#120a22', wall: 'url(#gLacquer)', lid: 'url(#gLacquerTop)', glowCol: 'Warm' });
+    else s += P('M66 150h228l16 76H50z', 'url(#gLacquerTop)') + P('M66 150h228l16 76H50z', '#000', 'filter="url(#fGrain)"') + P('M78 158h204l11 60H67z', 'none', 'stroke="#d6a94a" stroke-opacity=".55" stroke-width="2"')
       + moon('crescent', 180, 188, 16, '#e8c86a', 'transparent');
-    if (done(st, 'phases')) s += P('M52 222h256', 'none', 'stroke="#ffe39a" stroke-width="2" opacity=".8"') + glow(180, 222, 120, 'Warm', .5);
     s += R(50, 226, 260, 246, 'url(#gLacquer)') + R(50, 226, 260, 246, '#000', 'filter="url(#fGrain)"') + R(50, 226, 260, 8, 'url(#gGold)') + R(50, 464, 260, 8, 'url(#gGold)')
       + R(62, 242, 236, 214, 'none', 'stroke="#d6a94a" stroke-opacity=".5" stroke-width="2" rx="4"');
     // stars painted in gold
@@ -260,8 +278,9 @@ const Scenes = (() => {
       else s += C(180, 296, 44, '#000', 'opacity=".6"') + P('M150 276a40 40 0 0 1 30-18', 'none', 'stroke="#fff" stroke-opacity=".12" stroke-width="3"');
       s += R(106, 364, 148, 56, 'url(#gBrassBody)', 'rx="10"') + ['new', 'crescent', 'half', 'full'].map((k, i) => C(128 + i * 35, 392, 13, '#2a1a04') + moon(k, 128 + i * 35, 392, 10, '#f3d68a', '#1a1208')).join('');
       // the turned foot lies on its side by the box, its hollow showing; the crescent it held beside it
-      if (done(st, 'foot')) s += shadow(318, 522, 24, 6, .6) + '<g transform="translate(316 510) rotate(-70)">' + E(0, 0, 20, 17, 'url(#gBrassRim)') + E(0, -13, 9, 4, '#140a02') + E(4, 4, 7, 5, '#fff', 'opacity=".2"') + '</g>'
-        + (done(st, 'bow') ? '' : item('bow', 280, 528, .9, -20));
+      // the foot, twisted off, stands beside its stub with its hollow up; the crescent sits in it till you take it
+      if (done(st, 'foot')) s += shadow(324, 510, 20, 5, .6) + E(322, 494, 18, 16, 'url(#gBrassRim)') + E(322, 482, 11, 4.5, '#140a02') + E(316, 494, 6, 5, '#fff', 'opacity=".2"')
+        + (done(st, 'bow') ? '' : '<clipPath id="mbFootIn"><rect x="290" y="440" width="64" height="43"/></clipPath><g clip-path="url(#mbFootIn)">' + item('bow', 322, 474, .55, -10) + '</g>');
       return boxScene(st, 'front', s);
     },
     right(st) {
@@ -278,7 +297,8 @@ const Scenes = (() => {
       const poked = done(st, 'poke');
       let s = C(180, 276, 20, 'url(#gBrassRim)') + [0, 60, 120, 180, 240, 300].map(a => { const x = 180 + 22 * Math.cos(a * Math.PI / 180), y = 276 + 22 * Math.sin(a * Math.PI / 180); return E(x, y, 6, 4, '#d6a94a', `transform="rotate(${a} ${x} ${y})" opacity=".7"`); }).join('')
         + C(180, 276, 3, '#05040a') + (poked ? bxPinIn(180, 276) : '');
-      s += R(156, 372, 48, 64, 'url(#gBrassBody)', 'rx="8"') + P('M186 388a14 14 0 1 0 0 28a10 10 0 1 1 0-28z', '#05040a');
+      // the keyhole: a crescent, and the slot for the key's bit under it
+      s += R(156, 372, 48, 64, 'url(#gBrassBody)', 'rx="8"') + P('M191 384A14 14 0 1 0 191 412A17 17 0 0 1 191 384z', '#05040a') + R(174.5, 404, 5, 20, '#05040a', 'rx="1.5"') + P('M191 384A14 14 0 1 0 191 412', 'none', 'stroke="#fff" stroke-opacity=".18" stroke-width="1"');
       s += T(180, 334, 12, '#d6a94a', 'BY MOONLIGHT ONLY', 'letter-spacing="2.5" font-family="Georgia,serif" opacity=".7"');
       return boxScene(st, 'back', s);
     },
@@ -288,7 +308,8 @@ const Scenes = (() => {
       // through a slit at its right edge, leaving its end in the slit
       let s = R(108, 256, 144, 6, 'url(#gGold)', 'rx="2"') + R(108, 392, 144, 6, 'url(#gGold)', 'rx="2"');
       if (slid) s += R(112, 262, 136, 130, '#05040a') + R(116, 262, 128, 130, 'url(#bxDeep)') + R(116, 266, 4, 122, '#fff', 'opacity=".06"')
-        + (done(st, 'pin') ? '' : shadow(182, 330, 36, 4, .6) + Ln(146, 328, 214, 318, '#d6a94a', 2.6) + C(214, 318, 4, '#e8c86a') + C(146, 328, 1.6, '#fff', 'opacity=".6"'))
+        + R(118, 380, 118, 8, '#2a1a3a') + R(118, 380, 118, 2, '#fff', 'opacity=".1"')   // a little ledge at the bottom of the hollow
+        + (done(st, 'pin') ? '' : shadow(180, 381, 36, 2.4, .7) + Ln(146, 378, 212, 376, '#d6a94a', 2.6) + C(214, 376, 4, '#e8c86a') + C(146, 378, 1.6, '#fff', 'opacity=".6"'))
         + R(236, 262, 12, 130, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(236, 262, 12, 130, '#000', 'opacity=".25"');
       else s += R(112, 262, 136, 130, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(112, 262, 136, 130, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
         + R(112, 262, 4, 130, '#fff', 'opacity=".12"') + moon('full', 180, 327, 22, '#e8dcb8', '#000');
@@ -299,29 +320,31 @@ const Scenes = (() => {
       const pz = lockOf(st, 'phases').pz, solved = done(st, 'phases');
       let s = R(0, 0, W, H, 'url(#gLacquer)') + R(0, 0, W, H, '#000', 'filter="url(#fGrain)"');
       for (let i = 0; i < 40; i++) s += C((i * 89) % 360, (i * 157) % 640, (i % 3) * .6 + .6, '#f3d68a', 'opacity=".5"');
-      s += shadow(180, 472, 160, 18, .7) + R(36, 200, 288, 260, 'url(#gBrassBody)', 'rx="26"') + R(36, 200, 288, 260, '#000', 'rx="26" filter="url(#fGrain)"') + R(36, 200, 288, 260, 'none', 'rx="26" stroke="#5a3e10" stroke-width="2"');
-      s += progress(pz.answer.length, st.pz.v.length, solved, 180, 244);
+      // the wide brass bar of the box's front, close: the four moons in a row
+      s += shadow(180, 430, 170, 16, .7) + R(14, 262, 332, 160, 'url(#gBrassBody)', 'rx="22"') + R(14, 262, 332, 160, '#000', 'rx="22" filter="url(#fGrain)"') + R(14, 262, 332, 160, 'none', 'rx="22" stroke="#5a3e10" stroke-width="2"');
+      s += progress(pz.answer.length, st.pz.v.length, solved, 180, 286);
       pz.keys.forEach((k, i) => {
         const x = 72 + i * 72, y = 352, d = solved || st.pz.v.includes(k) ? 4 : 0;
-        s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k} moon">` + shadow(x, y + 30, 32, 8, .6) + C(x, y + d, 34, 'url(#gBrassRim)') + C(x, y + d, 27, '#2a1a04')
-          + moon(k, x, y + d, 22, '#f4ecd0', '#141a30') + C(x, y + d, 27, 'url(#gDome)', 'opacity=".4"') + C(x, y, 36, 'transparent') + '</g>';
+        s += `<g data-pz="${k}" class="pzk" role="button" aria-label="${k} moon">` + shadow(x, y + 30, 32, 8, .6) + C(x, y, 34, 'url(#gBrassRim)') + C(x, y + d, 27, '#2a1a04') + (d ? C(x, y, 30, 'none', 'stroke="#000" stroke-opacity=".5" stroke-width="6"') : '')   // pressed in, it sits down inside its rim and stays there
+          + moon(k, x, y + d, d ? 20 : 22, '#f4ecd0', '#141a30') + C(x, y + d, d ? 24 : 27, 'url(#gDome)', `opacity="${d ? .15 : .4}"`) + C(x, y, 36, 'transparent') + '</g>';
       });
       return s + glow(-40, 120, 420, 'Candle', .6) + vignette(.9);
     },
     inside(st) {
-      let s = R(0, 0, W, H, '#0c0814') + P('M40 30h280l-12 110H52z', 'url(#gLacquerTop)') + P('M52 40h256l-10 90H62z', '#120a22');
-      for (let i = 0; i < 18; i++) s += C(64 + (i * 47) % 230, 52 + (i * 31) % 70, (i % 3) * .6 + .7, '#f3d68a', 'opacity=".7"');
-      s += moon('crescent', 260, 80, 14, '#e8c86a', 'transparent');
-      // looking down into the box: its rim, the four inside walls going down, the velvet floor
-      s += bxDefs + shadow(184, 566, 170, 16, .7) + R(36, 140, 288, 420, 'url(#gLacquer)', 'rx="6"') + R(36, 140, 288, 420, '#000', 'rx="6" filter="url(#fGrain)"') + R(36, 140, 288, 5, 'url(#gGold)', 'rx="2"')
-        + R(48, 152, 264, 396, '#120a22') + P('M48 152h264l-22 24H70z', '#2a1a40') + P('M48 152l22 24v350l-22 22z', '#1a1030') + P('M312 152l-22 24v350l22 22z', '#0a0614') + P('M48 548l22-22h220l22 22z', '#08040e')
-        + R(70, 176, 220, 350, 'url(#gVelvet)', 'filter="url(#fCloth)"') + R(70, 176, 220, 350, 'url(#bxShadeL)', 'opacity=".6"') + R(70, 176, 220, 24, '#000', 'opacity=".35"');
+      // the lid stands up behind, its starry underside toward you; below it, looking down into the wide, shallow box
+      let s = R(0, 0, W, H, '#0c0814') + P('M44 104h272l-10 116H54z', 'url(#gLacquerTop)') + P('M56 114h248l-8 96H64z', '#120a22');
+      for (let i = 0; i < 18; i++) s += C(70 + (i * 47) % 220, 128 + (i * 31) % 72, (i % 3) * .6 + .7, '#f3d68a', 'opacity=".7"');
+      s += moon('crescent', 262, 150, 13, '#e8c86a', 'transparent');
+      // its rim, the four inside walls going down, the velvet floor
+      s += bxDefs + shadow(180, 486, 176, 14, .7) + R(16, 220, 328, 256, 'url(#gLacquer)', 'rx="6"') + R(16, 220, 328, 256, '#000', 'rx="6" filter="url(#fGrain)"') + R(16, 220, 328, 5, 'url(#gGold)', 'rx="2"')
+        + R(28, 232, 304, 232, '#120a22') + P('M28 232h304l-20 20H48z', '#2a1a40') + P('M28 232l20 20v192l-20 20z', '#1a1030') + P('M332 232l-20 20v192l20 20z', '#0a0614') + P('M28 464l20-20h264l20 20z', '#08040e')
+        + R(48, 252, 264, 192, 'url(#gVelvet)', 'filter="url(#fCloth)"') + R(48, 252, 264, 192, 'url(#bxShadeL)', 'opacity=".6"') + R(48, 252, 264, 18, '#000', 'opacity=".35"');
       // the note, folded open
-      s += shadow(184, 294, 80, 8, .5) + '<g transform="rotate(-3 180 246)">' + R(96, 196, 168, 100, '#f1e6cc', 'rx="2"') + R(96, 196, 168, 100, '#000', 'filter="url(#fGrain)"')
-        + T(180, 230, 15, '#4a3020', 'Three feet stand firm.', 'font-family="Georgia,serif" font-style="italic" font-weight="400"') + T(180, 258, 15, '#4a3020', 'One turns.', 'font-family="Georgia,serif" font-style="italic" font-weight="400"') + '</g>';
+      s += shadow(180, 352, 70, 7, .5) + '<g transform="rotate(-3 180 316)">' + R(105, 274, 150, 84, '#f1e6cc', 'rx="2"') + R(105, 274, 150, 84, '#000', 'filter="url(#fGrain)"')
+        + T(180, 304, 13.5, '#4a3020', 'Three feet stand firm.', 'font-family="Georgia,serif" font-style="italic" font-weight="400"') + T(180, 330, 13.5, '#4a3020', 'One turns.', 'font-family="Georgia,serif" font-style="italic" font-weight="400"') + '</g>';
       // the key's groove in the velvet
-      s += R(110, 338, 140, 26, '#2a0a18', 'rx="10"');
-      if (!done(st, 'shaft')) s += '<g transform="translate(180 351)">' + R(-56, -4, 92, 8, '#d6a94a', 'rx="2"') + R(18, 3, 8, 10, '#d6a94a') + R(30, 3, 6, 8, '#d6a94a') + R(-60, -8, 6, 16, '#8a6420', 'rx="2"') + '</g>';
+      s += R(110, 396, 140, 26, '#2a0a18', 'rx="10"');
+      if (!done(st, 'shaft')) s += item('shaft', 184, 409, 2.75, 30);   // the same key as on the shelf: threaded end, two teeth
       return s + glow(-60, 300, 460, 'Candle', .8) + vignette(1);
     },
   };
@@ -378,6 +401,10 @@ const Scenes = (() => {
   // the shop is drawn as it is; the darkness on top, with your light cut out of it, comes from the screen
   const powered = st => done(st, 'power');
   const shopRoom = () => room({ wall: 'url(#gWallShop)', paper: 'url(#pStripe)', floorY: 500, beams: false }) + R(0, 330, W, 154, 'url(#pPanel)', 'opacity=".9"');
+  // the shop door's sign on its string, inside the glass; its lock and handle
+  const SHOP_DOOR = { x: 100, y: 116, w: 160, h: 386 };
+  const shopSign = () => C(180, 134, 2, '#8a6420') + Ln(180, 134, 138, 156, '#c8b898', 1.2) + Ln(180, 134, 222, 156, '#c8b898', 1.2) + R(122, 159, 120, 46, '#000', 'rx="4" opacity=".3"') + R(120, 156, 120, 46, '#7a1a1a', 'rx="4"') + T(180, 179, 20, '#f4e8c8', 'CLOSED', 'letter-spacing="3" font-family="Georgia,serif"');
+  const shopLock = () => R(166, 322, 44, 56, 'url(#gBrassBody)', 'rx="6"') + C(188, 342, 5, '#1a0c04') + P('M185.6 342h4.8l1.6 12h-8z', '#1a0c04') + C(228, 355, 10, '#000', 'opacity=".3" filter="url(#fSoft)"') + C(226, 352, 10, 'url(#gBrassRim)');
   const pendant = (x, on) => E(x, 87, 7, 2.5, '#2a2620') + Ln(x, 86, x, 70 + 2, '#1a1a1a', 2) + R(x - 4, 66, 8, 6, '#2a2620', 'rx="1"') + P(`M${x - 22} 92c0-14 10-22 22-22s22 8 22 22z`, '#2e4a40') + P(`M${x - 18} 88c2-8 8-13 14-14`, 'none', 'stroke="#fff" stroke-opacity=".18" stroke-width="2"') + E(x, 92, 22, 4, on ? '#fff3c8' : '#3a3a30') + (on ? glow(x, 100, 190, 'Warm', 1) : '');
   const shopLight = st => powered(st) ? R(0, 0, W, H, '#ffcf7a', 'opacity=".06" style="mix-blend-mode:screen" pointer-events="none"') : R(0, 0, W, H, '#0a1418', 'opacity=".3" pointer-events="none"');
   // a lantern for the shelves: ring handle, brass top, glass with a wick, a base
@@ -414,9 +441,9 @@ const Scenes = (() => {
       s += shadow(152, 330, 20, 4) + E(152, 328, 18, 4, '#3a2a18') + P('M138 328c0-14 6-20 14-20s14 6 14 20z', 'url(#gGold)') + C(152, 306, 3, 'url(#gGold)') + P('M142 322c0-7 3-11 7-12', 'none', 'stroke="#fff" stroke-opacity=".5" stroke-width="1.6"');
       s += shadow(254, 332, 56, 6) + P('M208 330l6-58h80l6 58z', 'url(#gBrassBody)') + R(214, 236, 80, 38, 'url(#gBrassBody)', 'rx="6"') + R(222, 244, 64, 22, '#1a1208', 'rx="3"')
         + T(254, 255, 14, '#f4e8c8', done(st, 'till') ? '2 6 0 4' : '0 0 0 0', 'font-family="Georgia,serif"')
-        + [...Array(12)].map((_, i) => C(224 + (i % 4) * 20, 286 + Math.floor(i / 4) * 13, 4.5, '#efe6d0')).join('') + R(206, 326, 96, 8, '#5a3e10', 'rx="2"');
+        + [...Array(12)].map((_, i) => C(236 + (i % 3) * 18, 281 + Math.floor(i / 3) * 11, 4, '#efe6d0')).join('')   // 1 to 9, C, 0, OK: as in its close-up + R(206, 326, 96, 8, '#5a3e10', 'rx="2"');
       // the till's drawer, shot out over the edge of the counter
-      if (done(st, 'till')) s += shadow(254, 352, 50, 5) + R(208, 328, 92, 10, '#1a0e06') + E(232, 333, 6, 2, 'url(#gGold)') + E(270, 334, 6, 2, 'url(#gGold)') + R(204, 336, 100, 16, 'url(#gBrassBody)', 'rx="3"') + R(244, 341, 20, 5, '#5a3e10', 'rx="2"');
+      if (done(st, 'till')) s += shadow(254, 352, 50, 5) + R(208, 328, 92, 10, '#1a0e06') + E(232, 333, 6, 2, 'url(#gGold)') + E(270, 334, 6, 2, 'url(#gGold)') + [0, 1, 2, 3].map(i => R(211 + i * 22, 329, 20, 8, 'none', 'stroke="#5a3e10" stroke-width="1"')).join('') + R(204, 336, 100, 16, 'url(#gBrassBody)', 'rx="3"') + R(244, 341, 20, 5, '#5a3e10', 'rx="2"');   // its four compartments
       return s + shopLight(st) + vignette();
     },
     till(st) {
@@ -432,20 +459,22 @@ const Scenes = (() => {
         s += R(46, 470, 268, 82, '#3a2410', 'rx="6"') + R(54, 476, 252, 58, '#1a0e06', 'rx="4"') + R(46, 534, 268, 18, 'url(#gBrassBody)', 'rx="4"');
         for (let i = 0; i < 4; i++) s += R(62 + i * 62, 480, 54, 50, 'none', 'stroke="#5a3e10" stroke-width="2"');
         for (const [x, y] of [[78, 506], [90, 500], [204, 510], [262, 504], [276, 512]]) s += E(x, y, 10, 4, 'url(#gGold)');
-        if (!done(st, 'fuse')) s += item('fuse', 180, 500, 1.1);
+        if (!done(st, 'fuse')) s += item('fuse', 213, 504, 1);   // in the third compartment, clear of the dividers
       }
       return s + shopLight(st) + vignette(.9);
     },
     shelves(st) {
       const on = powered(st), strong = done(st, 'light');
       let s = shopRoom();
-      // hanging lamps for sale, each with a price tag tied to its rim
+      // hanging lamps for sale, each with a price tag tied to its rim; once taken, only the strings hang there
+      const tagsTaken = done(st, 'tags');
       [75, 145, 215, 285].forEach((x, i) => {
-        s += shopShade(x, i, on) + Ln(x, 215, x + 4, 256, '#c8b898', 1) + `<g transform="rotate(${[-8, 6, -4, 9][i]} ${x + 4} 256)">` + P(`M${x - 10} 262l14-8 14 8v32h-28z`, '#efe2c4') + C(x + 4, 262, 2, '#6a5a40') + R(x - 10, 290, 28, 4, '#000', 'opacity=".08"') + '</g>';
+        s += shopShade(x, i, on) + Ln(x, 215, x + 4, tagsTaken ? 246 : 256, '#c8b898', 1);
+        if (!tagsTaken) s += `<g transform="rotate(${[-8, 6, -4, 9][i]} ${x + 4} 256)">` + P(`M${x - 10} 262l14-8 14 8v32h-28z`, '#efe2c4') + C(x + 4, 262, 2, '#6a5a40') + R(x - 10, 290, 28, 4, '#000', 'opacity=".08"') + '</g>';
       });
       // the pencilled prices: too faint for a candle; the lantern's light shows them
       const nums = st.L.tags.map((n, i) => T([79, 149, 219, 289][i], 280, 16, '#3a3040', n, 'font-family="Georgia,serif" opacity=".85"')).join('');
-      if (done(st, 'tags')) s += nums;
+      if (tagsTaken) { /* on the shelf now */ }
       else if (st.beam && strong) s += `<g mask="url(#mReveal)">${nums}</g>`;
       // the shelving, standing on the floor: lamps for sale, and cans at the bottom
       s += shadow(180, 546, 176, 8, .7) + R(16, 316, 328, 230, 'url(#gWoodDk)', 'filter="url(#fWoodV)"') + R(12, 308, 336, 10, 'url(#gWoodLt)', 'rx="2"') + R(12, 318, 336, 3, '#0008');
@@ -458,6 +487,7 @@ const Scenes = (() => {
     },
     door(st) {
       const on = powered(st), out = done(st, 'out');
+      // the sign hung inside the glass, the lock and the handle: drawn once, on the door shut or on it open
       let s = shopRoom() + pendant(180, on);
       // a price list pinned by the door
       s += dkHung(30, 120, 50, 80, 1, .3) + R(30, 120, 50, 80, '#efe2c4', 'opacity=".95"') + ['LAMPS', 'OIL', 'WICKS'].map((w, i) => T(55, 140 + i * 20, 9, '#3a3040', w, 'letter-spacing="1"')).join('') + C(55, 125, 2.4, '#c8402a');
@@ -465,24 +495,25 @@ const Scenes = (() => {
       s += R(92, 108, 176, 394, '#1a1410') + R(92, 108, 176, 4, '#3a2a20');
       if (out) {
         s += dkNight(100, 116, 160, 386, 'street', 'ls2') + R(100, 492, 160, 10, '#2a2420');
-        const q = dkDoorQuad(100, 116, 386, -50, 1.12);
+        const q = dkDoorQuad(100, 116, 386, 58, 1.12);   // swung in less than square, so you still see its inside face: the sign the right way round
         s += dkQuad(q.pts, 'url(#gWood)', 'filter="url(#fWoodV)"') + dkQuad(q.pts, '#000', 'opacity=".25"') + dkQuad([q.at(.12, .04), q.at(.88, .04), q.at(.88, .45), q.at(.12, .45)], '#1a2030')
-          + dkPanel(q, .12, .52, .88, .92, 'stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"') + C(...q.at(.82, .6), 5, 'url(#gBrassRim)');
+          + dkPanel(q, .12, .52, .88, .92, 'stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"')
+          + onLeaf(q.pts, SHOP_DOOR, { x: 118, y: 130, w: 124, h: 78 }, shopSign()) + onLeaf(q.pts, SHOP_DOOR, { x: 164, y: 320, w: 76, h: 60 }, shopLock());
       } else {
         // the door: glass in the top half; the shutter down outside, or rolled up once the power's back
         s += R(100, 116, 160, 386, 'url(#gWood)', 'filter="url(#fWoodV)"');
         if (on) s += dkNight(116, 132, 128, 172, 'street', 'ls1') + R(116, 132, 128, 12, '#4a5058') + R(116, 142, 128, 3, '#2a2e34');
         else { s += R(116, 132, 128, 172, '#2a2e34'); for (let y = 136; y < 304; y += 10) s += R(116, y, 128, 5, '#4a5058'); }
         s += R(116, 132, 128, 172, 'url(#gGlass)') + R(116, 304, 128, 6, '#1a1410') + R(118, 330, 124, 150, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"');
-        // the sign on its string, hung inside the glass
-        s += C(180, 134, 2, '#8a6420') + Ln(180, 134, 138, 156, '#c8b898', 1.2) + Ln(180, 134, 222, 156, '#c8b898', 1.2) + R(122, 159, 120, 46, '#000', 'rx="4" opacity=".3"') + R(120, 156, 120, 46, '#7a1a1a', 'rx="4"') + T(180, 179, 20, '#f4e8c8', 'CLOSED', 'letter-spacing="3" font-family="Georgia,serif"');
-        // the lock and the handle
-        s += dkHung(166, 322, 44, 56, 6, .35) + R(166, 322, 44, 56, 'url(#gBrassBody)', 'rx="6"') + C(188, 342, 5, '#1a0c04') + P('M185.6 342h4.8l1.6 12h-8z', '#1a0c04') + C(228, 355, 10, '#000', 'opacity=".3" filter="url(#fSoft)"') + C(226, 352, 10, 'url(#gBrassRim)');
+        s += shopSign() + dkHung(166, 322, 44, 56, 6, .35) + shopLock();
       }
       // the fuse box, its cable running up to the ceiling
       s += dkConduit(318, 92, 202) + dkHung(264, 200, 72, 102) + R(264, 200, 72, 102, 'url(#gGrey)', 'rx="4"') + R(264, 200, 72, 102, '#000', 'rx="4" filter="url(#fGrain)"') + dkScrews([[269, 205], [331, 205], [269, 297], [331, 297]]);
-      if (on) s += R(272, 210, 56, 80, '#1a1c20', 'rx="2"') + [0, 1, 2].map(i => R(280 + i * 15, 222, 10, 30, '#bfe3ff', 'rx="2" opacity=".7"')).join('') + C(300, 274, 4, '#4dff88') + glow(300, 274, 20, 'Green', .9);
-      else s += R(270, 206, 60, 90, 'none', 'stroke="#2a2e32" stroke-width="2" rx="3"') + P('M302 220l-10 18h8l-4 16 12-20h-8l4-14z', '#f2c418') + C(300, 274, 4, '#5a1a1a');
+      // three fuse holders, each a pair of clips; the fuses in them are the glass fuse you carry, standing up. The right-hand
+      // holder is empty until you put yours in
+      const fuseUp = x => R(x - 4, 224, 8, 28, '#bfe3ff', 'rx="2" opacity=".6"') + Ln(x, 225, x, 251, '#c46a3a', 1.2) + R(x - 5, 218, 10, 8, '#c0c6cc', 'rx="1.5"') + R(x - 5, 250, 10, 8, '#c0c6cc', 'rx="1.5"');
+      s += R(272, 210, 56, 80, '#1a1c20', 'rx="2"') + [285, 300, 315].map(x => R(x - 6, 216, 12, 4, '#5a5e64') + R(x - 6, 256, 12, 4, '#5a5e64')).join('') + fuseUp(285) + fuseUp(300) + (on ? fuseUp(315) : '')
+        + C(300, 274, 4, on ? '#4dff88' : '#5a1a1a') + (on ? glow(300, 274, 20, 'Green', .9) : '');
       return s + shopLight(st) + vignette();
     },
   };
@@ -502,14 +533,30 @@ const Scenes = (() => {
     : k === 'triangle' ? P(`M${x} ${y - r}L${x + r * .95} ${y + r * .72}H${x - r * .95}z`, fill, ex)
     : k === 'diamond' ? P(`M${x} ${y - r * 1.1}L${x + r * .85} ${y}L${x} ${y + r * 1.1}L${x - r * .85} ${y}z`, fill, ex)
     : R(x - r * .8, y - r * .8, r * 1.6, r * 1.6, fill, ex);
+  // the suitcase seen from above: straps, the brass dial plate, and the front edge with its two catches. Opened, the catches
+  // spring up and the lid lifts off the front edge: the red lining shows, the screwdriver handle in it. One drawing, room and close-up
+  function caseFace(st) {
+    const open = done(st, 'caseDial');
+    let s = R(14, 190, 332, 270, '#6a3a1e', 'rx="18"') + R(14, 190, 332, 270, '#000', 'rx="18" filter="url(#fGrain)"') + R(14, 190, 332, 270, 'none', 'rx="18" stroke="#3a1e0c" stroke-width="4"')
+      + R(28, 204, 304, 206, 'none', 'rx="12" stroke="#d6a94a" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 5"');
+    for (const x of [92, 268]) s += R(x - 12, 190, 24, 226, '#3a1e0c');
+    s += R(96, 228, 168, 150, 'url(#gBrassBody)', 'rx="14"') + R(96, 228, 168, 150, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
+    if (!open) s += R(14, 416, 332, 44, '#4a2814', 'rx="10"') + Ln(30, 422, 330, 422, '#2a1408', 2) + [92, 268].map(x => R(x - 16, 408, 32, 22, 'url(#gGold)', 'rx="3"') + R(x - 4, 424, 8, 4, '#5a3e10')).join('');
+    else {
+      s += R(14, 416, 332, 44, '#1a0c08', 'rx="10"') + R(24, 424, 312, 30, '#7a2a3a', 'rx="6" filter="url(#fCloth)"') + R(14, 410, 332, 10, '#5a3018', 'rx="4"')
+        + [92, 268].map(x => `<g transform="rotate(-40 ${x - 16} 408)">` + R(x - 16, 386, 32, 22, 'url(#gGold)', 'rx="3"') + '</g>' + R(x - 6, 404, 12, 6, '#5a3e10')).join('');
+      if (!done(st, 'handle')) s += item('handle', 180, 440, 1.1, 80);
+    }
+    return s;
+  }
   const train = {
     berth(st) {
       let s = compartment();
       // the luggage rack, the suitcase on it
       s += R(14, 132, 332, 5, 'url(#gGold)', 'rx="2"') + R(14, 142, 332, 3, 'url(#gGold)', 'rx="1.5"') + [30, 110, 190, 270, 340].map(x => Ln(x, 132, x - 4, 112, '#b68a3a', 2)).join('');
       // on the right of the rack, clear of the clock chip over the top middle
-      s += '<g transform="translate(34 0)">' + shadow(256, 132, 60, 4) + R(198, 88, 116, 46, '#9a5a2e', 'rx="6"') + R(198, 88, 116, 46, '#000', 'rx="6" filter="url(#fGrain)" opacity=".7"') + R(198, 100, 116, 4, '#4a2a12')
-        + R(222, 88, 7, 46, '#4a2a12') + R(284, 88, 7, 46, '#4a2a12') + R(240, 108, 32, 14, 'url(#gGold)', 'rx="2"') + [248, 256, 264].map(x => R(x - 2.5, 111, 5, 8, '#2a1a04', 'rx="1"')).join('') + glow(256, 110, 50, 'Warm', .35) + '</g>';
+      // the suitcase: the same case as its close-up, drawn small, its catches up and lid lifted once opened
+      s += shadow(290, 132, 40, 4) + '<g transform="translate(290 134) scale(.17) translate(-180 -460)">' + caseFace(st) + [128, 180, 232].map(x => R(x - 20, 268, 40, 70, '#2a1a04', 'rx="6"')).join('') + '</g>' + glow(290, 110, 50, 'Warm', .35);
       // the window: night fields, poles, far lights, rain
       s += R(52, 148, 256, 158, '#2a1808', 'rx="16"') + R(62, 158, 236, 138, 'url(#gNight)', 'rx="10"')
         + P('M62 254c40-18 70-14 100-4s60 6 90-8 36-4 46-2v56H62z', '#070a18') + P('M62 270c50-10 110-6 236-14v40H62z', '#04060e')
@@ -520,8 +567,10 @@ const Scenes = (() => {
       // the fold-down table under the window, and the little recess behind it
       if (!done(st, 'tray')) s += R(116, 302, 128, 36, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(116, 302, 128, 36, 'none', 'rx="3" stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + R(170, 330, 20, 5, 'url(#gGold)', 'rx="2"');
       else {
-        s += R(136, 314, 88, 26, '#0e0704', 'rx="3"') + shadow(180, 316, 80, 4, .6) + P('M104 300h152l-6 14H110z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(110, 313, 140, 3, '#0008');
-        if (!done(st, 'bit')) s += item('bit', 180, 327, .7, 50);
+        // folded down level: the wall it was stowed against, the hinge, and the table top coming out toward you
+        s += R(116, 302, 128, 36, '#3a2414', 'rx="3"') + R(116, 302, 128, 8, '#000', 'opacity=".3"') + R(116, 334, 128, 4, '#8a929c')
+          + shadow(180, 362, 80, 4, .6) + P('M116 338h128l9 16H107z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(107, 354, 146, 5, '#6a4026') + R(107, 354, 146, 1.5, '#fff', 'opacity=".15"');
+        if (!done(st, 'bit')) s += shadow(180, 349, 26, 2.4, .5) + item('bit', 180, 345, .95, 80);
       }
       // the berth: mattress, blanket over the front, pillow
       s += shadow(180, 470, 180, 10, .6) + R(14, 366, 332, 28, '#d8ccb0', 'rx="8"') + R(14, 366, 332, 28, '#000', 'rx="8" filter="url(#fCloth)" opacity=".4"')
@@ -529,23 +578,13 @@ const Scenes = (() => {
       if (!done(st, 'pillow')) s += P('M30 378c0-8 6-12 14-12h76c8 0 14 4 14 12v20c0 6-4 10-10 10H40c-6 0-10-4-10-10z', 'url(#gPillow)', 'filter="url(#fCloth)"');
       else {
         s += '<g transform="rotate(-6 286 390)">' + P('M236 378c0-8 6-12 14-12h76c8 0 14 4 14 12v20c0 6-4 10-10 10h-84c-6 0-10-4-10-10z', 'url(#gPillow)', 'filter="url(#fCloth)"') + '</g>';
-        if (!done(st, 'ticket')) s += '<g transform="rotate(-8 76 398)">' + R(46, 388, 60, 22, '#efe2c4', 'rx="2"') + R(60, 393, 38, 3, '#8a3a2a') + R(60, 399, 28, 2, '#6a5a40') + R(60, 403, 20, 2, '#6a5a40') + '</g>';
+        if (!done(st, 'ticket')) s += shadow(76, 410, 30, 3, .5) + item('ticket', 76, 398, 1.2, -8);   // the same ticket as on the shelf
       }
       return s + trainLamp() + vignette();
     },
     case(st) {
-      const open = done(st, 'caseDial');
       let s = R(0, 0, W, H, '#2a3a6a', 'filter="url(#fCloth)"') + R(0, 0, W, H, '#000', 'opacity=".35"');
-      s += shadow(180, 520, 160, 20, .7) + R(26, 150, 308, 360, '#6a3a1e', 'rx="18"') + R(26, 150, 308, 360, '#000', 'rx="18" filter="url(#fGrain)"')
-        + R(26, 150, 308, 360, 'none', 'rx="18" stroke="#3a1e0c" stroke-width="4"') + R(40, 164, 280, 332, 'none', 'rx="12" stroke="#d6a94a" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 5"');
-      for (const x of [80, 280]) s += R(x - 12, 150, 24, 360, '#3a1e0c') + R(x - 14, 360, 28, 20, 'url(#gGold)', 'rx="3"');
-      s += R(96, 220, 168, 160, 'url(#gBrassBody)', 'rx="14"') + R(96, 220, 168, 160, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"');
-      s += wheels(lockOf(st, 'caseDial').pz, st.pz, 180, 300, { w: 44, gap: 52 });
-      if (!open) s += R(100, 420, 160, 70, '#4a2814', 'rx="8"') + R(100, 420, 160, 70, 'none', 'rx="8" stroke="#2a1408" stroke-width="2"') + Ln(118, 438, 242, 438, '#2a1408', 2);
-      else {
-        s += R(100, 420, 160, 70, '#1a0c08', 'rx="8"') + R(106, 426, 148, 58, '#7a2a3a', 'rx="6" filter="url(#fCloth)"') + P('M100 420l20-40h120l20 40z', '#5a3018');
-        if (!done(st, 'handle')) s += item('handle', 180, 454, 1.3, 35);
-      }
+      s += shadow(180, 470, 170, 20, .7) + caseFace(st) + wheels(lockOf(st, 'caseDial').pz, st.pz, 180, 303, { w: 44, gap: 52 });
       return s + glow(180, 40, 360, 'Warm', .55) + vignette(.9);
     },
     basin(st) {
@@ -556,7 +595,9 @@ const Scenes = (() => {
       // the mirror, clear or fogged, with what the steam shows
       s += R(104, 120, 152, 152, 'url(#gSteel)', 'rx="10"') + R(112, 128, 136, 136, 'url(#gMirror)', 'rx="6"') + P('M120 250l40-110M150 254l50-120', 'none', 'stroke="#fff" stroke-opacity=".12" stroke-width="8"');
       if (fog) s += R(112, 128, 136, 136, '#f2f2ee', 'rx="6" opacity=".62" filter="url(#fFuzz)"')
-        + st.L.steam.map((k, i) => shape(k, 140 + i * 27, 196, 10, 'none', 'stroke="#5a6a76" stroke-width="3" stroke-linejoin="round" opacity=".9"')).join('');
+        // drawn with a fingertip: wide soft strokes wiped clear through the fog, a little wobbly, a drip running from each
+        + '<g filter="url(#fChalk)">' + st.L.steam.map((k, i) => shape(k, 140 + i * 27, 196, 10, 'none', 'stroke="#7a8a96" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"')
+          + Ln(140 + i * 27 + (i % 2 ? 3 : -2), 208, 140 + i * 27 + (i % 2 ? 3 : -2), 220 + (i * 5) % 12, '#7a8a96', 1.6, 'stroke-linecap="round" opacity=".6"')).join('') + '</g>';
       // the basin and its taps
       // a little washstand cabinet: an enamel top with the bowl set into it, a fixed panel, the cupboard below
       s += shadow(180, 462, 90, 6, .6) + R(104, 300, 152, 158, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(104, 300, 152, 158, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
@@ -570,6 +611,7 @@ const Scenes = (() => {
       else {
         s += R(122, 420, 116, 4, '#3a2414') + P('M120 356L94 348V466L120 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M240 356L266 348V466L240 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"')
           + P('M120 356L94 348V466L120 456zM240 356L266 348V466L240 456z', 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="1.5"');
+        s += R(244, 396, 14, 18, 'url(#gGold)', 'rx="2" transform="skewY(-17) translate(0 74)"') + item('cupKey', 251, 404, .42, 90);   // the little key, left in the lock on the open door
         if (!done(st, 'squareKey')) s += item('squareKey', 180, 410, .9);
       }
       // the reading lamp
@@ -585,7 +627,8 @@ const Scenes = (() => {
       else {
         s += R(16, 96, 88, 36, '#05040a', 'rx="3"');
         if (!done(st, 'cupKey')) s += item('cupKey', 60, 114, .7, 10);
-        s += shadow(84, 508, 54, 6, .5) + P('M40 494L124 490L136 516L46 522z', 'url(#gSteel)') + [0, 1, 2, 3].map(i => Ln(46 + i * 1.6, 498 + i * 5.6, 126 + i * 2.4, 494 + i * 5.6, '#3a4048', 2.4)).join('') + P('M46 522L136 516v3L46 525z', '#3a4048');
+        s += shadow(84, 508, 54, 6, .5) + P('M40 494L124 490L136 516L46 522z', 'url(#gSteel)') + [0, 1, 2, 3].map(i => Ln(46 + i * 1.6, 498 + i * 5.6, 126 + i * 2.4, 494 + i * 5.6, '#3a4048', 2.4)).join('') + P('M46 522L136 516v3L46 525z', '#3a4048')
+          + shadow(168, 522, 30, 3, .5) + item('driver', 168, 514, .75, -6);   // the screwdriver, put down by the fallen grille
       }
       // the sliding door and its corridor window
       s += R(86, 118, 188, 354, '#1a0e06');
@@ -643,6 +686,9 @@ const Scenes = (() => {
     return s + glow(400, 180, 460, 'Candle', .8) + vignette(1.1);
   }
   const rosePts = (cx, cy, r) => [0, 90, 180, 270].map(a => { const t = a * Math.PI / 180, x = Math.sin(t), y = -Math.cos(t); return P(`M${cx} ${cy}L${cx + x * r - y * r * .18} ${cy + y * r + x * r * .18}L${cx + x * r} ${cy + y * r}z`, '#efe2c4') + P(`M${cx} ${cy}L${cx + x * r + y * r * .18} ${cy + y * r - x * r * .18}L${cx + x * r} ${cy + y * r}z`, '#8a3a2a'); }).join('');
+  // the chest's keyhole is an anchor cut through the brass, like the anchor key's bow: ring, stock, shank and arms, with a dark lip round it
+  const anchorHole = (x, y) => { const d = `M${x} ${y + 10}v24M${x - 8} ${y + 15}h16M${x - 12} ${y + 28}c5 8 19 8 24 0`, ring = w => C(x, y + 5, 4.5, 'none', `stroke-width="${w}"`);
+    return '<g stroke="#5a3a0a" fill="none" stroke-linecap="round">' + P(d, 'none', 'stroke-width="8"') + ring(6) + '</g><g stroke="#05040a" fill="none" stroke-linecap="round">' + P(d, 'none', 'stroke-width="5"') + ring(3.4) + '</g>'; };
   const chest = {
     front(st) {
       const open = done(st, 'rose');
@@ -653,7 +699,7 @@ const Scenes = (() => {
       else s += bxDrawer(92, 404, 176, 52, { deep: 62, front: 'url(#gWoodLt)', fx: 'filter="url(#fWood)"', wall: '#2a1408', floor: '#5a2a1a', knob: '',
         inside: (done(st, 'spyglass') ? '' : item('spyglass', 134, 434, 1.1, 10)) + (done(st, 'corkscrew') ? '' : item('corkscrew', 226, 434, 1)) });
       // the lid's lock: a strap from the lid into a lock body with three number wheels, just under the seam
-      s += bxFrontLock(done(st, 'lidDial'), st.L.rim);
+      s += bxFrontLock(done(st, 'lidDial'), done(st, 'lidDial') ? st.L.rim : (st.run.pz.lidDial?.v || lockOf(st, 'lidDial').pz.start));   // the windows show what the wheels are set to
       return chestScene(st, s);
     },
     right(st) {
@@ -661,7 +707,8 @@ const Scenes = (() => {
       let s = C(180, 322, 60, 'url(#gBrassRim)') + C(180, 322, 48, '#123a3a') + C(180, 322, 48, 'url(#gGlass)') + P('M146 296a40 40 0 0 1 30-16', 'none', 'stroke="#fff" stroke-opacity=".25" stroke-width="4"');
       for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; s += C(180 + 54 * Math.cos(a), 322 + 54 * Math.sin(a), 3, '#6a4a10'); }
       st.L.rim.forEach((n, i) => { const a = (-120 + i * 30) * Math.PI / 180, x = 180 + 54 * Math.cos(a), y = 322 + 54 * Math.sin(a);
-        s += seen ? C(x, y, 11, '#1a1208', 'opacity=".75"') + T(x, y, 15, '#ffe39a', n, 'font-family="Georgia,serif"') : T(x, y, 4, '#3a2410', n, 'opacity=".7"'); });
+        // once seen through the glass, the tiny engraving catches the light and reads a little larger, still cut in the rim
+        s += seen ? C(x, y, 8, '#ffe39a', 'opacity=".28"') + T(x, y, 10, '#3a2410', n, 'font-family="Georgia,serif" font-weight="700"') : T(x, y, 4, '#3a2410', n, 'opacity=".7"'); });
       s += [[96, 260], [264, 260], [96, 420], [264, 420]].map(([x, y]) => C(x, y, 3, '#f3d68a', 'opacity=".5"')).join('');
       return chestScene(st, s);
     },
@@ -677,7 +724,8 @@ const Scenes = (() => {
           s += Ln(x1, y1, x2, y2, '#8a3a2a', 2.4, 'stroke-dasharray="5 4"') + P(`M${x2} ${y2}l${-dx * 9 - dy * 5} ${-dy * 9 + dx * 5}l${dy * 10} ${-dx * 10}z`, '#8a3a2a')
             + T((x1 + x2) / 2 + (dy ? 12 : 0), (y1 + y2) / 2 + (dx ? -11 : 0), 11, '#3a2410', i + 1, 'font-family="Georgia,serif"');
         }
-        s += T(140, 270, 13, '#3a2410', '\u2693', 'font-family="Georgia,serif"') + P('M244 262l5 14h-10z', '#3a2410') + T(244, 284, 9, '#3a2410', 'N', 'font-family="Georgia,serif"');
+        s += P('M140 262v16M135 266h10M133 274c2 5 12 5 14 0', 'none', 'stroke="#3a2410" stroke-width="1.6" stroke-linecap="round"') + C(140, 260, 2.2, 'none', 'stroke="#3a2410" stroke-width="1.4"')   // the start, an anchor in the chart's own ink
+           + P('M244 262l5 14h-10z', '#3a2410') + T(244, 284, 9, '#3a2410', 'N', 'font-family="Georgia,serif"');
         // the plate, swung open on its hinge: seen edge-on at the side
         s += shadow(96, 420, 14, 4, .5) + P('M84 246l16 6v160l-16 8z', 'url(#gBrassBody)') + P('M84 246l16 6v160l-16 8z', 'none', 'stroke="#5a3e10" stroke-width="1.5"');
       } else {
@@ -692,7 +740,7 @@ const Scenes = (() => {
       s += pulled ? P('M140 298c-4 40 84 40 80 0', 'none', 'stroke="#c8a86a" stroke-width="9" stroke-linecap="round"') + P('M140 298c-4 40 84 40 80 0', 'none', 'stroke="#8a6a3a" stroke-width="9" stroke-dasharray="3 5" stroke-linecap="round"')
         : P('M140 298c0 20 80 20 80 0', 'none', 'stroke="#c8a86a" stroke-width="9" stroke-linecap="round"') + P('M140 298c0 20 80 20 80 0', 'none', 'stroke="#8a6a3a" stroke-width="9" stroke-dasharray="3 5" stroke-linecap="round"');
       if (pulled && !done(st, 'coin')) s += item('coin', 180, 502, .75);
-      s += R(156, 360, 48, 64, 'url(#gBrassBody)', 'rx="8"') + P('M180 374v22M174 380h12M170 394c4 6 16 6 20 0', 'none', 'stroke="#05040a" stroke-width="3.4" stroke-linecap="round"');
+      s += R(156, 360, 48, 64, 'url(#gBrassBody)', 'rx="8"') + anchorHole(180, 366);
       return chestScene(st, s);
     },
     rose(st) {
@@ -732,7 +780,9 @@ const Scenes = (() => {
     + R(0, 470, W, 170, 'url(#gFloor)', 'filter="url(#fWood)"') + boards(470, H, 180, 250) + R(0, 470, W, 40, '#000', 'opacity=".4"') + R(0, 462, W, 8, '#1a0e0a') + R(0, 462, W, 1.5, '#3a2a22');
   // a drawer pulled out toward you: the dark hole it came from, its floor seen from above, its front lower and nearer
   const dkDrawerOut = (x, y, w, h, d, wood = 'url(#gWoodLt)') => R(x, y, w, h, '#0a0604', 'rx="2"')
-    + dkQuad([[x + 2, y + 2], [x + w - 2, y + 2], [x + w + 4, y + d], [x - 4, y + d]], '#3a2414') + dkQuad([[x + 2, y + 2], [x + 8, y + 2], [x + 4, y + d], [x - 4, y + d]], '#000', 'opacity=".35"')
+    // its floor in plain wood and its two sides, so it reads as a box come out toward you
+    + dkQuad([[x + 2, y + 2], [x + w - 2, y + 2], [x + w + 4, y + d], [x - 4, y + d]], 'url(#gWood)', 'filter="url(#fWood)"') + dkQuad([[x + 2, y + 2], [x + w - 2, y + 2], [x + w + 4, y + d], [x - 4, y + d]], '#000', 'opacity=".3"')
+    + dkQuad([[x + 2, y + 2], [x + 8, y + 2], [x + 2, y + d], [x - 6, y + d]], wood) + dkQuad([[x + w - 8, y + 2], [x + w - 2, y + 2], [x + w + 6, y + d], [x + w - 2, y + d]], wood) + dkQuad([[x + w - 8, y + 2], [x + w - 2, y + 2], [x + w + 6, y + d], [x + w - 2, y + d]], '#000', 'opacity=".35"')
     + R(x - 6, y + d, w + 12, h + 2, wood, 'rx="2" filter="url(#fWood)"') + R(x - 6, y + d, w + 12, 2, '#fff', 'opacity=".12"') + shadow(x + w / 2, y + d + h + 6, w / 2 + 6, 4, .5);
   const theatre = {
     stage(st) {
@@ -770,8 +820,14 @@ const Scenes = (() => {
       s += Ln(62, 0, 62, 200, '#a89070', 2.4);
       if (!done(st, 'sandbag')) s += P('M40 204c-10 20-14 60-10 92 10 8 54 8 64 0 4-32 0-72-10-92z', '#8a7a5a', 'filter="url(#fCloth)"') + P('M44 204h36', 'none', 'stroke="#5a4a30" stroke-width="4"');
       else {
-        s += P('M48 204c-6 20-6 40 0 60 8 4 22 4 28 0 6-20 6-40 0-60z', '#8a7a5a', 'filter="url(#fCloth)"') + P('M50 262l6 8 6-6 6 6 6-8', 'none', 'stroke="#5a4a30" stroke-width="1.4"') + P('M14 470c10-30 30-40 48-40s40 10 50 40z', '#c8b07a', 'filter="url(#fFuzz)"');
+        s += P('M48 204c-6 20-6 40 0 60 8 4 22 4 28 0 6-20 6-40 0-60z', '#8a7a5a', 'filter="url(#fCloth)"') + P('M50 262l6 8 6-6 6 6 6-8', 'none', 'stroke="#5a4a30" stroke-width="1.4"') 
+          // the sack's worth of sand, poured straight down: a low heap under the cut, grains still dropping from it, a few spilled wide
+          + Ln(62, 268, 62, 330, '#d8c08a', 1.6, 'stroke-dasharray="1.5 7" opacity=".7"') + shadow(62, 470, 40, 4, .5)
+          + P('M24 470c4-10 14-20 26-24 8-3 16-2 24 2 12 6 20 14 24 22z', '#b89a62') + P('M30 468c6-10 16-16 30-18 12 0 22 6 30 18z', '#c8b07a', 'filter="url(#fGrain)"')
+          + P('M44 452c8-5 18-6 28-2', 'none', 'stroke="#e4d2a2" stroke-width="2" stroke-linecap="round" opacity=".8"')
+          + [[18, 468], [106, 467], [100, 470], [22, 471], [112, 471], [12, 470]].map(([x, y]) => C(x, y, 1.3, '#c8b07a')).join('');
         if (!done(st, 'boardKey')) s += item('boardKey', 62, 446, .75);
+        s += shadow(132, 478, 20, 3, .5) + item('scissors', 132, 470, .7, -20);   // the scissors, put down by the heap after the cut
       }
       // the lighting board, fixed to the wall, its cable up to the grid; a locked cover over it until the key opens it
       s += dkConduit(222, 0, 196) + dkHung(116, 196, 118, 90, 6) + R(116, 196, 118, 90, '#1a1c20', 'rx="6"') + R(116, 196, 118, 90, 'none', 'rx="6" stroke="#4a5058" stroke-width="2"');
@@ -782,7 +838,9 @@ const Scenes = (() => {
         s += T(175, 252, 5.5, '#9aa4ae', 'HOUSE LIGHTS', 'letter-spacing="1"') + [0, 1, 2, 3].map(i => C(140 + i * 23, 230, 8, '#0a0c0e') + C(140 + i * 23, 230, 6.4, ['#d83a2a', '#3aa84a', '#3a6ad8', '#f0a020'][i], `opacity="${up ? 1 : .7}"`)).join('')
           + [...Array(8)].map((_, i) => R(129 + i * 11.5, 260, 3, 18, '#0a0c0e', 'rx="1"') + R(126 + i * 11.5, 264 + (i * 13) % 12, 9, 4, '#9aa4ae', 'rx="1"')).join('')
           + C(140, 212, 2.2, up ? '#ffe08a' : '#3a3020') + C(163, 212, 2.2, up ? '#ffe08a' : '#3a3020') + C(186, 212, 2.2, up ? '#ffe08a' : '#3a3020') + C(209, 212, 2.2, up ? '#ffe08a' : '#3a3020')
-          + dkQuad([[116, 198], [96, 190], [96, 296], [116, 284]], 'url(#gGrey)') + dkQuad([[116, 198], [96, 190], [96, 296], [116, 284]], '#000', 'opacity=".3"');
+          + dkQuad([[116, 198], [96, 190], [96, 296], [116, 284]], 'url(#gGrey)') + dkQuad([[116, 198], [96, 190], [96, 296], [116, 284]], '#000', 'opacity=".3"')
+          // the padlock, opened, left hanging on the cover's hasp
+          + R(92, 238, 6, 12, '#3a3e44', 'rx="1"') + P('M90 252v-6a5 5 0 0 1 10 0', 'none', 'stroke="#9aa4ae" stroke-width="2.4"') + R(86, 254, 16, 18, 'url(#gGold)', 'rx="3"') + C(94, 263, 1.8, '#3a2410');
       }
       // the prop table: a crown for the play, and the torch
       s += shadow(165, 470, 64, 6) + R(108, 352, 114, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(114, 362, 8, 106, 'url(#gWoodDk)') + R(208, 362, 8, 106, 'url(#gWoodDk)') + R(122, 380, 86, 4, 'url(#gWoodDk)')
@@ -802,6 +860,7 @@ const Scenes = (() => {
     },
     exit(st) {
       const up = houseUp(st), out = done(st, 'out'), free = done(st, 'door');
+      const pushBar = () => R(124, 304, 8, 14, '#3a4048') + R(228, 304, 8, 14, '#3a4048') + R(120, 292, 120, 14, 'url(#gSteel)', 'rx="5"') + R(126, 318, 112, 3, '#000', 'opacity=".25"');
       let s = brickWall();
       // the EXIT sign beside the door, pointing to it
       s += dkHung(264, 186, 72, 24, 3) + R(264, 186, 72, 24, '#0e1a12', 'rx="3"') + R(264, 186, 72, 24, 'none', 'rx="3" stroke="#3a4a3e" stroke-width="1.5"') + T(300, 198, 14, up ? '#7dffa0' : '#2a5a3a', 'EXIT', 'letter-spacing="3"') + P('M270 198l8-5v10z', up ? '#7dffa0' : '#2a5a3a') + (up ? glow(300, 198, 56, 'Green', .9) : '');
@@ -810,11 +869,13 @@ const Scenes = (() => {
       if (out) {
         s += dkNight(112, 132, 136, 338, 'alley', 'th1');
         const q = dkDoorQuad(112, 132, 338, 28, .74);
-        s += dkQuad(q.pts, '#2e4a40') + dkQuad(q.pts, '#000', 'opacity=".35"') + dkQuad([q.at(.1, .48), q.at(.92, .48), q.at(.92, .52), q.at(.1, .52)], 'url(#gSteel)');
+        s += dkQuad(q.pts, '#2e4a40') + dkQuad(q.pts, '#000', 'opacity=".35"') + onLeaf(q.pts, { x: 112, y: 132, w: 136, h: 338 }, { x: 118, y: 290, w: 124, h: 32 }, pushBar());   // swung out, away from you: its push bar goes with it
       } else s += R(112, 132, 136, 338, '#2e4a40') + R(112, 132, 136, 338, '#000', 'filter="url(#fGrain)"') + R(112, 132, 4, 338, '#000', 'opacity=".3"') + [150, 440].map(y => R(108, y, 6, 18, '#3a4048', 'rx="1"')).join('')
-        + R(124, 304, 8, 14, '#3a4048') + R(228, 304, 8, 14, '#3a4048') + R(120, 292, 120, 14, 'url(#gSteel)', 'rx="5"') + R(126, 318, 112, 3, '#000', 'opacity=".25"');
+        + pushBar();
       // the keypad beside it
-      s += dkHung(266, 240, 64, 96, 6) + R(266, 240, 64, 96, 'url(#gGrey)', 'rx="6"') + R(274, 248, 48, 14, '#0a1410', 'rx="2"') + C(316, 255, 3, free ? '#4dff88' : '#ff4a3a') + (free ? glow(316, 255, 14, 'Green', .9) : '');
+      s += dkHung(266, 240, 64, 96, 6) + R(266, 240, 64, 96, 'url(#gGrey)', 'rx="6"') + R(274, 248, 48, 14, '#0a1410', 'rx="2"')
+        // the same light as close up: a bar under the keys, red to the right while locked, green to the left once open
+        + R(280, 328, 36, 6, '#0a1410', 'rx="3"') + R(free ? 281 : 298, 329, 17, 4, free ? '#5ab46a' : '#b84a3a', 'rx="2"') + (free ? glow(290, 331, 14, 'Green', .9) : '');
       for (let i = 0; i < 12; i++) s += R(276 + (i % 3) * 15, 270 + Math.floor(i / 3) * 15, 11, 11, '#c0c6cc', 'rx="2"');
       // the fire bucket, full of sand, standing by the wall
       s += shadow(56, 470, 32, 5, .6) + P('M28 396h56l-6 70H34z', '#c8302a') + P('M28 396h10l-2 70h-2z', '#fff', 'opacity=".12"') + E(56, 396, 28, 6, '#8a2018') + E(56, 397, 24, 4, '#c8b07a') + T(56, 432, 10, '#f4e8c8', 'FIRE', 'letter-spacing="1"')
@@ -915,15 +976,20 @@ const Scenes = (() => {
     + P(`M${x - 7} ${y - 16}c-4-10 0-18 3-24h8c3 6 7 14 3 24z`, '#fff6e0', 'opacity=".35"') + flame(x, y - 26, 1.1) + glow(x, y - 26, 90, 'Candle', .9);
   // the palette: kidney-shaped, hung on a nail through its thumb hole
   const palettePath = 'M42 214c0-30 26-48 62-48 32 0 58 16 58 40 0 14-10 18-22 22-9 3-9 13-3 19 7 8-3 19-27 19-40 0-68-20-68-52z';
-  // the house-shaped cabinet on the shelf: five little shutters, a door below; v: which shutters are open
-  function cabinetSmall(v, open) {
-    let s = shadow(266, 298, 62, 4, .55) + P('M202 216L266 180L330 216z', 'url(#gWoodDk)', 'filter="url(#fWood)"') + Ln(202, 216, 266, 180, '#7a4a2a', 2) + Ln(266, 180, 330, 216, '#2a1608', 2)
-      + R(208, 214, 116, 82, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(208, 214, 116, 82, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="1.5"');
-    v.forEach((o, i) => { const x = 214 + i * 21.5;
-      s += R(x, 224, 17, 26, '#140a04', 'rx="1"') + (o ? R(x + 2, 226, 13, 22, '#ffd36a') + glow(x + 8, 237, 14, 'Candle', .8) : R(x, 224, 17, 26, 'url(#gWoodLt)', 'rx="1"') + Ln(x + 2, 231, x + 15, 231, '#3a2010', 1) + Ln(x + 2, 238, x + 15, 238, '#3a2010', 1) + Ln(x + 2, 245, x + 15, 245, '#3a2010', 1)); });
-    s += open ? R(218, 258, 96, 32, '#140a04', 'rx="2"') + P('M218 258l-12-4v40l12-4z', 'url(#gWoodLt)') + R(244, 272, 10, 16, '#8a929c', 'opacity=".5"')
-      : R(218, 258, 96, 32, 'url(#gWoodLt)', 'rx="2" filter="url(#fWoodV)"') + R(222, 262, 88, 24, 'none', 'stroke="#1a0c04" stroke-opacity=".4"') + C(302, 274, 2.6, 'url(#gGold)');
-    return s;
+  // the house-shaped cabinet on the shelf: the close-up's own drawing, small. Five shutters, a door below; v: which shutters are open;
+  // open, the door stands open, and what is still inside shows
+  function cabinetSmall(v, open, st) {
+    let s = shadow(266, 298, 62, 4, .55) + '<g transform="translate(266 296) scale(.387) translate(-180 -540)">'
+      + P('M24 206L180 112L336 206z', 'url(#gWoodDk)', 'filter="url(#fWood)"') + Ln(24, 206, 180, 112, '#7a4a2a', 3) + R(30, 204, 300, 336, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(30, 204, 300, 336, 'none', 'stroke="#1a0c04" stroke-opacity=".6" stroke-width="3"');
+    v.forEach((o, i) => { const x = 46 + i * 56;
+      s += R(x, 236, 44, 84, '#140a04', 'rx="3"') + (o ? R(x + 4, 240, 36, 76, '#ffd36a', 'opacity=".85"') + glow(x + 22, 278, 40, 'Candle', .7) : R(x, 236, 44, 84, 'url(#gWoodLt)', 'rx="3"') + [256, 276, 296].map(y => Ln(x + 4, y, x + 40, y, '#3a2010', 2.4)).join('')); });
+    if (!open) s += R(56, 380, 248, 140, 'url(#gWoodLt)', 'rx="4" filter="url(#fWoodV)"') + R(68, 392, 224, 116, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="3"') + C(280, 450, 8, 'url(#gGold)');
+    else {
+      s += R(56, 380, 248, 140, '#120804', 'rx="4"') + P('M56 380L18 368V534L56 520z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"');
+      if (!done(st, 'turps')) s += item('turps', 120, 466, 1.9);
+      if (!done(st, 'knife')) s += item('knife', 244, 488, 1.6, 30);
+    }
+    return s + '</g>';
   }
   // the canvases leaning on the wall, backs out: stretcher bars, a cross bar
   const canvasBack = (x0, x1, top, bot, lean) => P(`M${x0} ${bot}L${x0 + lean} ${top}H${x1 - lean}L${x1} ${bot}z`, '#5a361d') + P(`M${x0 + 8} ${bot - 6}L${x0 + lean + 7} ${top + 7}H${x1 - lean - 7}L${x1 - 8} ${bot - 6}z`, '#d8ccb0', 'filter="url(#fCloth)"');
@@ -974,16 +1040,18 @@ const Scenes = (() => {
         s += R(x, 290 - h, 17, h, c, 'rx="3"') + R(x, 290 - h, 17, h, 'url(#gGlass)', 'rx="3"') + R(x - 1, 286 - h, 19, 5, '#5a5048', 'rx="1.5"') + R(x + 2, 290 - h + 6, 3, h - 10, '#fff', 'opacity=".25"'); });
       s += oilLamp(42, 290);
       const sp = st.run.pz.shutters, v = done(st, 'shutters') ? st.L.lit : sp ? sp.v : [0, 0, 0, 0, 0];
-      s += cabinetSmall(v, done(st, 'shutters'));
+      s += cabinetSmall(v, done(st, 'shutters'), st);
       // the canvases, leaning on the wall: tied with string, or untied, the front one's back covered in colour tests
       s += shadow(118, 502, 92, 7, .6) + canvasBack(34, 196, 368, 500, 12) + canvasBack(40, 192, 360, 500, 14);
-      s += P('M46 500L58 376H178L190 500z', '#6a4224') + P('M56 492L66 386H170L180 492z', '#e2d6ba', 'filter="url(#fCloth)"');
-      if (!done(st, 'string')) s += P('M57 438h122', 'none', 'stroke="#6a4224" stroke-width="7"') + P('M118 386v106', 'none', 'stroke="#6a4224" stroke-width="7"')
-        + P('M44 440c30 4 110 4 150-2M118 372c2 40 2 90 2 130', 'none', 'stroke="#c8a86a" stroke-width="3"') + P('M112 434c4 8 10 8 14 0M118 438l-8 14M120 438l9 12', 'none', 'stroke="#c8a86a" stroke-width="2.4"');
+      // the front canvas from behind: the cloth wrapped round a raw-wood stretcher and tacked along its edge, a cross bar of the same pale wood
+      s += P('M46 500L58 376H178L190 500z', '#e2d6ba', 'filter="url(#fCloth)"') + P('M56 492L66 386H170L180 492z', '#d6c8a8', 'filter="url(#fCloth)"') + P('M56 492L66 386H170L180 492z', 'none', 'stroke="#b08a5a" stroke-width="7"')
+        + [...Array(9)].map((_, i) => C(66 + i * 13, 381, 1.3, '#5a5048')).join('') + [...Array(9)].map((_, i) => C(60 + i * 15, 496, 1.3, '#5a5048')).join('');
+      if (!done(st, 'string')) s += P('M60 438h116', 'none', 'stroke="#b08a5a" stroke-width="6"') + P('M118 388v102', 'none', 'stroke="#b08a5a" stroke-width="6"')
+        + P('M44 440c30 4 110 4 150-2M118 372c2 40 2 90 2 130', 'none', 'stroke="#6a3a1e" stroke-width="3"') + P('M112 434c4 8 10 8 14 0M118 438l-8 14M120 438l9 12', 'none', 'stroke="#6a3a1e" stroke-width="2.4"');
       else {
-        s += P('M57 438h122', 'none', 'stroke="#6a4224" stroke-width="7"') + P('M118 386v106', 'none', 'stroke="#6a4224" stroke-width="7"');
+        s += P('M60 438h116', 'none', 'stroke="#b08a5a" stroke-width="6"') + P('M118 388v102', 'none', 'stroke="#b08a5a" stroke-width="6"');
         Object.entries(st.L.colours).forEach(([c, n], i) => { const x = 70 + (i % 2) * 54, y = 398 + Math.floor(i / 2) * 50; s += R(x, y, 26, 24, paint[c], 'filter="url(#fChalk)"') + T(x + 38, y + 12, 17, '#3a2410', n, 'font-family="Georgia,serif"'); });
-        s += P('M70 506c16-6 30 4 44-2s20 2 30-2', 'none', 'stroke="#c8a86a" stroke-width="2.4"');
+        s += P('M70 506c16-6 30 4 44-2s20 2 30-2', 'none', 'stroke="#6a3a1e" stroke-width="2.4"');
       }
       // a roll of canvas on the floor
       s += shadow(288, 512, 54, 5) + R(236, 476, 102, 32, '#e8e0cc', 'rx="16" filter="url(#fCloth)"') + R(244, 478, 90, 8, '#fff', 'rx="4" opacity=".25"') + E(238, 492, 9, 16, '#d0c6ae') + E(238, 492, 4, 7, '#8a7a5a');
@@ -1011,9 +1079,10 @@ const Scenes = (() => {
       if (out) {
         s += P(quad(T0, T1), '#f0d49a') + P(quad(T0, T0 + 14), '#3a2414') + P(quad(T0 + 14, T0 + 20), '#a07a4a', 'opacity=".6"') + glow(180, 530, 120, 'Warm', 1)
           + [0, 1, 2].map(i => Ln(168, T0 + 12 + i * 11, 192, T0 + 12 + i * 11, '#5a361d', 3)).join('') + Ln(166, T0 + 2, 163, T1, '#5a361d', 4) + Ln(194, T0 + 2, 197, T1, '#5a361d', 4)
-          + '<g transform="rotate(70 238 534)">' + R(228, 526, 20, 18, 'url(#gIron)', 'rx="4"') + P('M232 526v-8a6 6 0 0 1 12 0', 'none', 'stroke="#8a929c" stroke-width="3"') + '</g>'
+          // the open padlock, put down on the boards beside the hole
+          + shadow(262, 556, 16, 3, .5) + '<g transform="rotate(-14 262 548)">' + R(252, 540, 20, 16, 'url(#gIron)', 'rx="4"') + P('M256 540v-7a6 6 0 0 1 12 0', 'none', 'stroke="#8a929c" stroke-width="3"') + C(262, 548, 1.8, '#1a1c1e') + '</g>'
           + P(quad(471, T0 - 2), 'url(#gWoodLt)', 'filter="url(#fWood)"') + [-28, 0, 28].map(d => Ln(180 + d * .9, 472, 180 + d, T0 - 3, '#1a0c04', 1.2, 'stroke-opacity=".5"')).join('')
-          + Ln(128, 486, 232, 486, '#4a2c16', 4) + R(170, 474, 20, 6, '#3a3e44', 'rx="2"') + [134, 226].map(x => R(x - 6, T0 - 4, 12, 6, '#3a3e44', 'rx="1"')).join('');
+          + Ln(128, 486, 232, 486, '#4a2c16', 4) + R(170, 474, 20, 6, '#3a3e44', 'rx="2"') + E(180, 466, 9, 7, 'none', 'stroke="#3a3e44" stroke-width="3"') + E(180, 466, 9, 7, 'none', 'stroke="#8a929c" stroke-width="1" stroke-opacity=".7"') + [134, 226].map(x => R(x - 6, T0 - 4, 12, 6, '#3a3e44', 'rx="1"')).join('');
       } else {
         s += P(quad(T0, T1), 'url(#gWoodLt)', 'filter="url(#fWood)"') + [-33, -11, 11, 33].map(d => Ln(180 + d, T0, 180 + d * hw(T1) / hw(T0), T1, '#1a0c04', 1.4, 'stroke-opacity=".6"')).join('')
           + [134, 226].map(x => R(x - 7, T0 - 2, 14, 6, '#3a3e44', 'rx="1"')).join('')
@@ -1027,7 +1096,7 @@ const Scenes = (() => {
       if (!done(st, 'board')) s += P(`M${bx(248, 480)} 480L${bx(282, 480)} 480L${bx(282, 534)} 534L${bx(248, 534)} 534z`, 'url(#gFloor)', 'filter="url(#fWood)"') + Ln(bx(248, 480), 480, bx(282, 480), 480, '#0c0604', 2) + Ln(bx(248, 534), 534, bx(282, 534), 534, '#0c0604', 2) + Ln(bx(265, 482), 482, bx(267, 534), 534, '#0c0604', 1, 'stroke-opacity=".3"') + C(bx(265, 528), 528, 1.4, '#3a3e44') + C(bx(265, 486), 486, 1.2, '#3a3e44');
       else {
         s += P(`M${bx(248, 480)} 480L${bx(282, 480)} 480L${bx(282, 534)} 534L${bx(248, 534)} 534z`, '#0c0604') + Ln(bx(252, 508), 508, bx(278, 508), 508, '#3a2414', 3);
-        if (!done(st, 'ring')) s += E(bx(265, 522), 522, 11, 4.6, 'none', 'stroke="#3a3e44" stroke-width="3.4"') + E(bx(265, 522), 521, 11, 4.6, 'none', 'stroke="#8a929c" stroke-width="1" stroke-opacity=".7"') + Ln(bx(265, 522) + 10, 522, bx(265, 522) + 20, 527, '#3a3e44', 3);
+        if (!done(st, 'ring')) s += E(bx(265, 522), 522, 11, 4.6, 'none', 'stroke="#3a3e44" stroke-width="3.4"') + E(bx(265, 522), 521, 11, 4.6, 'none', 'stroke="#8a929c" stroke-width="1" stroke-opacity=".7"') + P(`M${bx(265, 522) + 10} 523l5 2.4c3.4 1.6 3 5-.6 5`, 'none', 'stroke="#3a3e44" stroke-width="2.6" stroke-linecap="round"');   // the ring and its hook, lying flat
         // the board, prised up and leant on the wall in the corner
         s += shadow(318, 490, 14, 3, .5) + P('M302 490L322 488L330 384L316 382z', 'url(#gFloor)', 'filter="url(#fWoodV)"') + P('M302 490L322 488L323 494L303 496z', '#2a1608') + Ln(316, 382, 302, 490, '#0c0604', 1.4, 'stroke-opacity=".5"');
       }
@@ -1063,13 +1132,16 @@ const Scenes = (() => {
     padlock(st) {
       // close to the trapdoor: its planks, the hasp, the padlock hanging through the staple
       let s = R(0, 0, W, H, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + [60, 150, 240, 330].map(x => R(x - 2, 0, 4, H, '#1a0c04', 'opacity=".55"')).join('') + R(0, 0, W, H, '#000', 'opacity=".35"');
+      s += '<g transform="translate(0 36)">';   // the lock, a little smaller and lower, clear of the buttons at the top
       s += R(118, 0, 124, 150, 'url(#gIron)', 'rx="6"') + [28, 120].map(y => C(140, y, 6, '#2a2e34') + C(220, y, 6, '#2a2e34')).join('') + R(140, 52, 80, 70, '#000', 'opacity=".25" rx="6"');
-      s += P('M100 250V170a80 80 0 0 1 160 0v80', 'none', 'stroke="url(#gSteel)" stroke-width="26"') + P('M100 250V170a80 80 0 0 1 160 0v80', 'none', 'stroke="#000" stroke-opacity=".25" stroke-width="4"')
+      // the shackle; once the number is right the body drops on it: the shackle stands up, its free leg out of the body
+      const sh = done(st, 'padlock') ? 'M100 250V140a80 80 0 0 1 160 0v34' : 'M100 250V170a80 80 0 0 1 160 0v80';
+      s += P(sh, 'none', 'stroke="url(#gSteel)" stroke-width="26"') + P(sh, 'none', 'stroke="#000" stroke-opacity=".25" stroke-width="4"') + (done(st, 'padlock') ? E(260, 244, 13, 5, '#05060a') : '')
         + P('M162 122V92a18 18 0 0 1 36 0v30', 'none', 'stroke="#2a2e34" stroke-width="10"') + P('M162 122V92a18 18 0 0 1 36 0v30', 'none', 'stroke="#8a929c" stroke-width="3" stroke-opacity=".6"');
       s += shadow(180, 540, 140, 16, .7) + R(44, 240, 272, 290, 'url(#gIron)', 'rx="28"') + R(44, 240, 272, 290, '#000', 'rx="28" filter="url(#fGrain)"') + R(44, 240, 272, 290, 'none', 'rx="28" stroke="#1a1c1e" stroke-width="3"')
         + R(60, 256, 240, 10, '#fff', 'rx="5" opacity=".12"');
       s += wheels(lockOf(st, 'padlock').pz, st.pz, 180, 390, { w: 44, gap: 56, face: 'url(#gSteel)', ink: '#1a1e22', dim: '#3a4048' });
-      return s + glow(-60, 300, 440, 'Warm', .35) + vignette(.9);
+      return s + '</g>' + glow(-60, 300, 440, 'Warm', .35) + vignette(.9);
     },
   };
 
@@ -1099,17 +1171,21 @@ const Scenes = (() => {
   const hex = (x, y, r, fill, ex = '') => P('M' + [0, 60, 120, 180, 240, 300].map(a => `${f(x + r * Math.cos(a * Math.PI / 180))} ${f(y + r * Math.sin(a * Math.PI / 180))}`).join('L') + 'z', fill, ex);
   const ring6 = (x, y, d) => [-90, -30, 30, 90, 150, 210].map(a => [x + d * Math.cos(a * Math.PI / 180), y + d * Math.sin(a * Math.PI / 180)]);
   const { f } = Art;
+  // the hive's keyhole is a bee, like the bee key's bow: wings, head and body, and the slot for the bit under it; a gold lip round it all
+  const beeHole = (x, y) => { const parts = f => E(x - 13, y - 12, 10, 6, f, `transform="rotate(-35 ${x - 13} ${y - 12})"`) + E(x + 13, y - 12, 10, 6, f, `transform="rotate(35 ${x + 13} ${y - 12})"`) + C(x, y - 15, 6, f) + E(x, y, 10, 13, f) + R(x - 3, y + 10, 6, 24, f, 'rx="1.5"');
+    // two bars of brass left across the body, the bee's stripes, so the hole reads as a bee and not a blob
+    return '<g stroke="#d6a94a" stroke-width="3">' + parts('#d6a94a') + '</g>' + parts('#000') + R(x - 10, y - 4, 20, 3, '#d6a94a') + R(x - 9, y + 3, 18, 3, '#d6a94a'); };
   const hive = {
     front(st) {
       const pz = lockOf(st, 'comb').pz, sp = st.run.pz.comb, v = done(st, 'comb') ? pz.answer : sp ? sp.v : pz.answer.map(() => 0);
-      // the honeycomb lock, set in the face: the same seven cells as its close-up, the bee in the middle one
-      let s = R(110, 276, 140, 126, '#3a2408', 'rx="12"') + R(110, 276, 140, 126, 'none', 'rx="12" stroke="#6a4210" stroke-width="3"') + R(114, 280, 132, 10, '#000', 'opacity=".3"') + hex(180, 339, 16, '#5a3a0a');
+      // the honeycomb lock, set in the face: the same seven cells as its close-up, the middle one plain
+      let s = R(110, 276, 140, 126, '#3a2408', 'rx="12"') + R(110, 276, 140, 126, 'none', 'rx="12" stroke="#6a4210" stroke-width="3"') + R(114, 280, 132, 10, '#000', 'opacity=".3"') + hex(180, 339, 16, '#5a3a0a') + hex(180, 339, 10, '#4a2e08');
       ring6(180, 339, 30).forEach(([x, y], i) => { s += hex(x, y, 16, v[i] ? '#ffc840' : '#2a1804', 'stroke="#6a4210" stroke-width="2"') + (v[i] ? glow(x, y, 24, 'Warm', .6) : ''); });
       // a thin drawer with no handle; the comb pops it out towards you
       if (!done(st, 'comb')) s += R(110, 410, 140, 42, '#5a3a0a', 'rx="4"') + R(114, 414, 132, 34, 'url(#gHoneyTop)', 'rx="3"') + R(114, 414, 132, 2, '#fff', 'opacity=".2"');
       else s += bxDrawer(110, 410, 140, 42, { deep: 56, front: 'url(#gHoneyTop)', wall: '#3a2408', floor: '#5a3a0a', knob: '', inside: done(st, 'bit') ? '' : item('keyBit', 180, 438, .9) });
       // the lid's lock: a strap from the lid into a lock body with three number wheels, just under the seam
-      s += bxFrontLock(done(st, 'lidDial'), lockOf(st, 'lidDial').pz.answer);
+      s += bxFrontLock(done(st, 'lidDial'), done(st, 'lidDial') ? lockOf(st, 'lidDial').pz.answer : (st.run.pz.lidDial?.v || lockOf(st, 'lidDial').pz.start));
       return hiveScene(st, s);
     },
     right(st) {
@@ -1125,19 +1201,23 @@ const Scenes = (() => {
       if (done(st, 'poke')) s += bxPinIn(180, 300, '#c8ccd0');
       // the slot the bee head dropped into: it sticks out of it, ready to pull
       s += R(140, 416, 80, 10, '#140a02', 'rx="3"') + R(140, 424, 80, 2, '#fff', 'opacity=".2"');
-      if (done(st, 'poke') && !done(st, 'bow')) s += item('beeHead', 180, 431, .85) + R(140, 414, 80, 6, '#140a02', 'rx="3"');
+      // it stands up out of the slot, its lower half down inside it
+      if (done(st, 'poke') && !done(st, 'bow')) s += '<clipPath id="hvSlotTop"><rect x="0" y="0" width="360" height="421"/></clipPath><g clip-path="url(#hvSlotTop)">' + item('beeHead', 180, 412, .85) + '</g>' + R(140, 421, 80, 5, '#140a02') + R(140, 424, 80, 2, '#fff', 'opacity=".2"');
       return hiveScene(st, s);
     },
     left(st) {
       const slid = done(st, 'slider');
       let s = bees(st, 'left') + P('M232 424l20-6 14 8 20-10 22 4', 'none', 'stroke="#3a2408" stroke-width="3"');
-      if (!done(st, 'needle')) s += Ln(242, 428, 302, 414, '#d8dee4', 2.2) + C(300, 414, 2.4, 'none', 'stroke="#5a626c" stroke-width="1"');
+      if (!done(st, 'needle')) s += Ln(242, 428, 302, 414, '#d8dee4', 2.2) + C(300, 414, 2.4, 'none', 'stroke="#5a626c" stroke-width="1"') + P('M301 415c7 5 4 13-3 15', 'none', 'stroke="#d83a2a" stroke-width="1.4"');   // threaded red, as on the shelf
       // the bee plate runs in grooves; it slides away into the box through a slit at its right edge, leaving its end showing
       s += R(126, 264, 108, 5, '#6a4210', 'rx="2"') + R(126, 371, 108, 5, '#6a4210', 'rx="2"');
-      if (slid) s += R(130, 270, 100, 100, '#140a02', 'rx="4"') + R(130, 270, 100, 100, 'url(#bxDeep)', 'opacity=".5"') + P('M168 312a12 12 0 1 1 24 0c0 8-6 10-6 14v14h-12v-14c0-4-6-6-6-14z', '#000') + P('M168 312a12 12 0 1 1 24 0', 'none', 'stroke="url(#gGold)" stroke-width="2"')
+      if (slid) s += R(130, 270, 100, 100, '#140a02', 'rx="4"') + R(130, 270, 100, 100, 'url(#bxDeep)', 'opacity=".5"') + beeHole(180, 306)
         + R(218, 270, 12, 100, 'url(#gHoneyTop)') + R(218, 270, 12, 100, '#000', 'opacity=".3"');
       else s += R(130, 270, 100, 100, 'url(#gHoneyTop)', 'rx="4"') + R(130, 270, 100, 100, 'none', 'rx="4" stroke="#6a4210" stroke-width="3"') + R(132, 272, 96, 3, '#fff', 'opacity=".25"')
-        + hex(180, 320, 26, 'none', 'stroke="#6a4210" stroke-width="3"') + hex(180, 320, 12, '#c8861a');
+        // a bee carved in it: two wings, a striped body, a head
+        + hex(180, 320, 30, 'none', 'stroke="#6a4210" stroke-width="2.4"')
+        + E(170, 308, 11, 7, '#e8b84a', 'transform="rotate(-30 170 308)" stroke="#6a4210" stroke-width="2"') + E(190, 308, 11, 7, '#e8b84a', 'transform="rotate(30 190 308)" stroke="#6a4210" stroke-width="2"')
+        + E(180, 326, 9, 13, '#c8861a', 'stroke="#6a4210" stroke-width="2"') + [322, 330].map(y => Ln(172, y, 188, y, '#6a4210', 2.6)).join('') + C(180, 310, 5.5, '#6a4210');
       s += R(230, 266, 4, 108, '#140a02');   // the slit it slides into
       return hiveScene(st, s);
     },
@@ -1159,8 +1239,9 @@ const Scenes = (() => {
     comb(st) {
       const pz = lockOf(st, 'comb').pz, solved = done(st, 'comb'), v = solved ? pz.answer : st.pz.v;
       let s = R(0, 0, W, H, 'url(#gHoney)') + R(0, 0, W, H, 'url(#pHex)') + R(0, 0, W, H, '#000', 'opacity=".35"');
-      s += shadow(180, 490, 150, 18, .7) + C(180, 340, 142, '#3a2408') + C(180, 340, 142, 'none', 'stroke="#6a4210" stroke-width="5"');
-      s += hex(180, 340, 46, '#5a3a0a', 'stroke="#2a1804" stroke-width="3"') + bee(180, 342, 2.4);
+      s += shadow(180, 490, 150, 18, .7) + R(30, 204, 300, 272, '#3a2408', 'rx="26"') + R(30, 204, 300, 272, 'none', 'rx="26" stroke="#6a4210" stroke-width="5"');   // the same rounded window as on the box
+      // the middle cell is plain, as on the box: a bee carved here would be one more bee to count on the front, which has none
+      s += hex(180, 340, 46, '#5a3a0a', 'stroke="#2a1804" stroke-width="3"') + hex(180, 340, 30, '#4a2e08');
       ring6(180, 340, 80).forEach(([x, y], i) => {
         s += `<g data-pz="${i}" class="pzk" role="button" aria-label="Cell ${i + 1}: ${v[i] ? 'lit' : 'dark'}">` + hex(x, y, 44, v[i] ? '#ffc840' : '#2a1804', 'stroke="#6a4210" stroke-width="3"')
           + (v[i] ? hex(x, y, 30, '#fff0a0', 'opacity=".5"') + glow(x, y, 60, 'Warm', .7) : hex(x, y, 30, '#000', 'opacity=".25"')) + hex(x, y, 44, 'transparent') + '</g>';
@@ -1208,10 +1289,11 @@ const Scenes = (() => {
       s += Ln(56, 157, 100, 134, '#2a1a10', 1.2) + Ln(144, 157, 100, 134, '#2a1a10', 1.2) + C(100, 134, 2.4, '#8a6420') + dkHung(30, 156, 140, 116, 3) + R(30, 156, 140, 116, '#3a2414', 'rx="3"') + R(36, 162, 128, 104, '#efe6d0');
       const at = i => [40 + (i % 4) * 31, 166 + Math.floor(i / 4) * 33];
       st.L.stamps.forEach((n, i) => { s += postStamp(...at(i), n, i); });
-      const marks = st.L.glow.map(i => { const [x, y] = at(i); return R(x - 2, y - 2, 30, 33, '#c9a8ff', 'opacity=".6" rx="3"') + R(x - 3, y - 3, 32, 35, 'none', 'stroke="#fff" stroke-width="3" rx="3"') + C(x + 13, y + 10, 26, 'url(#gGlowUv)', 'opacity=".9" style="mix-blend-mode:screen"') + C(x + 13, y + 19, 9.5, '#1e0a40', 'stroke="#fff" stroke-width="1.4"') + T(x + 13, y + 19.6, 14, '#fff', st.L.stamps[i]); }).join('');
+      const marks = st.L.glow.map(i => { const [x, y] = at(i); // the stamp itself fluoresces under the lamp: its paper glows violet-white and its own printed value shines
+        return C(x + 13, y + 14, 30, 'url(#gGlowUv)', 'opacity=".9" style="mix-blend-mode:screen"') + R(x, y, 26, 29, '#b89aff', 'opacity=".55"') + R(x + 3, y + 3, 20, 15, '#d8c4ff', 'opacity=".75"') + T(x + 13, y + 23, 11, '#ffffff', st.L.stamps[i], 'stroke="#4a1ab8" stroke-width="1.4" paint-order="stroke"'); }).join('');
       if (done(st, 'stamps')) s += marks;
       else if (st.beam && st.run.held === 'uv') s += `<g mask="url(#mReveal)">${marks}</g>`;
-      s += R(36, 162, 128, 104, 'url(#gGlass)');
+      s += R(36, 162, 128, 104, 'url(#gGlass)') + P('M44 262l52-96h14l-52 96z', '#fff', 'opacity=".07"');   // the glass over them, a streak of glare
       // the parcel scale on the counter, and the stamp safe
       s += shadow(78, 340, 36, 4) + R(48, 326, 60, 14, '#3a3e44', 'rx="3"') + R(64, 306, 28, 22, '#e8e0cc', 'rx="3"') + Ln(78, 312, 84, 320, '#c8302a', 1.6) + R(76, 300, 4, 7, '#5a5e64') + E(78, 300, 34, 6, 'url(#gSteel)') + E(78, 299, 30, 4, '#fff', 'opacity=".15"')
         + R(98, 318, 22, 16, '#c8a878', 'rx="1"') + Ln(98, 326, 120, 326, '#6a4a2a', 1.2) + Ln(109, 318, 109, 334, '#6a4a2a', 1.2);
@@ -1258,6 +1340,7 @@ const Scenes = (() => {
     },
     door(st) {
       const on = postOn(st), out = done(st, 'out');
+      const postLock = () => R(204, 300, 40, 56, 'url(#gBrassBody)', 'rx="6"') + C(224, 318, 5, '#1a0c04') + P('M221.6 318h4.8l1.6 14h-8z', '#1a0c04');   // on the door shut or open
       let s = postRoom() + pendant(180, on);
       s += dkHung(22, 156, 76, 104, 1, .3) + R(22, 156, 76, 104, '#efe2c4') + R(22, 156, 76, 104, '#000', 'filter="url(#fGrain)"') + T(60, 184, 10, '#7a1a1a', 'KEEP', 'letter-spacing="1"') + T(60, 202, 10, '#7a1a1a', 'LETTERS', 'letter-spacing="1"') + T(60, 220, 10, '#7a1a1a', 'DRY', 'letter-spacing="1"') + P('M48 236h24l-12 12z', '#3a6a8a')
         + C(27, 161, 2, '#c8402a') + C(93, 161, 2, '#c8402a');
@@ -1265,12 +1348,12 @@ const Scenes = (() => {
       s += R(108, 120, 144, 380, '#1a1410') + R(108, 120, 144, 4, '#3a2a20');
       if (out) {
         s += dkNight(116, 128, 128, 372, 'yard', 'po1') + R(116, 492, 128, 8, '#2a2420');
-        const q = dkDoorQuad(116, 128, 372, -44, 1.12);
+        const q = dkDoorQuad(116, 128, 372, 50, 1.12);
         s += dkQuad(q.pts, 'url(#gWood)', 'filter="url(#fWoodV)"') + dkQuad(q.pts, '#000', 'opacity=".2"') + dkPanel(q, .1, .05, .9, .4, 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + dkPanel(q, .1, .48, .9, .95, 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
-          + dkQuad([q.at(.62, .45), q.at(.92, .45), q.at(.92, .6), q.at(.62, .6)], 'url(#gBrassBody)');
+          + onLeaf(q.pts, { x: 116, y: 128, w: 128, h: 372 }, { x: 202, y: 298, w: 44, h: 60 }, postLock());
       } else {
         s += R(116, 128, 128, 372, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(116, 128, 4, 372, '#000', 'opacity=".3"') + [[130, 144, 100, 140], [130, 304, 100, 180]].map(([x, y, w, h]) => R(x, y, w, h, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')).join('')
-          + [150, 450].map(y => R(112, y, 8, 22, '#2a2a2a', 'rx="1"')).join('') + dkHung(204, 300, 40, 56, 6, .35) + R(204, 300, 40, 56, 'url(#gBrassBody)', 'rx="6"') + C(224, 318, 5, '#1a0c04') + P('M221.6 318h4.8l1.6 14h-8z', '#1a0c04');
+          + [150, 450].map(y => R(112, y, 8, 22, '#2a2a2a', 'rx="1"')).join('') + dkHung(204, 300, 40, 56, 6, .35) + postLock();
       }
       // the main switches in their box, the cable up to the ceiling
       const sp = st.run.pz.power, v = done(st, 'power') ? st.L.night : sp ? sp.v : [0, 0, 0, 0, 0];
@@ -1313,7 +1396,8 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, 'url(#gWallPost)') + R(0, 0, W, H, '#000', 'opacity=".35"');
       s += shadow(180, 520, 160, 18, .7) + R(20, 170, 320, 330, 'url(#gGrey)', 'rx="14"') + R(20, 170, 320, 330, '#000', 'rx="14" filter="url(#fGrain)"') + R(20, 170, 320, 330, 'none', 'rx="14" stroke="#2a2e32" stroke-width="3"');
       s += T(180, 202, 12, '#1a1e22', 'MAIN SWITCHES', 'letter-spacing="3"') + C(300, 202, 5, solved ? '#4dff88' : '#5a1a1a') + (solved ? glow(300, 202, 26, 'Green', .9) : '');
-      ['LAMPS', 'SORTING', 'YARD', 'SIGN', 'HEATER'].forEach((lab, i) => {
+      // left on at night: the lamps, the yard (its gate runs on power) and the sign; the sorting room and the heater off
+      ['LAMPS', 'YARD', 'SORTING', 'SIGN', 'HEATER'].forEach((lab, i) => {
         const x = 60 + i * 60, ky = v[i] ? 286 : 356;
         s += `<g data-pz="${i}" class="pzk" role="button" aria-label="Switch ${i + 1}: ${v[i] ? 'up' : 'down'}">` + T(x, 238, 9, '#1a1e22', 'ON') + T(x, 404, 9, '#1a1e22', 'OFF')
           + R(x - 9, 252, 18, 138, '#1a1c20', 'rx="9"') + shadow(x, ky + 18, 18, 5, .5) + R(x - 17, ky - 16, 34, 32, v[i] ? '#c8302a' : '#7a2a24', 'rx="7"') + R(x - 13, ky - 13, 26, 8, '#fff', 'rx="4" opacity=".2"')
@@ -1352,7 +1436,7 @@ const Scenes = (() => {
     + [...Array(10)].map((_, i) => { const x = 122 + (i * 29) % 118, y = 140 + (i * 47) % 260; return Ln(x, y, x - 3, y + 14, 'url(#gRain)', 1.1); }).join('') + '</g>'
     + R(110, 496, 140, 10, '#5a5650') + P('M116 504H244L272 600H88z', '#9fc0ff', 'opacity=".05" style="mix-blend-mode:screen" pointer-events="none"')
     + P('M116 124L164 110V520L116 504z', 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M124 142l32-8v86l-32 6z', '#0e1a30') + P('M124 142l32-8v86l-32 6z', 'url(#gGlass)') + P('M124 380l32-4v110l-32-4z', 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
-    + Ln(164, 110, 164, 520, '#1a0c04', 2, 'stroke-opacity=".6"') + C(156, 316, 5, 'url(#gGold)');
+    + Ln(164, 110, 164, 520, '#1a0c04', 2, 'stroke-opacity=".6"');
   const clocks = {
     bench(st) {
       const oiled = done(st, 'gears');
@@ -1370,8 +1454,12 @@ const Scenes = (() => {
       else s += glow(112, 268, 60, 'Warm', .35);
       // the bench lamp, bent low
       s += E(318, 334, 22, 6, '#1e2226') + E(318, 331, 18, 4.6, '#3a3e44') + Ln(318, 330, 318, 210, '#2a2e34', 5) + Ln(318, 212, 291, 160, '#2a2e34', 5) + C(318, 212, 6, '#3a3e44') + P('M240 176l40-30 22 28-26 26z', '#2e4a40') + P('M280 146l22 28', 'none', 'stroke="#4e7a68" stroke-width="2"') + C(291, 160, 6, '#3a3e44') + C(291, 160, 2.4, '#7a828c') + E(262, 196, 22, 7, '#fff3c8', 'transform="rotate(-38 262 196)"') + glow(250, 214, 120, 'Warm', 1);
-      s += R(104, 404, 152, 70, 'url(#gWoodLt)', `rx="3" filter="url(#fWoodV)"${oiled ? ' transform="translate(0 6)"' : ''}`) + R(104, 404, 152, 70, 'none', `rx="3" stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"${oiled ? ' transform="translate(0 6)"' : ''}`)
-        + R(164, oiled ? 442 : 436, 32, 8, 'url(#gGold)', 'rx="3"');
+      // the drawer: its front carries the same PARTS label and three-wheel brass plate as its close-up; opened, it is pulled out
+      // toward you with the cloth bundle inside, as the close-up shows it
+      const plate = (y) => T(180, y + 10, 6, '#3a2410', 'PARTS', 'letter-spacing="2" font-family="Georgia,serif"') + R(150, y + 18, 60, 38, 'url(#gBrassBody)', 'rx="5"') + [164, 180, 196].map(x => R(x - 6, y + 22, 12, 30, '#2a1a04', 'rx="2"')).join('');
+      if (done(st, 'drawer')) s += bxDrawer(104, 404, 152, 70, { deep: 30, front: 'url(#gWoodLt)', fx: 'filter="url(#fWoodV)"', wall: '#140a04', floor: '#2a1a10', knob: '',
+        inside: done(st, 'pendulum') ? '' : R(140, 414, 80, 16, '#c8b48a', 'rx="5" filter="url(#fCloth)"') + R(170, 418, 20, 8, 'url(#gGold)', 'rx="3"') }) + plate(434);
+      else s += `<g${oiled ? ' transform="translate(0 6)"' : ''}>` + R(104, 404, 152, 70, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(104, 404, 152, 70, 'none', 'rx="3" stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"') + plate(404) + '</g>';
       // the tray of tiny screws, and the loupe
       // the tray of screws at the front edge of the bench, in front of the gear frame's foot and clear of it
       s += shadow(94, 368, 64, 3) + R(30, 340, 128, 27, '#2a2e34', 'rx="3"') + R(30, 340, 128, 3, '#4a5058', 'rx="1.5"') + [...Array(16)].map((_, i) => C(40 + (i % 8) * 15.4, 348 + Math.floor(i / 8) * 11, 2 + (i % 3) * .6, '#c0c6cc')).join('');
@@ -1379,17 +1467,19 @@ const Scenes = (() => {
       return s + clockLight(250, 214) + vignette();
     },
     drawer(st) {
+      // the drawer front, as on the bench: the PARTS label and the brass plate with its wheels. It stays where you look;
+      // opened, the drawer comes out toward you, so its inside shows above the front, the bench edge further back
       const open = done(st, 'drawer');
-      let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(0, 0, W, H, '#000', 'opacity=".3"');
-      s += R(30, 160, 300, 220, 'url(#gWoodLt)', 'rx="6" filter="url(#fWoodV)"') + R(30, 160, 300, 220, 'none', 'rx="6" stroke="#1a0c04" stroke-opacity=".6" stroke-width="3"');
-      s += R(84, 220, 192, 140, 'url(#gBrassBody)', 'rx="12"') + R(84, 220, 192, 140, 'none', 'rx="12" stroke="#5a3e10" stroke-width="2"');
-      s += wheels(lockOf(st, 'drawer').pz, st.pz, 180, 290, { w: 44, gap: 54 });
-      s += T(180, 196, 12, '#3a2410', 'PARTS', 'letter-spacing="5" font-family="Georgia,serif"');
-      if (!open) s += R(30, 400, 300, 140, '#1a0e06', 'rx="4"') + R(30, 400, 300, 140, 'url(#gWood)', 'rx="4" opacity=".6"');
+      let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(0, 0, W, H, '#000', 'opacity=".35"');
+      if (!open) s += R(0, 150, W, 24, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(0, 173, W, 4, '#0008');
       else {
-        s += P('M18 392h324l-16 156H34z', '#140a04') + R(44, 420, 272, 112, '#2a1a10', 'filter="url(#fCloth)"') + R(30, 392, 300, 10, 'url(#gWoodLt)');
-        if (!done(st, 'pendulum')) s += R(96, 456, 168, 34, '#c8b48a', 'rx="6" filter="url(#fCloth)"') + '<g transform="translate(180 474) rotate(90) scale(1.6) translate(-24 -24)">' + Art.icon('pendulum').replace(/<\/?svg[^>]*>/g, '') + '</g>';
+        s += R(0, 70, W, 24, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(0, 93, W, 4, '#0008') + R(22, 97, 316, 30, '#0a0602')
+          + P('M30 214L44 118H316L330 214z', '#2a1a10', 'filter="url(#fCloth)"') + P('M30 214L44 118h10L42 214z', '#5a3a20') + P('M330 214L316 118h-10L318 214z', '#3a2410');
+        if (!done(st, 'pendulum')) s += shadow(180, 186, 90, 6, .5) + R(96, 150, 168, 34, '#c8b48a', 'rx="6" filter="url(#fCloth)"') + '<g transform="translate(180 167) rotate(90) scale(1.6) translate(-24 -24)">' + Art.icon('pendulum').replace(/<\/?svg[^>]*>/g, '') + '</g>';
       }
+      s += shadow(180, 454, 160, 8, .5) + R(30, 214, 300, 236, 'url(#gWoodLt)', 'rx="6" filter="url(#fWoodV)"') + R(30, 214, 300, 236, 'none', 'rx="6" stroke="#1a0c04" stroke-opacity=".6" stroke-width="3"')
+        + T(180, 244, 12, '#3a2410', 'PARTS', 'letter-spacing="5" font-family="Georgia,serif"') + R(84, 264, 192, 150, 'url(#gBrassBody)', 'rx="12"') + R(84, 264, 192, 150, 'none', 'rx="12" stroke="#5a3e10" stroke-width="2"');
+      s += wheels(lockOf(st, 'drawer').pz, st.pz, 180, 339, { w: 44, gap: 54 });
       return s + glow(320, 140, 380, 'Warm', .5) + vignette(.9);
     },
     clocks(st) {
@@ -1428,13 +1518,16 @@ const Scenes = (() => {
       s += shadow(320, 227, 14, 2, .5) + R(309, 204, 22, 22, 'url(#gBrassBody)', 'rx="3"') + R(313, 200, 14, 5, '#8a6420', 'rx="2"') + C(320, 215, 7, '#f4ecd8') + Ln(320, 215, 320, 210, '#1a1a1a', 1.2) + Ln(320, 215, 324, 215, '#1a1a1a', 1.2);
       // the door, with glass at the top and the street lamp beyond
       s += R(108, 116, 144, 388, '#1a1008');
-      if (out) s += clockStreet();
+      // the clock lock and its keyhole plate: on the door shut, or carried on it open, the hands where they were set
+      // the brass panel of its close-up, small: the clock face, the HOURS and MINUTES wheels, the light that turns green
+      const clockLock = () => R(150, 228, 60, 98, 'url(#gBrassBody)', 'rx="9"') + R(150, 228, 60, 98, 'none', 'rx="9" stroke="#5a3e10" stroke-width="1.5"') + C(180, 254, 21, 'url(#gGold)') + clockFace(180, 254, 17, free ? 3 : 12, free ? 45 : 0)
+        + [166, 194].map(x => R(x - 7, 284, 14, 20, '#2a1a04', 'rx="2"')).join('') + R(173, 310, 14, 8, '#1a1208', 'rx="3"') + C(180, 314, 2.4, free ? '#4dff88' : '#c8302a') + R(158, 334, 44, 52, 'url(#gBrassBody)', 'rx="6"') + C(180, 360, 14, '#1a0c04') + C(180, 360, 11, 'url(#gBrassRim)') + R(175, 355, 10, 10, '#1a0c04', 'rx="1"') + R(177, 357, 6, 6, '#6a4a10');   // a winding hole: a brass boss round a square arbor, for the winding key
+      if (out) s += clockStreet() + onLeaf([[116, 124], [164, 110], [164, 520], [116, 504]], { x: 116, y: 124, w: 128, h: 380 }, { x: 146, y: 234, w: 68, h: 154 }, clockLock());
       else s += '<g>' + R(116, 124, 128, 380, 'url(#gWood)', 'filter="url(#fWoodV)"')
         + R(132, 138, 96, 84, '#0e1a30') + C(204, 162, 6, '#ffe8a8') + glow(204, 162, 40, 'Warm', .8) + R(132, 138, 96, 84, 'url(#gGlass)') + R(178, 138, 4, 84, '#1a1008') + R(132, 178, 96, 4, '#1a1008')
         + R(132, 396, 96, 92, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"');
-      // the clock lock on the door, and the big keyhole under it
-      if (!out) s += shadow(180, 304, 30, 4) + C(180, 268, 32, 'url(#gGold)') + clockFace(180, 268, 26, free ? 3 : 12, free ? 45 : 0)
-        + R(158, 330, 44, 56, 'url(#gBrassBody)', 'rx="6"') + C(180, 350, 6, '#1a0c04') + P('M176 350h8l2 18h-12z', '#1a0c04') + '</g>';
+      // the clock lock on the door, and the winding hole under it
+      if (!out) s += shadow(180, 304, 30, 4) + clockLock() + '</g>';
       // the umbrella stand
       s += shadow(300, 500, 36, 5) + R(270, 410, 60, 90, '#3a4a5a', 'rx="4"') + R(270, 410, 60, 8, '#5a6a7a', 'rx="3"') + Ln(284, 410, 278, 360, '#1a1a1a', 4) + P('M270 360c4-10 14-10 16 0', 'none', 'stroke="#1a1a1a" stroke-width="4"') + Ln(312, 410, 320, 380, '#7a1a1a', 4) + C(320, 378, 4, '#c99a3e');
       return s + clockLight(204, 162) + vignette();
@@ -1492,7 +1585,7 @@ const Scenes = (() => {
       let s = R(80, 238, 200, 160, '#0a0e24', 'rx="10"') + R(80, 238, 200, 160, 'none', 'rx="10" stroke="url(#gGold)" stroke-width="3"');
       v.forEach((on, i) => { s += gridStar(130 + (i % 3) * 50, 268 + Math.floor(i / 3) * 50, 15, on); });
       if (!done(st, 'stars')) s += R(92, 410, 176, 54, 'url(#gStarTop)', 'rx="4"') + R(92, 410, 176, 54, 'none', 'rx="4" stroke="#d6a94a" stroke-opacity=".6" stroke-width="2"') + R(168, 432, 24, 8, 'url(#gGold)', 'rx="3"');
-      else s += bxDrawer(92, 410, 176, 54, { deep: 58, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: 'url(#gGold)',
+      else s += bxDrawer(92, 410, 176, 54, { deep: 58, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: 'url(#gGold)', bar: true,
         inside: (done(st, 'tip') ? '' : item('tip', 132, 438, .9, 12)) + shadow(224, 460, 36, 4, .5) + '<g transform="rotate(-4 224 438)">' + R(190, 420, 68, 36, '#efe2c4') + T(224, 431, 7, '#3a2410', 'WAKE THE MOONS,', 'letter-spacing=".4"') + T(224, 445, 7, '#3a2410', 'SMALLEST FIRST', 'letter-spacing=".4"') + '</g>' });
       return starScene(st, s, true);
     },
@@ -1527,14 +1620,17 @@ const Scenes = (() => {
       s += R(72, 244, 216, 146, 'url(#gGlass)', 'rx="4"');
       // the star-shaped keyhole
       s += C(180, 434, 26, 'url(#gGold)') + C(180, 434, 22, '#2a1a04') + P(Art.starPath(180, 434, 15, 6.4, 5, 0).match(/d="([^"]+)"/)[1], '#05060e');
-      if (done(st, 'out')) s += item('starKey', 186, 428, 1.1);
+      // once turned, the key's star head sits in the hole, seen end-on, and it glows
+      if (done(st, 'out')) s += P(Art.starPath(180, 434, 15, 6.4, 5, 0).match(/d="([^"]+)"/)[1], 'url(#gGold)', 'stroke="#6a4a10" stroke-width="1"') + glow(180, 434, 60, 'Warm', .7);
       return starScene(st, s, true);
     },
     left(st) {
       const open = done(st, 'moons');
       let s = R(60, 250, 240, 120, '#0a0e24', 'rx="60"') + R(60, 250, 240, 120, 'none', 'rx="60" stroke="url(#gGold)" stroke-width="3"');
       const pz = lockOf(st, 'moons').pz;
-      pz.keys.forEach((k, i) => { const r = 8 + st.L.sizes[i] * 6; s += moon('full', 96 + i * 56, 310, r, '#f4ecd0', '#1a2238'); });
+      // the same moons as close up, smaller: asleep dim, awake shining
+      pz.keys.forEach((k, i) => { const r = (6 + st.L.sizes[i] * 8) * .7, x = 96 + i * 56, awake = done(st, 'moons') || (st.run.pz.moons?.v || []).includes(k);
+        s += awake ? moon('full', x, 310, r, '#f4ecd0', '#1a2238') : C(x, 310, r, '#3a4058') + C(x - r * .3, 310 - r * .3, r * .35, '#4a5068', 'opacity=".6"'); });
       if (!open) s += R(124, 396, 112, 60, 'url(#gStarTop)', 'rx="4"') + R(124, 396, 112, 60, 'none', 'rx="4" stroke="#d6a94a" stroke-opacity=".6" stroke-width="2"') + R(126, 398, 108, 2, '#fff', 'opacity=".15"');
       else s += bxDrawer(124, 396, 112, 60, { deep: 52, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: '', inside: done(st, 'body') ? '' : item('body', 180, 424, 1) });
       return starScene(st, s);
@@ -1555,8 +1651,12 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, 'url(#gStarBox)') + R(0, 0, W, H, '#000', 'filter="url(#fGrain)"');
       s += shadow(180, 470, 160, 16, .7) + R(36, 230, 288, 200, '#0a0e24', 'rx="100"') + R(36, 230, 288, 200, 'none', 'rx="100" stroke="url(#gGold)" stroke-width="4"');
       pz.keys.forEach((k, i) => {
-        const r = 10 + st.L.sizes[i] * 7, x = 76 + i * 69;
-        s += `<g data-pz="${k}" class="pzk" role="button" aria-label="Moon ${i + 1}">` + moon('full', x, 330, r, '#f4ecd0', '#1a2238') + C(x, 330, r, 'url(#gDome)', 'opacity=".3"') + C(x, 330, 38, 'transparent') + '</g>';
+        const r = 6 + st.L.sizes[i] * 8, x = 76 + i * 69;   // sizes far enough apart to tell by eye
+        // asleep, a moon is a dim grey disc; pressed awake, it shines and glows
+        const awake = solved || (st.pz.v || []).includes(k);
+        // the glow goes outside the button, so what you tap is the moon, not its light
+        s += (awake ? glow(x, 330, r * 2.4, 'Candle', .7) : '') + `<g data-pz="${k}" class="pzk" role="button" aria-label="Moon ${i + 1}: ${awake ? 'awake' : 'asleep'}">` + (awake ? moon('full', x, 330, r, '#f4ecd0', '#1a2238') : C(x, 330, r, '#3a4058') + C(x - r * .3, 330 - r * .3, r * .35, '#4a5068', 'opacity=".6"'))
+          + C(x, 330, r, 'url(#gDome)', 'opacity=".3"') + C(x, 330, 38, 'transparent') + '</g>';
       });
       s += progress(4, got, solved, 180, 470);
       return s + glow(-40, 120, 420, 'Candle', .5) + vignette(.9);
@@ -1567,16 +1667,23 @@ const Scenes = (() => {
   // a round whitewashed room at the foot of the tower; drawn as it is, the dark comes from the screen
   const lightRoom = () => room({ wall: 'url(#gWhitewash)', paper: '', floorY: 500, beams: true }) + R(0, 0, W, H, '#000', 'opacity=".12" filter="url(#fGrain)"');
   // a wall lamp on its bracket; lit, it throws a warm pool round itself
+  // one small wall lamp lights its corner most: the wall falls off into shadow away from it
+  const lampFall = (x, y) => `<defs><radialGradient id="lf${x}" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="420"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".3" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#05030a" stop-opacity=".72"/></radialGradient></defs>` + R(0, 0, W, H, `url(#lf${x})`, 'pointer-events="none"') + glow(x, y - 10, 140, 'Warm', .6);
   const wallLamp = (x, y, lit) => R(x - 6, y + 58, 12, 22, '#2a2e34', 'rx="2"') + R(x - 3, y + 60, 6, 3, '#000', 'opacity=".2" filter="url(#fSoft)"') + Ln(x, y + 40, x, y + 64, '#2a2e34', 4) + R(x - 16, y + 52, 32, 6, '#2a2e34', 'rx="2"') + P(`M${x - 13} ${y + 6}h26l-4 34h-18z`, lit ? '#fff3c8' : '#3a3e44', 'opacity=".8"')
     + R(x - 15, y, 30, 6, '#2a2e34', 'rx="2"') + P(`M${x - 6} ${y}c0-8 12-8 12 0`, 'none', 'stroke="#2a2e34" stroke-width="2"') + R(x - 13, y + 6, 26, 34, 'url(#gGlass)') + (lit ? E(x, y + 26, 4, 8, '#ffd070') + glow(x, y + 26, 150, 'Warm', 1) : '');
   // a knot in a hanging rope: a fat twist with the strand crossing it
   const ropeKnot = (x, y) => E(x, y, 5, 8, '#b8955a') + P(`M${x - 4.6} ${y - 4}c3 0 7 4 9 9`, 'none', 'stroke="#6a4a20" stroke-width="1.4"') + P(`M${x - 2} ${y - 7}c3 1 5 3 6 6`, 'none', 'stroke="#f0d8a0" stroke-opacity=".6" stroke-width="1"');
+  // the pricks that go right through the card, thrown on the plaster as dots of warm light: the card's grid, 10 apart, rows 1.18 apart, centred at 136 210
+  const PIN_GAP = 10;
+  const pinWall = code => { const g = Engine.pinGrid(code), x0 = 136 - (g.cols - 1) * PIN_GAP / 2, y0 = 210 - (g.rows - 1) * PIN_GAP * 1.18 / 2;
+    return g.holes.map(([c, r]) => glow(x0 + c * PIN_GAP, y0 + r * PIN_GAP * 1.18, 9, 'Warm', .5) + C(x0 + c * PIN_GAP, y0 + r * PIN_GAP * 1.18, 3.4, '#ffe9b0', 'class="pin"')).join(''); };
   const lighthouse = {
     desk(st) {
       let s = lightRoom();
       // the bare plaster panel; what the stencil throws on it
       s += R(36, 128, 200, 160, '#d2cec2', 'filter="url(#fSoft)" opacity=".6"') + R(40, 132, 192, 152, '#d2cec2', 'opacity=".85"') + R(40, 132, 192, 152, '#000', 'opacity=".06" filter="url(#fGrain)"');
-      const nums = R(36, 128, 200, 160, '#1a1408', 'opacity=".55"') + T(136, 214, 46, '#fff6c8', st.L.code.split('').join(' '), 'letter-spacing="4" font-family="Georgia,serif" stroke="#ffcf6a" stroke-width="1"') + glow(136, 210, 90, 'Warm', .5) + [[60, 150], [212, 160], [70, 266], [204, 270]].map(([x, y]) => C(x, y, 5, '#fff6c8', 'opacity=".7"')).join('');
+      // what the card throws on the wall, in warm lamplight, small enough to sit inside the lamp's light
+      const nums = R(36, 128, 200, 160, '#1a1408', 'opacity=".55"') + glow(136, 210, 100, 'Warm', .55) + pinWall(st.L.code);
       if (done(st, 'shine')) s += `<g opacity=".85">${nums}</g>`;
       else if (st.beam && st.run.held === 'projector') s += `<g mask="url(#mReveal)">${nums}</g>`;
       // the round window with the night sea, and a chart of the coast pinned under it
@@ -1614,10 +1721,13 @@ const Scenes = (() => {
       s += R(22, 466, 140, 76, 'url(#gWood)', 'rx="5" filter="url(#fWoodV)"') + R(22, 466, 140, 16, 'url(#gWoodLt)', 'rx="5"') + R(22, 466, 140, 76, 'none', 'rx="5" stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"')
         + [40, 144].map(x => R(x - 4, 466, 8, 76, '#2a2e34')).join('') + R(76, 486, 32, 24, 'url(#gBrassBody)', 'rx="3"') + [84, 92, 100].map(x => R(x - 2, 492, 4, 10, '#2a1a04', 'rx="1"')).join('');
       if (done(st, 'chest')) s += R(22, 462, 140, 6, '#0a0604');
-      return s + vignette();
+      return s + (lit ? lampFall(66, 190) : '') + vignette();
     },
     door(st) {
       const lit = done(st, 'doorLamp'), out = done(st, 'out'), free = done(st, 'bolts');
+      // the iron bands, the two bolts and the ring: on the door shut or carried on it open. keepers: the staples the bolts shoot into, on the frame
+      const lhFit = (free, keepers) => [200, 330, 450].map(y => R(122, y, 124, 10, '#2a2e34') + C(132, y + 5, 2, '#5a5e64') + C(236, y + 5, 2, '#5a5e64')).join('')
+        + [240, 400].map(y => R(free ? 210 : 230, y, 44, 10, 'url(#gSteel)', 'rx="3"') + R(free ? 228 : 248, y - 6, 8, 16, '#3a3e44', 'rx="2"') + (keepers ? R(244, y - 4, 16, 18, '#2a2e34') : '')).join('') + C(140, 340, 7, 'none', 'stroke="#2a2e34" stroke-width="3"');
       let s = lightRoom() + wallLamp(298, 160, lit);
       // the bolt box beside the door, the same face as in close-up
       s += dkHung(38, 254, 66, 86, 5) + R(38, 254, 66, 86, 'url(#gIron)', 'rx="5"') + R(46, 262, 50, 14, '#0a1410', 'rx="2"') + [...Array(12)].map((_, i) => R(52 + (i % 3) * 14, 282 + Math.floor(i / 3) * 12, 10, 9, '#c0c6cc', 'rx="2"')).join('')
@@ -1628,34 +1738,36 @@ const Scenes = (() => {
         s += `<defs><clipPath id="dkcLh"><path d="M122 494V180c0-30 28-46 62-46s62 16 62 46v314z"/></clipPath></defs><g clip-path="url(#dkcLh)">` + R(114, 126, 140, 368, '#3a3632') + R(114, 126, 140, 368, 'url(#pBrick)', 'opacity=".25"') + R(114, 126, 140, 368, '#000', 'opacity=".25"');
         for (let i = 0; i < 9; i++) { const y = 486 - i * 40, x0 = 122 + i * 6, x1 = 246 - (i % 2) * 20 - i * 4; s += P(`M${x0} ${y}h${x1 - x0}l-8 -10h${-(x1 - x0) + 16}z`, '#8a8478') + R(x0, y, x1 - x0, 8, '#5a5650') + R(x0, y + 8, x1 - x0, 32, '#000', 'opacity=".25"'); }
         s += R(204, 126, 10, 368, '#4a4640') + P('M240 494c-10-100-10-260-30-368', 'none', 'stroke="#6a4a2a" stroke-width="3"') + glow(190, 120, 220, 'Warm', .7) + '</g>';
-        const q = dkDoorQuad(122, 134, 360, -40, 1.1);
-        s += dkQuad(q.pts, 'url(#gWood)', 'filter="url(#fWoodV)"') + dkQuad(q.pts, '#000', 'opacity=".2"') + [.18, .54, .86].map(v => dkQuad([q.at(0, v), q.at(1, v), q.at(1, v + .03), q.at(0, v + .03)], '#2a2e34')).join('');
+        // swung in, less than square: clear of the bolt box, its bands, ring and drawn bolts going with it
+        const q = dkDoorQuad(122, 134, 360, 44, 1.1);
+        s += dkQuad(q.pts, 'url(#gWood)', 'filter="url(#fWoodV)"') + dkQuad(q.pts, '#000', 'opacity=".2"') + onLeaf(q.pts, { x: 122, y: 134, w: 124, h: 360 }, { x: 122, y: 190, w: 124, h: 270 }, lhFit(true, false));
       } else s += P('M122 494V180c0-30 28-46 62-46s62 16 62 46v314z', 'url(#gWood)', 'filter="url(#fWoodV)"') + [150, 184, 218].map(x => Ln(x, x === 184 ? 134 : 142, x, 494, '#000', 1.4, 'stroke-opacity=".3"')).join('')
-        + [200, 330, 450].map(y => R(122, y, 124, 10, '#2a2e34') + C(132, y + 5, 2, '#5a5e64') + C(236, y + 5, 2, '#5a5e64')).join('')
-        + [240, 400].map(y => R(free ? 210 : 230, y, 44, 10, 'url(#gSteel)', 'rx="3"') + R(free ? 228 : 248, y - 6, 8, 16, '#3a3e44', 'rx="2"') + R(244, y - 4, 16, 18, '#2a2e34')).join('') + C(140, 340, 7, 'none', 'stroke="#2a2e34" stroke-width="3"');
-      // an oilskin coat on a peg, the sea boots under it
-      s += R(296, 286, 8, 8, '#5a3a1a', 'rx="2"') + P('M300 292c-12 0-16 8-16 18l-18 8c-10 6-12 20-12 40l-2 60c4 4 12 4 16 0l2-44 2 98h56l2-98 2 44c4 4 12 4 16 0l-2-60c0-20-2-34-12-40l-18-8c0-10-4-18-16-18z', '#d8a820', 'filter="url(#fCloth)"')
+        + lhFit(free, true);
+      // an oilskin coat on a peg, the sea boots under it, hung clear of the door's lower bolt
+      s += '<g transform="translate(312 506) scale(.9) translate(-300 -506)">' + R(296, 286, 8, 8, '#5a3a1a', 'rx="2"') + P('M300 292c-12 0-16 8-16 18l-18 8c-10 6-12 20-12 40l-2 60c4 4 12 4 16 0l2-44 2 98h56l2-98 2 44c4 4 12 4 16 0l-2-60c0-20-2-34-12-40l-18-8c0-10-4-18-16-18z', '#d8a820', 'filter="url(#fCloth)"')
         + P('M300 300v176M284 318c8 6 24 6 32 0', 'none', 'stroke="#8a6a10" stroke-width="2"') + P('M270 330l-2 80M330 330l2 80', 'none', 'stroke="#8a6a10" stroke-width="1.4" opacity=".6"') + [326, 356, 386, 416].map(y => C(304, y, 2, '#6a5010')).join('')
-        + shadow(300, 506, 40, 4) + P('M276 470h18v30c0 4-2 6-6 6h-18c-4 0-4-6 0-8l6-2z', '#2a2e2a') + P('M306 470h18v28l10 2c4 2 4 6 0 6h-22c-4 0-6-2-6-6z', '#2a2e2a') + R(276, 470, 18, 5, '#3a403a') + R(306, 470, 18, 5, '#3a403a');
-      return s + vignette();
+        + shadow(300, 506, 40, 4) + P('M276 470h18v30c0 4-2 6-6 6h-18c-4 0-4-6 0-8l6-2z', '#2a2e2a') + P('M306 470h18v28l10 2c4 2 4 6 0 6h-22c-4 0-6-2-6-6z', '#2a2e2a') + R(276, 470, 18, 5, '#3a403a') + R(306, 470, 18, 5, '#3a403a') + '</g>';
+      return s + (lit ? lampFall(298, 190) : '') + vignette();
     },
     chest(st) {
       const open = done(st, 'chest');
       // looking down at the chest on the floorboards: its lid, the front with the lock, the iron bands
       let s = R(0, 0, W, H, 'url(#gFloor)', 'filter="url(#fWood)"') + R(0, 0, W, H, '#000', 'opacity=".35"') + boards(0, H, 180, -400, 40);
       s += shadow(180, 556, 170, 14, .7);
-      if (!open) s += P('M34 150h292l10 80H24z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + [70, 290].map(x => P(`M${x - 7} 150h14l${x < 180 ? -2 : 2} 80h-14z`, '#2a2e34')).join('') + P('M34 150h292', 'none', 'stroke="#fff" stroke-opacity=".15" stroke-width="2"');
+      // the same low, wide chest as on the floor: the lid seen from above, the front with its two bands and the brass plate
+      if (!open) s += P('M34 220h292l10 80H24z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + [70, 290].map(x => P(`M${x - 7} 220h14l${x < 180 ? -2 : 2} 80h-14z`, '#2a2e34')).join('') + P('M34 220h292', 'none', 'stroke="#fff" stroke-opacity=".15" stroke-width="2"');
       else {
         // the lid thrown back, its inside towards you; the chest open, the card lying inside
-        s += P('M34 150l-10-110h312l-10 110z', 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M34 150l-10-110h312l-10 110z', '#000', 'opacity=".35"') + R(60, 60, 240, 70, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
-          + P('M34 150h292l10 80H24z', '#1a0e06') + P('M40 156h280l6 68H34z', '#3a2a1c', 'filter="url(#fCloth)"') + P('M34 150h292l-4 10H38z', '#000', 'opacity=".5"');
-        if (!done(st, 'stencil')) s += item('stencil', 180, 196, 2.4, 4);
+        s += P('M34 220l-10-110h312l-10 110z', 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M34 220l-10-110h312l-10 110z', '#000', 'opacity=".35"') + R(60, 130, 240, 70, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
+          + [70, 290].map(x => P(`M${x - 7} 220l${x < 180 ? -3 : 3} -110h14l${x < 180 ? 3 : -3} 110z`, '#2a2e34')).join('')
+          + P('M34 220h292l10 80H24z', '#1a0e06') + P('M40 226h280l6 68H34z', '#3a2a1c', 'filter="url(#fCloth)"') + P('M34 220h292l-4 10H38z', '#000', 'opacity=".5"');
+        if (!done(st, 'stencil')) s += item('stencil', 180, 266, 2.4, 4);
       }
-      s += R(24, 230, 312, 316, 'url(#gWoodLt)', 'rx="6" filter="url(#fWoodV)"') + R(24, 230, 312, 316, '#000', 'opacity=".12" rx="6"') + R(24, 230, 312, 14, '#000', 'opacity=".25"') + [70, 290].map(x => R(x - 7, 230, 14, 316, '#2a2e34') + [260, 400, 520].map(y => C(x, y, 2.4, '#5a5e64')).join('')).join('')
-        + R(28, 520, 304, 26, '#000', 'opacity=".15"');
-      s += T(180, 278, 12, '#efe2c4', 'KEEPER', 'letter-spacing="5" font-family="Georgia,serif"');
-      s += shadow(180, 476, 100, 8, .5) + R(84, 310, 192, 160, 'url(#gBrassBody)', 'rx="12"') + R(84, 310, 192, 160, 'none', 'rx="12" stroke="#5a3e10" stroke-width="2"') + [[94, 320], [266, 320], [94, 460], [266, 460]].map(([x, y]) => C(x, y, 3, '#5a3e10')).join('');
-      s += wheels(lockOf(st, 'chest').pz, st.pz, 180, 390, { w: 44, gap: 54 });
+      s += R(24, 300, 312, 170, 'url(#gWood)', 'rx="6" filter="url(#fWoodV)"') + R(24, 300, 312, 14, '#000', 'opacity=".25"') + R(24, 300, 312, 170, 'none', 'rx="6" stroke="#1a0c04" stroke-opacity=".6" stroke-width="3"')
+        + [70, 290].map(x => R(x - 7, 300, 14, 170, '#2a2e34') + [320, 400, 450].map(y => C(x, y, 2.4, '#5a5e64')).join('')).join('') + R(28, 448, 304, 22, '#000', 'opacity=".15"');
+      s += T(180, 318, 10, '#efe2c4', 'KEEPER', 'letter-spacing="5" font-family="Georgia,serif"');
+      s += R(84, 330, 192, 128, 'url(#gBrassBody)', 'rx="12"') + R(84, 330, 192, 128, 'none', 'rx="12" stroke="#5a3e10" stroke-width="2"') + [[94, 340], [266, 340], [94, 448], [266, 448]].map(([x, y]) => C(x, y, 3, '#5a3e10')).join('');
+      s += wheels(lockOf(st, 'chest').pz, st.pz, 180, 394, { w: 44, gap: 54 });
       return s + vignette(.9);
     },
     bolts(st) {

@@ -448,7 +448,7 @@ function checkCard(sel, label) {
       await sleep(10); eq(bar(), '#060409', 'the bar takes the dark layer behind the card');
       ok(/^\d+:\d\d \u00b7 no hints$/.test(txt('dLine')), 'time and hints: ' + txt('dLine'));
       const nx = E().nextLevel(Lv);
-      eq(txt('dMore'), nx ? `Next: ${nx.name}` : `That was the last ${E().TYPES[Lv.type].name.toLowerCase()} level built so far, and you have escaped them all. More are coming.`, 'what comes next, honestly');
+      eq(txt('dMore'), nx ? `Next: ${nx.name}` : `That was the last level of ${E().TYPES[Lv.type].name.toLowerCase()} built so far, and you have escaped them all. More are coming.`, 'what comes next, honestly');
       eq(S().esc[id], 1, 'counted once');
       ok(S().best[id], 'best time kept');
       await click($('dLevels')); await sleep(10);

@@ -283,12 +283,22 @@ test('every view draws in every state on the way out, tall, with no broken numbe
         const svg = Scenes.view(L, v, { run, beam: true, pz: step ? E.pzState(L, run, step) : null });
         assert.ok(svg.length > 500, `${L.id}.${v}: drawn`);
         assert.ok(!/NaN|undefined|\[object/.test(svg), `${L.id}.${v}: clean SVG`);
+        assert.ok(!/--\d/.test(svg), `${L.id}.${v}: no number written as --3 (a minus sign before a negative number)`);
         if (step) assert.equal((svg.match(/data-pz="/g) || []).length, step.pz.type === 'keypad' ? 12 : step.pz.type === 'dial' || step.pz.type === 'switches' || step.pz.type === 'grid' ? step.pz.answer.length : step.pz.keys.length, `${L.id}.${v}: every control of the lock can be pressed`);
       }
     };
     check();
     for (const id of E.plan(L)) { E.apply(L, run, E.step(L, id)); check(); }
-    for (const it of Object.keys(L.items)) { const i = Art.icon(it); assert.ok(!/NaN|undefined/.test(i) && i.length > 200, `${L.id}: icon ${it}`); }
+    for (const it of Object.keys(L.items)) { const i = Art.icon(it); assert.ok(!/NaN|undefined/.test(i) && !/--\d/.test(i) && i.length > 200, `${L.id}: icon ${it}`); }
+  }
+});
+
+test('in the dark, each thing to take that a lock opens has a point for the light to glide to, inside the safe area', () => {
+  for (const L of E.LEVELS.filter(L => L.type === 'dark')) for (const st of L.steps.filter(s => s.kind === 'solve')) {
+    for (const sp of L.spots.filter(sp => sp.view === st.view && sp.showAfter === st.id && L.steps.some(t => t.kind === 'take' && t.spot === sp.id))) {
+      assert.ok(sp.glint, `${L.id}.${sp.id}: a glint`);
+      assert.ok(inSafe([sp.glint[0], sp.glint[1], 1, 1]), `${L.id}.${sp.id}: its glint in the safe area`);
+    }
   }
 });
 
@@ -323,17 +333,43 @@ test('a shared link shows a card: the sharing tags are there and the picture is 
 // A clue a player needs is in the picture, not only in the caption. Each clue made of words or numbers is drawn as
 // text in its view (or close-up) once it is found; clues made of shapes and colours (clock hands, moons, the steam
 // shapes, the tape, the bees and petals, the knots, the switch card) are drawn too, and are checked by eye on the sheets.
+test('the pricked card: the dots on the wall are exactly the pricks that go through, on the card\'s own grid; the card shows every prick alike', () => {
+  const L = E.level('lighthouse'), g = E.pinGrid(L.code);
+  assert.equal(E.pinRead(g), L.code, 'the grid reads the code');
+  assert.ok(g.holes.every(([c, r]) => c >= 0 && c < g.cols && r >= 0 && r < g.rows), 'every hole is on the grid');
+  // the card, on the shelf and in the chest: one prick at every grid point, all drawn the same
+  const card = Art.icon('stencil'), pricks = [...card.matchAll(/<circle [^>]*class="prick"\/>/g)].map(m => m[0].replace(/c[xy]="[\d.]+"/g, ''));
+  assert.equal(pricks.length, g.cols * g.rows, 'the card has a prick at every point of the grid');
+  assert.equal(new Set(pricks).size, 1, 'every prick on the card looks the same: the card gives nothing away');
+  // the lamp with the card shows the same card, every prick alike, and no dots of light in the shape of the code
+  const pj = Art.icon('projector'), pp = [...pj.matchAll(/<circle [^>]*class="prick"\/>/g)];
+  assert.equal(pp.length, g.cols * g.rows, 'the lamp with the card shows the same pricked card');
+  // on the wall: the same grid, the same proportions, only the pierced pricks
+  const r = E.freshRun(L), p = E.plan(L); for (const s of p.slice(0, p.indexOf('shine') + 1)) E.apply(L, r, E.step(L, s));
+  const svg = Scenes.view(L, 'desk', { run: r, pz: null }), pins = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="#ffe9b0" class="pin"/g)].map(m => [+m[1], +m[2]]);
+  assert.equal(pins.length, g.holes.length, 'one dot of light for each pierced prick');
+  const x0 = Math.min(...pins.map(p => p[0])), y0 = Math.min(...pins.map(p => p[1])), gap = 10;
+  const got = pins.map(([x, y]) => [(x - x0) / gap, (y - y0) / (gap * 1.18)]);
+  const minC = Math.min(...g.holes.map(h => h[0])), minR = Math.min(...g.holes.map(h => h[1]));
+  const want = g.holes.map(([c, rr]) => [c - minC, rr - minR]);
+  assert.deepEqual(got.map(([c, rr]) => [Math.round(c * 1000) / 1000, Math.round(rr * 1000) / 1000]), want, 'the wall dots sit on the card\'s grid, in its order and proportions');
+  // all four digits inside the plaster panel and inside the lamp's light, aimed at the middle of the digits
+  const xs = pins.map(p => p[0]), ys = pins.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  assert.ok(Math.min(...xs) - 4 >= 40 && Math.max(...xs) + 4 <= 232 && Math.min(...ys) - 4 >= 132 && Math.max(...ys) + 4 <= 284, 'inside the plaster');
+  assert.ok(pins.every(([x, y]) => Math.hypot(x - cx, y - cy) + 4 < L.light.projector * .8), 'every dot inside the bright part of the light');
+  // the words say what the card is
+  assert.match(L.steps.find(s => s.id === 'stencil').say, /pricks/);
+});
+
 test('the caption is never the only place for a needed clue: each word and number clue is drawn where it is found', () => {
   const clues = [
     ['inn', 'pane', 'window', ['O', 'W', 'L']],
-    ['lampshop', 'tags', 'shelves', ['2', '6', '0', '4']],
     ['compass', 'peepIn', 'right', ['3', '1', '8']],
     ['theatre', 'marks', 'stage', ['EST. 1887']],
     ['attic', 'string', 'shelf', ['3', '8', '1', '6']],
     ['post', 'stamps', 'counter', ['8', '2', '7', '5']],
     ['clocks', 'engrave', 'plate', ['TO OPEN,', 'A QUARTER', 'TO FOUR']],
     ['starbox', 'stars', 'note', ['WAKE THE MOONS,', 'SMALLEST FIRST']],
-    ['lighthouse', 'shine', 'desk', ['4 1 7 3']],
   ];
   for (const [id, upto, view, words] of clues) {
     const L = E.level(id), r = E.freshRun(L), p = E.plan(L);
@@ -343,6 +379,15 @@ test('the caption is never the only place for a needed clue: each word and numbe
     // and the view is one the player can reach then
     assert.ok(E.reachable(L, r, view), `${id}: ${view} can be reached once the clue is found`);
   }
+  // the lighthouse code is thrown on the wall as dots of light: they read 4173
+  { const L = E.level('lighthouse'), r = E.freshRun(L), p = E.plan(L); for (const s of p.slice(0, p.indexOf('shine') + 1)) E.apply(L, r, E.step(L, s));
+    const svg = Scenes.view(L, 'desk', { run: r, pz: null }), pins = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="#ffe9b0" class="pin"/g)].map(m => [+m[1], +m[2]]);
+    const xs = [...new Set(pins.map(p => p[0]))].sort((a, b) => a - b), x0 = xs[0], y0 = Math.min(...pins.map(p => p[1]));
+    const gap = Math.min(...xs.slice(1).map((x, i) => x - xs[i]).filter(d => d > .5));
+    const g = { cols: L.code.length * 4 - 1, rows: 5, holes: pins.map(([x, y]) => [Math.round((x - x0) / gap), Math.round((y - y0) / (gap * 1.18))]) };
+    assert.equal(E.pinRead(g), L.code, 'lighthouse: the dots on the wall read the code'); assert.ok(E.reachable(L, r, 'desk')); }
+  // the price tags go on the shelf once read: their numbers show on them there, and in their close look
+  { const tg = Art.icon('tags'), d = [...tg.matchAll(/>([^<>]+)<\/text>/g)].map(m => m[1]); for (const w of ['2', '6', '0', '4']) assert.ok(d.includes(w), `lampshop: "${w}" is drawn on the price tags (drawn: ${d.join(' | ')})`); }
   // the ticket's numbers show in its close look on the shelf
   assert.deepEqual(E.level('train').items.ticket.shows, ['CAR 4', 'BERTH 7', 'SEAT 2']);
   // writing too small to read is not readable before the glass: the wall of clocks has no words on its plate
