@@ -82,7 +82,7 @@ const Art = (() => {
     lantern: () => lanternIcon(false, false),
     filled: () => lanternIcon(true, false),
     lamp: () => lanternIcon(true, true),
-    tags: () => [[4, 10, -10, '2'], [15, 6, 6, '6'], [26, 10, -4, '0'], [36, 7, 9, '4']].map(([x, y, a, d]) => `<g transform="rotate(${a} ${x + 5} ${y + 14})"><path d="M${x} ${y + 6}l5-5 5 5v20H${x}z" fill="#efe2c4"/><circle cx="${x + 5}" cy="${y + 6}" r="1.4" fill="#6a5a40"/><text x="${x + 5}" y="${y + 17}" font-size="10" text-anchor="middle" dominant-baseline="central" font-family="Georgia,serif" font-weight="700" fill="#3a3040">${d}</text></g>`).join(''),
+    tags: () => [[4, 10, -10, '2'], [15, 6, 6, '6'], [26, 10, -4, '0'], [36, 7, 9, '4']].map(([x, y, a, d]) => `<g transform="rotate(${a} ${x + 5} ${y + 14})"><path d="M${x} ${y + 6}l5-5 5 5v20H${x}z" fill="#efe2c4"/><circle cx="${x + 5}" cy="${y + 6}" r="1.4" fill="#6a5a40"/><text x="${x + 5}" y="${y + 17}" font-size="10" text-anchor="middle" dominant-baseline="central" font-family="Georgia,serif" font-style="italic" fill="#5e5868">${d}</text></g>`).join(''),
     shopKey: () => `<g transform="rotate(-25 24 24)">${keyShape('#e0b04a', '#6a4a10')}</g><path d="M8 30l-2 12 9-3z" fill="#c8402a"/>`,
     // the night train
     ticket: () => '<g transform="rotate(-10 24 24)"><path d="M6 14h36v6a4 4 0 0 0 0 8v6H6v-6a4 4 0 0 0 0-8z" fill="#efe2c4"/><path d="M14 14v20" stroke="#b8a888" stroke-dasharray="2 2"/><rect x="18" y="18" width="18" height="3" fill="#8a3a2a"/><rect x="18" y="24" width="14" height="2" fill="#6a5a40"/><rect x="18" y="28" width="10" height="2" fill="#6a5a40"/></g>',

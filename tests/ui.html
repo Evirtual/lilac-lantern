@@ -548,6 +548,23 @@ function checkCard(sel, label) {
     ok(!q('#stage [mask="url(#mDark)"]') && $('night').hasAttribute('hidden'), 'the power on: no more dark');
   });
 
+  await t('the dark: a second finger on the glass does not take or move the light; the first finger keeps it', async () => {
+    await open(412, 915);
+    W.__ll.goPlay('lampshop');
+    const touch = (type, id, x, y) => { const p = onScreen(x, y); $('scene').dispatchEvent(new W.PointerEvent(type, { bubbles: true, clientX: p.x, clientY: p.y, pointerType: 'touch', pointerId: id, isPrimary: id === 1 })); };
+    const at = () => [+$('bHole').getAttribute('cx'), +$('bHole').getAttribute('cy')].map(Math.round).join();   // a finger holds the light a little above itself, so it shows
+    touch('pointerdown', 1, 100, 300); await sleep(6);
+    const a0 = at(); touch('pointermove', 1, 120, 320); await sleep(6);
+    const a1 = at(); ok(a1 !== a0, 'the first finger moves the light');
+    touch('pointerdown', 2, 260, 500); await sleep(6);
+    eq(at(), a1, 'a second finger coming down does not take it');
+    for (const [x, y] of [[250, 480], [230, 460], [210, 440]]) { touch('pointermove', 2, x, y); await sleep(6); }
+    eq(at(), a1, 'the second finger moving does not move it');
+    touch('pointermove', 1, 140, 340); await sleep(6);
+    const [x1, y1] = a1.split(',').map(Number); eq(at(), [x1 + 20, y1 + 20].join(), 'the first finger still has it');
+    touch('pointerup', 2, 210, 440); touch('pointerup', 1, 140, 340); await sleep(6);
+  });
+
   await t('locks: a wrong code or order says so and starts again; a solved lock steps back out, unless it opened something to take', async () => {
     await open(412, 915);
     W.__ll.goPlay('inn');

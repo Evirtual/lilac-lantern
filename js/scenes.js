@@ -479,7 +479,7 @@ const Scenes = (() => {
         if (!tagsTaken) s += `<g transform="rotate(${[-8, 6, -4, 9][i]} ${x + 4} 256)">` + P(`M${x - 10} 262l14-8 14 8v32h-28z`, '#efe2c4') + C(x + 4, 262, 2, '#6a5a40') + R(x - 10, 290, 28, 4, '#000', 'opacity=".08"') + '</g>';
       });
       // the pencilled prices: too faint for a candle; the lantern's light shows them
-      const nums = st.L.tags.map((n, i) => T([79, 149, 219, 289][i], 280, 16, '#3a3040', n, 'font-family="Georgia,serif" opacity=".85"')).join('');
+      const nums = st.L.tags.map((n, i) => T([79, 149, 219, 289][i], 280, 16, '#5e5868', n, 'font-family="Georgia,serif" font-style="italic"')).join('');
       if (tagsTaken) { /* on the shelf now */ }
       else if (st.beam && strong) s += `<g mask="url(#mReveal)">${nums}</g>`;
       // the shelving, standing on the floor: lamps for sale, and cans at the bottom
