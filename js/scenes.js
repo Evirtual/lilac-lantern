@@ -224,7 +224,10 @@ const Scenes = (() => {
       + P('M66 150h228l16 76H50z', 'none', 'stroke="#000" stroke-opacity=".5" stroke-width="3"') + glow(180, 196, 90, glowCol, .35)
       + P('M66 150L78 92h204l12 58z', lid, lidFx) + P('M66 150L78 92h204l12 58z', '#000', 'opacity=".35"') + P('M66 150L78 92h204l12 58z', 'none', 'stroke="#000" stroke-opacity=".45" stroke-width="2"')
       + bands.map(x => P(`M${x - 8} 150l${(x - 180) * .06 + 2} -58h12l${(x - 180) * .06 + 2} 58z`, 'url(#gGold)', 'opacity=".85"')).join('')
-      + R(66, 148, 228, 4, '#000', 'opacity=".5"');
+      + R(66, 148, 228, 4, '#000', 'opacity=".5"')
+      // the lid's own thickness along its far edge, and the two hinges that hold it to the back of the box
+      + P('M78 92h204l1.4 7H76.6z', '#000', 'opacity=".45"')
+      + [104, 256].map(x => R(x - 13, 143, 26, 12, 'url(#gGold)', 'rx="3"') + Ln(x - 13, 149, x + 13, 149, '#5a3e10', 1.2) + C(x - 7, 149, 1.6, '#5a3e10') + C(x + 7, 149, 1.6, '#5a3e10')).join('');
   }
 
   // the box on a velvet cloth, face on, its lid seen from above; the candle beside it is the only light
@@ -1357,17 +1360,17 @@ const Scenes = (() => {
       let s = clockRoom();
       // shelves of clock parts high on the wall
       s += R(20, 112, 200, 8, 'url(#gWoodLt)') + R(20, 119, 200, 3, '#0007') + [[40, 100], [78, 104], [118, 98], [160, 102], [196, 100]].map(([x, y], i) => C(x, y, 10 - i % 2 * 3, 'url(#gGold)') + C(x, y, 4, '#5a3e10')).join('');
-      // the gear train in its brass frame, standing at the back of the bench
-      s += shadow(110, 334, 80, 6) + R(44, 200, 136, 4, 'url(#gGold)') + R(44, 200, 4, 134, 'url(#gGold)') + R(176, 200, 4, 134, 'url(#gGold)');
+      // the bench top, seen from above at the back and its front edge, and the drawer under it
+      s += P('M14 306h332l14 64H0z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(0, 370, W, 18, 'url(#gWood)', 'filter="url(#fWood)"') + R(0, 387, W, 4, '#0008')
+        + R(20, 391, 320, 109, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(20, 391, 320, 109, '#000', 'opacity=".25"');
+      // the gear train in its brass frame, standing on the bench on a foot of its own
+      s += shadow(112, 334, 80, 6) + R(44, 200, 136, 4, 'url(#gGold)') + R(44, 200, 4, 130, 'url(#gGold)') + R(176, 200, 4, 130, 'url(#gGold)') + R(38, 326, 148, 7, 'url(#gBrassBody)', 'rx="2"');
       const t = oiled ? 14 : 0;
       s += gear(84, 252, 28, 12, 'url(#gGold)', t) + gear(132, 236, 20, 9, 'url(#gBrassBody)', -t) + gear(146, 290, 24, 10, 'url(#gGold)', t * 1.5) + gear(98, 304, 16, 8, 'url(#gBrassBody)', -t);
       if (!oiled) s += [[66, 236], [118, 250], [150, 278], [92, 296]].map(([x, y]) => E(x, y, 10, 6, '#3a2a10', 'opacity=".75" filter="url(#fFuzz)"')).join('');
       else s += glow(112, 268, 60, 'Warm', .35);
       // the bench lamp, bent low
-      s += Ln(318, 330, 318, 210, '#2a2e34', 5) + Ln(318, 212, 270, 168, '#2a2e34', 5) + C(318, 212, 6, '#3a3e44') + P('M240 176l40-30 22 28-26 26z', '#2e4a40') + E(262, 196, 22, 7, '#fff3c8', 'transform="rotate(-38 262 196)"') + glow(250, 214, 120, 'Warm', 1);
-      // the bench top, seen from above at the back and its front edge, and the drawer under it
-      s += P('M14 306h332l14 64H0z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(0, 370, W, 18, 'url(#gWood)', 'filter="url(#fWood)"') + R(0, 387, W, 4, '#0008')
-        + R(20, 391, 320, 109, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(20, 391, 320, 109, '#000', 'opacity=".25"');
+      s += E(318, 334, 22, 6, '#1e2226') + E(318, 331, 18, 4.6, '#3a3e44') + Ln(318, 330, 318, 210, '#2a2e34', 5) + Ln(318, 212, 291, 160, '#2a2e34', 5) + C(318, 212, 6, '#3a3e44') + P('M240 176l40-30 22 28-26 26z', '#2e4a40') + P('M280 146l22 28', 'none', 'stroke="#4e7a68" stroke-width="2"') + C(291, 160, 6, '#3a3e44') + C(291, 160, 2.4, '#7a828c') + E(262, 196, 22, 7, '#fff3c8', 'transform="rotate(-38 262 196)"') + glow(250, 214, 120, 'Warm', 1);
       s += R(104, 404, 152, 70, 'url(#gWoodLt)', `rx="3" filter="url(#fWoodV)"${oiled ? ' transform="translate(0 6)"' : ''}`) + R(104, 404, 152, 70, 'none', `rx="3" stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"${oiled ? ' transform="translate(0 6)"' : ''}`)
         + R(164, oiled ? 442 : 436, 32, 8, 'url(#gGold)', 'rx="3"');
       // the tray of tiny screws, and the loupe
@@ -1411,7 +1414,7 @@ const Scenes = (() => {
       s += R(30, 336, 74, 6, 'url(#gWoodLt)') + [42, 66, 90].map((x, i) => Ln(x, 342, x, 360 + i * 8, '#8a929c', 1.2) + C(x, 372 + i * 8, 11, 'url(#gSteel)') + C(x, 372 + i * 8, 7, '#2a2e34')).join('')
         + R(34, 410, 74, 44, '#2a1a10', 'rx="3"') + [48, 70, 92].map(x => C(x, 432, 8, 'url(#gGold)')).join('');
       s += P('M254 352l42-24 42 24v86h-84z', 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M248 354l48-30 48 30', 'none', 'stroke="#3a2010" stroke-width="6" stroke-linejoin="round"') + C(296, 404, 18, '#f4ecd8') + clockFace(296, 404, 16, 5, 20)
-        + R(284, 360, 24, 22, '#0e0804', 'rx="2"') + Ln(280, 438, 280, 470, '#3a3e44', 1.4) + Ln(312, 438, 312, 486, '#3a3e44', 1.4) + P('M276 470h8l-1 12h-6zM308 486h8l-1 12h-6z', 'url(#gGold)');
+        + R(284, 360, 24, 22, '#0e0804', 'rx="2"') + Ln(280, 436, 280, 471, '#9aa2ac', 2.2, 'stroke-dasharray="2.4 1.4"') + Ln(312, 436, 312, 487, '#9aa2ac', 2.2, 'stroke-dasharray="2.4 1.4"') + R(274, 434, 44, 4, '#3a2010') + P('M276 470h8l-1 12h-6zM308 486h8l-1 12h-6z', 'url(#gGold)');
       return s + clockLight(-20, 160) + vignette();
     },
     door(st) {
