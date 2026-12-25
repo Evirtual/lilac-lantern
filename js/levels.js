@@ -460,6 +460,7 @@ const LevelData = [
       { id: 'trap', view: 'hatch', hit: [108, 468, 144, 80], sayAfter: { padlock: 'The padlock is off. No handle to lift the trapdoor by' } },
       { id: 'lockSpot', view: 'hatch', hit: [150, 504, 60, 50], go: 'padlock', hideAfter: 'padlock' },
       { id: 'board', view: 'hatch', hit: [252, 474, 66, 66], say: 'A loose board, lifted' },
+      { id: 'knifeDown', view: 'hatch', hit: [32, 380, 92, 52], showAfter: 'board', say: 'The palette knife. You are done with it' },   // put down where it was last used
       { id: 'ringSpot', view: 'hatch', hit: [262, 497, 47, 47], showAfter: 'board', glint: [285, 522] },
     ],
     steps: [
@@ -480,7 +481,7 @@ const LevelData = [
         hints: ['Something grimy wants cleaning.', 'The palette hanging on the wall.', 'Hold the wet rag and tap the palette.'] },
       { id: 'string', kind: 'use', act: 'cut', spot: 'canvases', item: 'knife', keep: true, say: 'The string parts. Colour tests on the back', locked: 'A stack of canvases, tied tight with string',
         hints: ['Something is tied up tight.', 'The canvases leaning by the shelf.', 'Hold the palette knife and tap the canvases.'] },
-      { id: 'board', kind: 'use', act: 'hook', spot: 'board', item: 'knife', keep: true, say: 'You prise the board up. An iron ring below', locked: 'A floorboard that rocks a little',
+      { id: 'board', kind: 'use', act: 'hook', spot: 'board', item: 'knife', say: 'You prise the board up. An iron ring below', locked: 'A floorboard that rocks a little',
         hints: ['A thin blade can lift what fingers can\u2019t.', 'A loose board by the trapdoor.', 'Hold the palette knife and tap the loose board.'] },
       { id: 'ring', kind: 'take', spot: 'ringSpot', item: 'ring', needs: ['board'], say: 'An iron ring with a hook. A handle?',
         hints: ['The board was hiding something.', 'Under the loose board.', 'Take the iron ring.'] },
@@ -662,7 +663,7 @@ const LevelData = [
       { id: 'c3', view: 'clocks', hit: [242, 150, 96, 96], say: 'Clock III. One hand as well' },
       { id: 'plate', view: 'clocks', hit: [136, 348, 88, 47], go: 'plate', goAfter: 'engrave' },
       // the engraving, close up through the glass
-      { id: 'words', view: 'plate', hit: [60, 236, 240, 168], say: 'Engraved: TO OPEN, A QUARTER TO FOUR' },
+      { id: 'words', view: 'plate', hit: [60, 236, 240, 168], say: 'Engraved: TO OPEN, A\u00a0QUARTER TO FOUR' },
       { id: 'case', view: 'clocks', hit: [130, 400, 100, 86], sayAfter: { hang: 'The tall clock ticks. Its case stands open' } },
       { id: 'windSpot', view: 'clocks', hit: [148, 491, 64, 47], showAfter: 'hang', glint: [180, 515] },
       { id: 'bell', view: 'clocks', hit: [22, 330, 90, 130], say: 'Watch cases on hooks, waiting for watches' },
@@ -690,7 +691,7 @@ const LevelData = [
         hints: ['One clock is missing a part.', 'The tall clock on the wall of clocks.', 'Hold the pendulum and tap the tall clock\u2019s case.'] },
       { id: 'windKey', kind: 'take', spot: 'windSpot', item: 'windKey', needs: ['hang'], say: 'A big winding key, at the bottom of the case',
         hints: ['The tall clock\u2019s case is open.', 'At the bottom of the tall clock.', 'Take the winding key.'] },
-      { id: 'engrave', kind: 'use', act: 'hold', spot: 'plate', item: 'loupe', keep: true, show: 'plate', say: 'Through the glass: TO OPEN, A QUARTER TO FOUR', locked: 'Tiny engraving under the clock face. Far too small to read',
+      { id: 'engrave', kind: 'use', act: 'hold', spot: 'plate', item: 'loupe', keep: true, show: 'plate', say: 'Through the glass: TO OPEN, A\u00a0QUARTER TO FOUR', locked: 'Tiny engraving under the clock face. Far too small to read',
         hints: ['Some writing here is very small.', 'The plate under the tall clock\u2019s face.', 'Hold the magnifying glass and tap the plate under the face.'] },
       { id: 'face', kind: 'solve', view: 'face', needs: ['engrave'], say: 'The hands click into place. The lock is free',
         pz: { type: 'dial', syms: [['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'], ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55']], start: [0, 0], answer: [3, 9] },

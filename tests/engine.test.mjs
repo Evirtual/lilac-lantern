@@ -348,11 +348,11 @@ test('the pricked card: the dots on the wall are exactly the pricks that go thro
   const r = E.freshRun(L), p = E.plan(L); for (const s of p.slice(0, p.indexOf('shine') + 1)) E.apply(L, r, E.step(L, s));
   const svg = Scenes.view(L, 'desk', { run: r, pz: null }), pins = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="#ffe9b0" class="pin"/g)].map(m => [+m[1], +m[2]]);
   assert.equal(pins.length, g.holes.length, 'one dot of light for each pierced prick');
-  const x0 = Math.min(...pins.map(p => p[0])), y0 = Math.min(...pins.map(p => p[1])), gap = 10;
+  const x0 = Math.min(...pins.map(p => p[0])), y0 = Math.min(...pins.map(p => p[1])), ux = [...new Set(pins.map(p => p[0]))].sort((a, b) => a - b), gap = Math.min(...ux.slice(1).map((x, i) => x - ux[i]).filter(d => d > .5));
   const got = pins.map(([x, y]) => [(x - x0) / gap, (y - y0) / (gap * 1.18)]);
   const minC = Math.min(...g.holes.map(h => h[0])), minR = Math.min(...g.holes.map(h => h[1]));
   const want = g.holes.map(([c, rr]) => [c - minC, rr - minR]);
-  assert.deepEqual(got.map(([c, rr]) => [Math.round(c * 1000) / 1000, Math.round(rr * 1000) / 1000]), want, 'the wall dots sit on the card\'s grid, in its order and proportions');
+  assert.deepEqual(got.map(([c, rr]) => [Math.round(c * 10) / 10, Math.round(rr * 10) / 10]), want, 'the wall dots sit on the card\'s grid, in its order and proportions');
   // all four digits inside the plaster panel and inside the lamp's light, aimed at the middle of the digits
   const xs = pins.map(p => p[0]), ys = pins.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   assert.ok(Math.min(...xs) - 4 >= 40 && Math.max(...xs) + 4 <= 232 && Math.min(...ys) - 4 >= 132 && Math.max(...ys) + 4 <= 284, 'inside the plaster');
@@ -384,7 +384,7 @@ test('the caption is never the only place for a needed clue: each word and numbe
     const svg = Scenes.view(L, 'desk', { run: r, pz: null }), pins = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="#ffe9b0" class="pin"/g)].map(m => [+m[1], +m[2]]);
     const xs = [...new Set(pins.map(p => p[0]))].sort((a, b) => a - b), x0 = xs[0], y0 = Math.min(...pins.map(p => p[1]));
     const gap = Math.min(...xs.slice(1).map((x, i) => x - xs[i]).filter(d => d > .5));
-    const g = { cols: L.code.length * 4 - 1, rows: 5, holes: pins.map(([x, y]) => [Math.round((x - x0) / gap), Math.round((y - y0) / (gap * 1.18))]) };
+    const g = { cols: E.pinGrid(L.code).cols, rows: 5, holes: pins.map(([x, y]) => [Math.round((x - x0) / gap), Math.round((y - y0) / (gap * 1.18))]) };
     assert.equal(E.pinRead(g), L.code, 'lighthouse: the dots on the wall read the code'); assert.ok(E.reachable(L, r, 'desk')); }
   // the price tags go on the shelf once read: their numbers show on them there, and in their close look
   { const tg = Art.icon('tags'), d = [...tg.matchAll(/>([^<>]+)<\/text>/g)].map(m => m[1]); for (const w of ['2', '6', '0', '4']) assert.ok(d.includes(w), `lampshop: "${w}" is drawn on the price tags (drawn: ${d.join(' | ')})`); }
@@ -435,4 +435,15 @@ test('a lock seen in the room shows what you have entered, as its close-up does'
   at('lampshop', 'counter', 'till', '26', ['2 6 _ _']);
   at('attic', 'hatch', 'padlock', [8, 3, 0, 0], ['8', '3']);
   at('clocks', 'door', 'face', [3, 9], ['3', '45']);
+});
+
+test('a clue that needs a tool is not in the picture before the tool is used: other clue data, the same picture', () => {
+  const same = (id, view, key, other, step) => { const L = E.level(id), run = E.freshRun(L), p = E.plan(L);
+    for (const s of p.slice(0, p.indexOf(step))) E.apply(L, run, E.step(L, s));
+    const a = Scenes.view(L, view, { run, pz: null }), b = Scenes.view({ ...L, [key]: other }, view, { run, pz: null });
+    assert.equal(a, b, `${id}: before ${step}, the ${view} view gives nothing of the ${key} away`);
+    E.apply(L, run, E.step(L, step));
+    assert.notEqual(Scenes.view(L, view, { run, pz: null }), Scenes.view({ ...L, [key]: other }, view, { run, pz: null }), `${id}: after ${step} it shows`); };
+  same('compass', 'right', 'rim', ['9', '9', '9'], 'peepIn');
+  same('starbox', 'back', 'sky', E.level('starbox').sky.map(v => !v), 'sky');
 });

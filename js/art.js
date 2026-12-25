@@ -138,8 +138,8 @@ const Art = (() => {
     // the lighthouse
     lampBody: () => lanternIcon(true, false, false),
     wick: () => '<ellipse cx="24" cy="36" rx="15" ry="6" fill="#5a626c"/><rect x="9" y="24" width="30" height="12" fill="url(#gSteel)"/><ellipse cx="24" cy="24" rx="15" ry="6" fill="#3a3e44"/><ellipse cx="24" cy="24" rx="11" ry="4" fill="#efe6d0"/><ellipse cx="24" cy="24" rx="7" ry="2.6" fill="none" stroke="#c8bca0" stroke-width="1.4"/><path d="M30 22c6-6 8-12 4-16" stroke="#efe6d0" stroke-width="3" fill="none" stroke-linecap="round"/>',
-    stencil: () => '<g transform="rotate(-8 24 24)"><rect x="6" y="12" width="36" height="24" rx="2" fill="#d8c8a0"/><rect x="6" y="12" width="36" height="24" rx="2" fill="none" stroke="#8a7650" stroke-width="1.2"/>' + pinCard(15, 5, 8.6, 18.8, 2.2) + '</g>',
-    projector: () => '<path d="M33 14L48 4v40L33 34z" fill="url(#gGlowWhite)" opacity=".45"/><g transform="translate(-6 0)">' + lanternIcon(true, true) + '</g><g transform="translate(29 13) scale(.5)"><rect x="0" y="0" width="22" height="42" rx="2" fill="#d8c8a0"/><rect x="0" y="0" width="22" height="42" rx="2" fill="none" stroke="#8a7650" stroke-width="1.6"/>' + pinCard(15, 5, 4.5, 2.8, 2.6, true) + '</g>',
+    stencil: () => '<g transform="rotate(-8 24 24)"><rect x="6" y="12" width="36" height="24" rx="2" fill="#d8c8a0"/><rect x="6" y="12" width="36" height="24" rx="2" fill="none" stroke="#8a7650" stroke-width="1.2"/>' + pinCard(Engine.pinGrid('0000').cols, 5, 8.6, 18.8, 1.75) + '</g>',
+    projector: () => '<path d="M33 14L48 4v40L33 34z" fill="url(#gGlowWhite)" opacity=".45"/><g transform="translate(-6 0)">' + lanternIcon(true, true) + '</g><g transform="translate(29 13) scale(.5)"><rect x="0" y="0" width="22" height="42" rx="2" fill="#d8c8a0"/><rect x="0" y="0" width="22" height="42" rx="2" fill="none" stroke="#8a7650" stroke-width="1.6"/>' + pinCard(Engine.pinGrid('0000').cols, 5, 4.5, 2.8, 2.1, true) + '</g>',
   };
   const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${(ICON[id] || ICON.pin)()}</svg>`;
 

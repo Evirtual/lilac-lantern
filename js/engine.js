@@ -34,11 +34,11 @@ const Engine = (() => {
     if (!r || !L.views[run.view]?.up) return r;
     return Math.max(r * 1.4, L.steps.some(s => s.kind === 'solve' && s.view === run.view) ? LOCK : CLOSE); };   // held up close a light reaches further, so a better light still shows as better
   // a card pricked all over in an even grid; only the pricks that make the code go right through.
-  // Each digit is 3 pricks wide and 5 high, one blank column between digits. The card, its picture and the dots on the wall all come from this
+  // Each digit is 3 pricks wide and 5 high, two blank columns between digits, so no two run together. The card, its picture and the dots on the wall all come from this
   const PIN_FONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001011001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111' };
-  const pinGrid = code => { const holes = []; [...code].forEach((d, i) => [...PIN_FONT[d]].forEach((b, k) => { if (b === '1') holes.push([i * 4 + k % 3, Math.floor(k / 3)]); }));
-    return { cols: code.length * 4 - 1, rows: 5, holes }; };
-  const pinRead = g => Array.from({ length: (g.cols + 1) / 4 }, (_, i) => { const bits = Array.from({ length: 15 }, (_, k) => g.holes.some(([c, r]) => c === i * 4 + k % 3 && r === Math.floor(k / 3)) ? '1' : '0').join('');
+  const pinGrid = code => { const holes = []; [...code].forEach((d, i) => [...PIN_FONT[d]].forEach((b, k) => { if (b === '1') holes.push([i * 5 + k % 3, Math.floor(k / 3)]); }));
+    return { cols: code.length * 5 - 2, rows: 5, holes }; };
+  const pinRead = g => Array.from({ length: (g.cols + 2) / 5 }, (_, i) => { const bits = Array.from({ length: 15 }, (_, k) => g.holes.some(([c, r]) => c === i * 5 + k % 3 && r === Math.floor(k / 3)) ? '1' : '0').join('');
     return Object.keys(PIN_FONT).find(d => PIN_FONT[d] === bits) ?? '?'; }).join('');
   // a spot shows once its step is done, and a pick-up is gone once taken (unless more is still to do there)
   const spotShown = (L, run, sp) => (!sp.showAfter || !!run.done[sp.showAfter]) && (!sp.hideAfter || !run.done[sp.hideAfter])
