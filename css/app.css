@@ -6,6 +6,7 @@
 h1,h2,h3,button{text-wrap:balance}
 html,body{height:100%;margin:0}
 /* a game, not a page: no pinch or double-tap zoom, and a double tap or long press never selects words or opens the copy menu */
+html,body{overscroll-behavior:none}   /* no pull to refresh, and no bounce, under a finger dragging the light */
 html{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* the browser gives an open dialog (the Menu) its own user-select:text, so it needs saying again */
 dialog,dialog:modal{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -101,6 +102,8 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
 /* a lock with wheels: a swipe turns a wheel, so the phone must not take it as a scroll */
 #scene:has(.pzk[aria-label^="Wheel"]){touch-action:none}
+/* in the dark, a finger drags the light */
+#scene.beam{touch-action:none}
 /* the room, then the darkness, then the warm light screened over both; isolated, so the light blends with those alone,
    as it did when all three were one picture */
 #stage{position:absolute;inset:0;isolation:isolate}

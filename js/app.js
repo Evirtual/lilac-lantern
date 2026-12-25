@@ -344,6 +344,8 @@ function drawScene() {
   $('scene').innerHTML = m.s; $('night').innerHTML = m.night; $('warm').innerHTML = m.glow;
   $('night').toggleAttribute('hidden', !m.night); $('warm').toggleAttribute('hidden', !m.glow);   // no layers, and no blending, in a lit room (an svg has no .hidden)
   $('scene').setAttribute('aria-label', L.views[run.view].name);
+  // in the dark with a light, a finger drags the light: the browser must not take the drag as a scroll
+  $('scene').classList.toggle('beam', E.isDark(L, run, run.view) && lightR(L, run) > 0);
   $('zoomOut').hidden = isWall(run.view);
   fitScene();
   const wi = L.walls.indexOf(run.view), wall = E.route(L, run.view).wall;
@@ -497,16 +499,35 @@ $('inspect').onclick = e => { if (e.target.id === 'inspect') $('inspect').hidden
 
 // the light follows the pointer (a little above a finger, so the finger doesn't hide it)
 let beamT = 0;
+// where a finger points in the picture. On a touch screen the light sits a little above the finger, so the finger
+// doesn't hide it; near the bottom of the room it comes down to the finger, so the bottom can be lit too
 function toView(e) {
   const sc = $('scene'), m = sc.getScreenCTM(); if (!m) return null;
-  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-  return [p.x, p.y - (e.pointerType === 'touch' ? 50 : 0)];
+  const v = $('view').getBoundingClientRect(), lift = e.pointerType === 'touch' ? 50 * Math.max(0, Math.min(1, (v.bottom - e.clientY) / 120)) : 0;
+  const p = new DOMPoint(e.clientX, e.clientY - lift).matrixTransform(m.inverse());
+  // and the light stays on the part of the picture that is on screen
+  const a = new DOMPoint(v.left, v.top).matrixTransform(m.inverse()), b = new DOMPoint(v.right, v.bottom).matrixTransform(m.inverse());
+  return [Math.max(a.x, Math.min(b.x, p.x)), Math.max(a.y, Math.min(b.y, p.y))];
 }
+// the light goes where the finger is: it glides there if the finger lands away from it, then follows the finger
+// directly; one move a frame however many the finger sends
+let beamAim = null, aimRaf = 0, drag = null;
+const beamOn = () => { const L = LV(), run = RUN(); return S.screen === 'play' && lightR(L, run) > 0 && E.isDark(L, run, run.view); };
 function moveBeam(e) {
-  const L = LV(), run = RUN();
-  if (S.screen !== 'play' || !lightR(L, run) || !E.isDark(L, run, run.view)) return;
-  const p = toView(e); if (p) setBeam(...p);
+  if (!beamOn()) return;
+  const p = toView(e); if (!p) return;
+  beamAim = p;
+  if (still()) { setBeam(...beamAim); return; }
+  if (!aimRaf) aimRaf = requestAnimationFrame(stepBeam);
 }
+function stepBeam() {
+  aimRaf = 0; if (!beamAim) return;
+  const dx = beamAim[0] - beam.x, dy = beamAim[1] - beam.y, d = Math.hypot(dx, dy);
+  if (d < 24) { setBeam(...beamAim); beamAim = null; return; }
+  setBeam(beam.x + dx * .4, beam.y + dy * .4); aimRaf = requestAnimationFrame(stepBeam);
+}
+// a tap acts where the finger is: the light gets there first
+const beamThere = () => { if (beamAim) { cancelAnimationFrame(aimRaf); aimRaf = 0; setBeam(...beamAim); beamAim = null; } };
 function setBeam(x, y) {
   beam = { x: Math.max(0, Math.min(VW, x)), y: Math.max(0, Math.min(VH, y)) };
   for (const id of ['bHole', 'bIn', 'bWarm']) { const c = $(id); if (c) { c.setAttribute('cx', beam.x); c.setAttribute('cy', beam.y); } }
@@ -516,8 +537,17 @@ function setBeam(x, y) {
   const s = L.steps.find(x => x.beam && !run.done[x.id] && (!x.lamp || run.held === x.lamp) && E.spot(L, x.spot).view === run.view && E.ready(L, run, x) && beamCovers(L, run, E.spot(L, x.spot)));
   if (s) beamT = setTimeout(() => { if (lightR(L, RUN())) tapSpot(s.spot); }, fast ? 0 : 650);
 }
-$('scene').addEventListener('pointermove', moveBeam);
-$('scene').addEventListener('pointerdown', moveBeam);
+$('scene').addEventListener('pointerdown', e => {
+  tappedUp = false;
+  if (!beamOn()) { drag = null; return; }
+  // a drag never becomes a tap (a finger's moves come here wherever it goes: touch keeps to where it went down)
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  moveBeam(e);
+});
+$('scene').addEventListener('pointermove', e => {
+  if (drag && e.pointerId === drag.id && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 12) drag.moved = true;
+  if (drag || e.pointerType !== 'touch') moveBeam(e);
+});
 // a wheel turns by a tap on the symbol wanted, or by a swipe: up brings the one below into the window, down the one above
 let swipe = null;
 $('scene').addEventListener('pointerdown', e => { const k = e.target.closest('.pzk[data-pz]'); swipe = k && /^Wheel/.test(k.getAttribute('aria-label')) ? { k: k.dataset.pz, y: e.clientY, used: false } : null; });
@@ -525,11 +555,25 @@ $('scene').addEventListener('pointermove', e => {
   if (!swipe) return; const dy = e.clientY - swipe.y;
   if (Math.abs(dy) > 22) { swipe.used = true; swipe.y = e.clientY; pressLock(swipe.k, dy < 0 ? 1 : -1); }
 });
-$('scene').addEventListener('click', e => {
+function sceneTap(t) {
   if (swipe && swipe.used) { swipe = null; return; }
   swipe = null;
-  const k = e.target.closest('[data-pz]'); if (k) { pressLock(k.dataset.pz, +(e.target.closest('[data-dir]')?.dataset.dir || 1)); return; }
-  const sp = e.target.closest('[data-spot]'); if (sp) tapSpot(sp.dataset.spot);
+  const k = t.closest('[data-pz]'); if (k) { pressLock(k.dataset.pz, +(t.closest('[data-dir]')?.dataset.dir || 1)); return; }
+  const sp = t.closest('[data-spot]'); if (sp) tapSpot(sp.dataset.spot);
+}
+// in the dark a finger taps as it lifts: after a quick flick of the light the browser takes the next tap for one that
+// stops a fling and sends no click. A drag lets go of the light and does nothing else
+let tappedUp = false;   // the click that follows a finger lifted is that same finger: already done
+$('scene').addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  tappedUp = true; if (d.moved) return;
+  beamThere(); sceneTap(e.target);
+});
+$('scene').addEventListener('pointercancel', () => { drag = null; });
+$('scene').addEventListener('click', e => {
+  if (tappedUp) { tappedUp = false; return; }   // done as the finger lifted
+  sceneTap(e.target);
 });
 $('inv').addEventListener('click', e => { const b = e.target.closest('[data-item]'); if (b) tapItem(b.dataset.item); });
 $('turnL').onclick = () => turn(-1);
