@@ -427,3 +427,12 @@ test('in the dark, a light held up to a lock lights all of it; no clue to search
     for (const s of L.steps.filter(s => s.beam)) assert.ok(!lockViews.has(E.spot(L, s.spot).view), `${L.id}.${s.id}: a clue found by light is not in a lock's close-up, where all is lit`);
   }
 });
+
+test('a lock seen in the room shows what you have entered, as its close-up does', () => {
+  const at = (id, view, step, v, want) => { const L = E.level(id), run = E.freshRun(L); run.pz[step] = { v };
+    const s = Scenes.view(L, view, { run, pz: null }); for (const w of want) assert.ok(s.includes('>' + w + '<'), `${id}: the ${step} in the ${view} view shows ${w}`); };
+  at('inn', 'door', 'latch', '09', ['0 9 _ _']);
+  at('lampshop', 'counter', 'till', '26', ['2 6 _ _']);
+  at('attic', 'hatch', 'padlock', [8, 3, 0, 0], ['8', '3']);
+  at('clocks', 'door', 'face', [3, 9], ['3', '45']);
+});
