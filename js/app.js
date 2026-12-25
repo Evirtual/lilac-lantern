@@ -461,7 +461,7 @@ async function useFx(it, sp, act, keep) {
   const L = LV(), run = RUN(), s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2;
   const how = actOf(it, act), [ox, oy] = how === 'turn' ? KEY_TIP : [.5, .5];   // a key is held by its tip at the hole, and turns about it
   const b = spotBox(L, run, sp), w1 = drawnSize(b, how === 'turn' ? 1.35 : 1), k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
-  const f = flyer(it, x0, y0, w0), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden';
+  const f = flyer(it, x0, y0, w0), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; if (!keep) slot.classList.remove('held');   // the hand is empty as the thing goes
   f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`;
   const at = `translate(${dx}px,${dy}px) scale(${k})`;
   await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
@@ -549,7 +549,9 @@ async function tapSpot(id) {
     }
     case 'escape': {
       busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false) : null;
-      SND.open(); drawAll(); cap(r.text); if (!still()) await wait(450); busy = false; escaped(); if (fin) setTimeout(fin, fast ? 0 : 900); break;   // the key stays turned in the lock until the celebration (700 ms on) covers it
+      SND.open(); cap(r.text); if (!still()) await wait(450); busy = false; escaped();
+      // the key stays turned in the shut lock until the celebration (700 ms on) covers the room; behind it the way out opens
+      const open = () => { if (fin) fin(); if (S.screen === 'play') drawAll(); }; if (fast) open(); else setTimeout(open, 900); break;
     }
     case 'wrong': SND.wrong(); shake(); cap(r.text); break;
     case 'locked': SND.wrong(); cap(r.text); break;
@@ -745,7 +747,7 @@ function escaped() {
   const nx = E.nextLevel(L), left = E.levelsOf(L.type).length - E.levelsOf(L.type).filter(x => S.esc[x.id]).length;
   setTimeout(() => celebrate(L, run, b, isBest).then(() => {
     $('dLine').textContent = `${E.fmtTime(run.elapsed)} \u00b7 ${run.hintsUsed === 0 ? 'no hints' : plural(run.hintsUsed, 'hint')}`;
-    $('dMore').textContent = nx ? `Next: ${nx.name}` : `That was the last level of ${E.TYPES[L.type].name.toLowerCase()} built so far${left ? '' : ', and you have escaped them all'}. More are coming.`;
+    $('dMore').textContent = nx ? `Next: ${nx.name}` : `That was the last ${E.TYPES[L.type].name} level built so far${left ? '' : ', and you have escaped them all'}. More are coming.`;
     $('dNext').textContent = nx ? 'Next level' : 'Other kinds';
     $('done').hidden = false; $('dNext').focus();
   }), fast ? 0 : 700);

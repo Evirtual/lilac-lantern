@@ -416,3 +416,14 @@ test('an item that changes shows the change, and a crescent has width', () => {
     assert.notEqual(radii[0], radii[1], `${id}: the crescent's two edges are on the same circle, so it has no width`);
   }
 });
+
+test('in the dark, a light held up to a lock lights all of it; no clue to search for by light is in a lock\'s close-up', () => {
+  for (const L of E.LEVELS.filter(L => L.type === 'dark')) {
+    const lockViews = new Set(L.steps.filter(s => s.kind === 'solve').map(s => s.view));
+    for (const v of lockViews) {
+      const run = E.freshRun(L); run.view = v; run.items = Object.keys(L.light).slice(0, 1);   // the weakest light the level starts with is enough
+      assert.ok(E.lightR(L, run) >= E.LOCK, `${L.id}.${v}: the whole lock is lit`);
+    }
+    for (const s of L.steps.filter(s => s.beam)) assert.ok(!lockViews.has(E.spot(L, s.spot).view), `${L.id}.${s.id}: a clue found by light is not in a lock's close-up, where all is lit`);
+  }
+});

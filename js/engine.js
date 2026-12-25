@@ -28,7 +28,11 @@ const Engine = (() => {
   // how far the light you carry reaches in the dark: the brightest thing you have (0: no light)
   // a light held up close to a lock lights a fair part of it: in a close-up it reaches at least CLOSE
   const CLOSE = 90;
-  const lightR = (L, run) => { const r = Math.max(0, ...Object.entries(L.light || {}).filter(([it]) => run.items.includes(it)).map(([, r]) => r)); return r && L.views[run.view]?.up ? Math.max(r, CLOSE) : r; };
+  // and held up to a lock you work (a keypad, wheels, buttons), it lights all of it: what you entered shows wherever your finger is
+  const LOCK = 320;
+  const lightR = (L, run) => { const r = Math.max(0, ...Object.entries(L.light || {}).filter(([it]) => run.items.includes(it)).map(([, r]) => r));
+    if (!r || !L.views[run.view]?.up) return r;
+    return Math.max(r, L.steps.some(s => s.kind === 'solve' && s.view === run.view) ? LOCK : CLOSE); };
   // a card pricked all over in an even grid; only the pricks that make the code go right through.
   // Each digit is 3 pricks wide and 5 high, one blank column between digits. The card, its picture and the dots on the wall all come from this
   const PIN_FONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001011001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111' };
@@ -62,7 +66,7 @@ const Engine = (() => {
     // a thing used up leaves the shelf; one kept goes back on it, let go, so it is not still in hand at the next lock
     if (s.kind === 'use') { if (!s.keep) run.items = run.items.filter(i => i !== s.item); if (run.held === s.item) run.held = null; }
     if (s.kind === 'use' && s.make) { run.items.push(s.make); run.held = s.make; }   // e.g. an empty can, filled at a tap
-    if (s.kind === 'combine') { run.items = run.items.filter(i => !s.items.includes(i)); run.items.push(s.make); run.held = s.make; }
+    if (s.kind === 'combine') { const at = Math.min(...s.items.map(i => run.items.indexOf(i)).filter(i => i >= 0)); run.items = run.items.filter(i => !s.items.includes(i)); run.items.splice(Math.min(at, run.items.length), 0, s.make); run.held = s.make; }   // the made thing takes the first part's place on the shelf
     if (s.escape) run.escaped = true;
     return s.say || '';
   }
@@ -207,7 +211,7 @@ const Engine = (() => {
   const fmtTime = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
   const nextLevel = L => levelsOf(L.type).find(x => x.n === L.n + 1) || null;
 
-  return { LEVELS, TYPES, TYPE_ORDER, PLANNED, CLOSE, pinGrid, pinRead, level, levelsOf, spot, step, freshRun, isDark, lightR, spotShown, spotHit, spotSay, spotsIn, canGo, route, viewOf,
+  return { LEVELS, TYPES, TYPE_ORDER, PLANNED, CLOSE, LOCK, pinGrid, pinRead, level, levelsOf, spot, step, freshRun, isDark, lightR, spotShown, spotHit, spotSay, spotsIn, canGo, route, viewOf,
     reachable, tap, combine, press, settle, pzState, symsOf, gridFlip, gridPresses, ready, nextStep, plan, hint, revealHint, fmtTime, nextLevel, apply };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
