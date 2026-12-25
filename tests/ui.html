@@ -283,6 +283,23 @@ function checkCard(sel, label) {
     await click($('enter')); ok(!root.dataset.move, 'still: no move'); eq(S().screen, 'levels', 'still: straight in');
   });
 
+  await t('a turn never shows anything empty or dark: in every frame the room covers its whole view, at full strength, both ways, upright and on its side', async () => {
+    for (const [w, h] of [[412, 915], [915, 412]]) {
+      await open(w, h); W.__ll.goPlay('inn'); W.__ll.fast = false; await sleep(300);
+      if (W.matchMedia('(prefers-reduced-motion: reduce)').matches) { W.__ll.fast = true; continue; }
+      for (const id of ['turnR', 'turnL']) {
+        const v = $('view').getBoundingClientRect(), from = W.__ll.run.view; let n = 0, bad = null;
+        const watch = new Promise(res => { const t0 = W.performance.now(); const f = () => {
+          const r = $('stage').getBoundingClientRect(), o = +W.getComputedStyle($('stage')).opacity; n++;
+          if (!bad && (r.left > v.left + 1 || r.right < v.right - 1 || r.top > v.top + 1 || r.bottom < v.bottom - 1 || o < .999))
+            bad = `${w}x${h} ${id} frame ${n}: the room at ${Math.round(r.left)}..${Math.round(r.right)} of ${Math.round(v.left)}..${Math.round(v.right)}, opacity ${o.toFixed(2)}`;
+          if (W.performance.now() - t0 < 700) W.requestAnimationFrame(f); else res(); }; W.requestAnimationFrame(f); });
+        $(id).click(); await watch;
+        ok(W.__ll.run.view !== from, `${w}x${h} ${id}: turned`); ok(n > 5, 'frames were watched'); ok(!bad, bad || ''); ok(!W.document.querySelector('#view>.ghost'), 'the old wall is gone after the turn');
+      }
+      W.__ll.fast = true;
+    }
+  });
   await t('swiping between doorways, nothing in them jumps as the next one takes over: the picture and words follow the row step by step', async () => {
     await open(412, 919);
     const box = $('doors'), frame2 = () => new Promise(r => W.requestAnimationFrame(() => W.requestAnimationFrame(r)));

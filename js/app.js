@@ -13,7 +13,7 @@ $('defsIn').innerHTML = Art.DEFS;
 
 // ---------- saved state ----------
 // v3: the game started over with new levels; saves from before are not carried over
-const blank = () => ({ v: 3, sound: true, glint: true, screen: 'home', type: 'rooms', cur: null, runs: {}, best: {}, esc: {}, hints: {} });
+const blank = () => ({ v: 3, sound: true, glint: true, dialSeen: false, screen: 'home', type: 'rooms', cur: null, runs: {}, best: {}, esc: {}, hints: {} });
 let S;
 function load() {
   try {
@@ -484,6 +484,9 @@ async function takeFx(it, b) {
   await anim(f, [{ transform: from }, { transform: from + ' translateY(-14px) scale(1.08)', offset: .25 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
   f.remove(); if (icon) icon.style.visibility = ''; slot.classList.add('pop');
 }
+// a copy of the room as it is now, laid over it, to fade or slide away while the room under it is drawn anew; laid after
+// the room, so every url() still finds the room's own patterns and masks
+function overOld() { const g = $('stage').cloneNode(true); g.removeAttribute('id'); g.className = 'ghost'; g.setAttribute('aria-hidden', 'true'); $('stage').after(g); return g; }
 async function moveTo(view, dir, from, keepCap) {
   const run = RUN(), sc = $('stage');   // the room moves with its darkness and light
   if (!keepCap) $('cap').classList.remove('on');   // a caption about where you were goes; one still true where you go stays
@@ -496,10 +499,16 @@ async function moveTo(view, dir, from, keepCap) {
     await anim(sc, dir === 'in' ? [{ transform: 'scale(.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }] : [{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.6,.4,1)' });
   } else {
     const d = dir === 'right' ? -1 : 1;
-    // a turn dims the room as it slides, never to black: a lit room never flashes dark between two walls
-    await anim(sc, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${d * 16}%)`, opacity: .3 }], { duration: 150, easing: 'ease-in' });
+    // a turn never shows anything empty or dark: the next wall is drawn first, under the old one, and the old one
+    // slides off and fades over it while the new one drifts in, a little larger than the screen so its edges never show.
+    // The old wall is a copy laid after the room, so the room's own patterns and masks are the ones every url() finds.
+    const ghost = overOld();
     run.view = view; drawScene(); save();
-    await anim(sc, [{ transform: `translateX(${-d * 16}%)`, opacity: .3 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 210, easing: 'ease-out' });
+    try {
+      await Promise.all([
+        anim(ghost, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${d * 16}%)`, opacity: 0 }], { duration: 300, easing: 'ease-in-out', fill: 'forwards' }),
+        anim(sc, [{ transform: `translateX(${-d * 4}%) scale(1.1)` }, { transform: 'translateX(0) scale(1)' }], { duration: 300, easing: 'ease-out' })]);
+    } finally { ghost.remove(); }
   }
 }
 let busy = false;
@@ -538,6 +547,9 @@ async function tapSpot(id) {
     case 'go': {
       busy = true; SND.tap(); await moveTo(r.go, 'in', mid); busy = false;
       await settleHere();
+      // wheels have no wrong answer to give: the first time you meet a set of them, the game says how they work, once
+      { const d = L.steps.find(x => x.kind === 'solve' && x.view === run.view && x.pz && x.pz.type === 'dial');
+        if (d && !run.done[d.id] && !S.dialSeen) { S.dialSeen = true; save(); cap('Turn the wheels. When they are right, it opens by itself', 4200); } }
       return;
     }
     case 'take': { const b = spotBox(L, run, sp); SND.take(); drawAll(); cap(r.text); busy = true; await takeFx(r.step.item, b); busy = false; break; }
@@ -550,9 +562,12 @@ async function tapSpot(id) {
     }
     case 'escape': {
       busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false) : null;
-      SND.open(); cap(r.text); if (!still()) await wait(450); busy = false; escaped();
-      // the key stays turned in the shut lock until the celebration (700 ms on) covers the room; behind it the way out opens
-      const open = () => { if (fin) fin(); if (S.screen === 'play') drawAll(); }; if (fast) open(); else setTimeout(open, 900); break;
+      SND.open(); if (r.text) cap(r.text); else $('cap').classList.remove('on');   // the name of the key you held is no longer true
+      // you see the way out open: the room fades over to the open door (lid, hatch), the key still turned in its lock on it,
+      // and stays a moment before the celebration (700 ms after escaped()) comes up over it
+      if (still()) { if (fin) fin(); drawAll(); }
+      else { await wait(250); const ghost = overOld(); drawAll(); if (fin) setTimeout(fin, 180); await anim(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in-out', fill: 'forwards' }); ghost.remove(); await wait(350); }
+      busy = false; escaped(); break;
     }
     case 'wrong': SND.wrong(); shake(); cap(r.text); break;
     case 'locked': SND.wrong(); cap(r.text); break;
@@ -596,17 +611,18 @@ async function settleHere() {
 }
 // a tap on the shelf: hold it; tap it again to look; tap another to put them together
 function tapItem(it) {
-  const L = LV(), run = RUN();
+  const L = LV(), run = RUN(), was = run.held;
   if (paused) return;
   if (run.held && run.held !== it) {
     const r = E.combine(L, run, run.held, it);
     // no match: you simply hold the other thing instead
     if (r.ok) { SND.solve(); drawAll(r.step.make); cap(r.text); setTimeout(settleHere, 900); }
-    else { SND.tap(); run.held = it; drawAll(); if (r.later) cap(r.text); }   // a pair that belongs together, but not yet, says why
+    else { SND.tap(); run.held = it; drawAll(); cap(r.later ? r.text : L.items[it].name); }   // a pair that belongs together, but not yet, says why; else the caption names what you now hold
     save(); return;
   }
   if (run.held === it) { openInspect(it); return; }
   run.held = it; SND.tap(); drawAll(); save();
+  if (it !== was) cap(L.items[it].name);   // the caption never names something you no longer hold
 }
 function openInspect(it) {
   const L = LV(), item = L.items[it];
