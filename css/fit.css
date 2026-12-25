@@ -26,7 +26,7 @@ body.bars[data-screen=play] #app,body.bars[data-screen=play] #play{background:tr
 /* ---------- a phone on its side: the room in the middle, full height; the controls at the sides ---------- */
 @media (orientation:landscape) and (max-height:620px){
   body[data-screen=play]{--appw:100vw}
-  body[data-screen=play] #app{--g:calc((100vw - var(--pw,240px)) / 2);--sl:max(12px,var(--bar-left));--sr:max(12px,var(--bar-right));--sb:var(--safe-bottom);--col:calc(var(--g) - 12px - max(var(--sl),var(--sr)));box-shadow:none}
+  body[data-screen=play] #app{--g:calc((100vw - var(--pw,240px)) / 2);--sl:max(12px,var(--safe-side));--sr:var(--sl);--sb:var(--safe-bottom);--col:calc(var(--g) - 12px - max(var(--sl),var(--sr)));box-shadow:none}
   body[data-screen=play] #view{bottom:0}
   body[data-screen=play] #view:after{background:linear-gradient(transparent calc(100% - 90px),#000a 100%)}
   /* the left side: Menu and Back, the level's name, the clock and Step back; the right side: Rules and Sound, the shelf, the hint */
@@ -73,7 +73,7 @@ body.bars[data-screen=play] #app,body.bars[data-screen=play] #play{background:tr
 
 /* ---------- a phone on its side: the hint note opens out, its three folds side by side; the celebration sized by height ---------- */
 @media (orientation:landscape) and (max-height:620px){
-  .dim{padding:10px}
+  .dim{padding:10px max(10px,calc(var(--safe-side) + 4px))}   /* + 4px: the note is drawn tilted, its corners reach a little past its box */
   .paper{width:min(100%,680px);padding:14px 18px 12px}
   .paper h2{font-size:18px}.paper .sub{margin:0 0 8px;font-size:13px}
   #tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px}

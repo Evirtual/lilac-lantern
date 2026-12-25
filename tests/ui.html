@@ -54,7 +54,7 @@ async function open(w, h, saved = null) {
   W.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
   await W.document.fonts.ready;
   W.__ll.fast = true;
-  if (BARS) { const s = W.document.documentElement.style; s.setProperty('--safe-area-inset-top', BARS[0] + 'px'); s.setProperty('--safe-area-inset-bottom', BARS[1] + 'px'); W.dispatchEvent(new W.Event('resize')); }
+  if (BARS) { const s = W.document.documentElement.style; s.setProperty('--safe-area-inset-top', BARS[0] + 'px'); s.setProperty('--safe-area-inset-bottom', BARS[1] + 'px'); if (BARS.length > 2) { s.setProperty('--safe-area-inset-left', BARS[2] + 'px'); s.setProperty('--safe-area-inset-right', BARS[3] + 'px'); } W.dispatchEvent(new W.Event('resize')); }
   await sleep(30);
 }
 const L = () => W.__ll.L, E = () => W.__ll.E, S = () => W.__ll.S, run = () => W.__ll.run;
@@ -686,6 +686,34 @@ function checkCard(sel, label) {
       eq(S().screen, 'home', `${where}: Back twice leads home`);
       ok(!shown($('rulesBtn')) && !shown($('backBtn')), `${where}: back on the main screen, the ? hides again`);
     }
+  });
+
+  await t('a phone on its side with the camera strip on one side: the game keeps the same room left and right, clear of it, and stays in the middle', async () => {
+    try { for (const [w, h] of [[919, 412], [740, 360]]) for (const [bl, br] of [[66, 0], [0, 66], [66, 48]]) {
+      BARS = [24, 24, bl, br]; await open(w, h);
+      const where = `${w}x${h}, sides ${bl}/${br}`, side = Math.max(12, bl, br), vw = W.innerWidth;
+      const gaps = el => { const r = rect(el); return [r.left, vw - r.right]; };
+      const even = (l, r, what) => ok(Math.abs(l - r) <= 1 && Math.min(l, r) >= Math.max(bl, br) - .5, `${where}: ${what} ${l.toFixed(1)} from the left and ${r.toFixed(1)} from the right, clear of the strip`);
+      // the main screen: the header buttons at the same distance from each edge, the name and the doorways in the middle
+      even(gaps($('menuBtn'))[0], gaps($('soundBtn'))[1], 'the header buttons sit');
+      ok(Math.abs(gaps($('menuBtn'))[0] - side) <= .5, `${where}: the header keeps the larger side's room, ${side}px`);
+      for (const [name, el] of [['the name', q('.title h1')], ['the doorways', $('doors')], ['Step in', $('enter')]]) { const r = rect(el); ok(Math.abs((r.left + r.right) / 2 - vw / 2) <= 1, `${where}: ${name} in the middle (centre ${((r.left + r.right) / 2).toFixed(1)} of ${vw})`); }
+      ok(rect(q('.door[data-i="0"]')).left >= Math.max(bl, br) - .5 && vw - rect(q('.door[data-i="2"]')).right >= Math.max(bl, br) - .5, `${where}: no doorway under the strip`);
+      // a level: the two side columns the same width and the same distance in, the background still to the edges
+      W.__ll.goPlay('inn'); await sleep(60);
+      checkLayout(where);
+      even(gaps($('menuBtn'))[0], gaps($('soundBtn'))[1], 'in a level, the header buttons sit');
+      even(gaps(q('.chips'))[0], gaps(q('.shelf'))[1], 'the clock and the shelf sit');
+      even(gaps(q('.edge.l'))[0], gaps(q('.edge.r'))[1], 'the turn arrows sit');
+      ok(Math.abs(rect(q('.chips')).width - rect(q('.shelf')).width) <= 1, `${where}: the two side columns are as wide as each other`);
+      const app = rect($('app')); ok(app.left <= .5 && app.right >= vw - .5, `${where}: the room's background runs to both edges (${app.left.toFixed(1)}..${app.right.toFixed(1)})`);
+      for (const s of qa('#inv .slot')) ok(rect(s).width >= 44, `${where}: a shelf slot stays big enough to tap (${rect(s).width.toFixed(1)}px)`);
+      // the layers over it: the hint note and the Menu, in the middle and clear of the strip
+      await click($('hintBtn')); await sleep(400);
+      { const [l, r] = gaps(q('#hints .paper')); even(l, r, 'the hint note sits'); } await click($('hintX')); await sleep(20);
+      await click($('menuBtn')); await sleep(400);
+      { const [l, r] = gaps(q('#menu .drawer')); even(l, r, 'the Menu sits'); } await click($('menuClose')); await sleep(20);
+    } } finally { BARS = null; }
   });
 
   await t('up to 600 wide the Menu fills the screen; wider, it is a panel in the middle that a click beside closes', async () => {

@@ -17,7 +17,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 #app{position:relative;height:100%;max-width:var(--appw);margin:0 auto;overflow:hidden;background:radial-gradient(90% 45% at 50% 8%,#4a2a63 0,#24152f 45%,var(--bg) 100%)}
 
 /* ---------- header: Menu and Back on the left, Sound on the right, the title in the middle ---------- */
-.top{position:absolute;z-index:20;left:0;right:0;top:0;height:var(--top);padding:var(--safe-top) max(12px,var(--bar-right)) 0 max(12px,var(--bar-left));display:grid;grid-template-columns:92px 1fr 92px;align-items:start;gap:6px;pointer-events:none}
+.top{position:absolute;z-index:20;left:0;right:0;top:0;height:var(--top);padding:var(--safe-top) max(12px,var(--safe-side)) 0;display:grid;grid-template-columns:92px 1fr 92px;align-items:start;gap:6px;pointer-events:none}
 .top>*{pointer-events:auto}
 .top .side{display:flex;gap:4px}.top .side.r{justify-content:flex-end}   /* the header's two button groups only: a doorway to the side is also .side, and a gap there would jump its words as the choice changes */
 .icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#1a1024b0;border:1px solid var(--line);color:var(--acc2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -139,10 +139,10 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 .lampword{position:absolute;right:0;bottom:-8px;width:86px;text-align:center;font:700 13px Rubik,sans-serif;color:var(--gold2);pointer-events:none}
 .lampword i{font-style:normal;color:var(--dim);font-weight:600}
 .grain{flex:none;height:12px;border-radius:4px;background:repeating-linear-gradient(90deg,#5a3418 0 40px,#6a4020 40px 80px);box-shadow:0 6px 12px #000a}
-.cover{position:absolute;inset:0;z-index:15;display:grid;place-items:center;padding:20px;background:linear-gradient(#000b calc(100% - 150px),#0000);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.cover{position:absolute;inset:0;z-index:15;display:grid;place-items:center;padding:20px max(20px,var(--safe-side));background:linear-gradient(#000b calc(100% - 150px),#0000);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 
 /* ---------- cards, the hint note, buttons ---------- */
-.dim{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(#000a calc(100% - 150px),#0000);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.dim{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px max(20px,calc(var(--safe-side) + 4px));background:linear-gradient(#000a calc(100% - 150px),#0000);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .card{width:min(100%,380px);padding:26px 22px 22px;border-radius:24px;text-align:center;background:linear-gradient(#2c1c3e,#170e22);border:1px solid #c48df055;box-shadow:0 30px 50px #000c}
 .card h2{margin:0 0 8px;font:400 24px/1.15 Bungee,sans-serif;color:var(--gold)}
 .card p{margin:6px 0;color:var(--dim)}
@@ -167,7 +167,7 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 /* ---------- the menu: a panel in the middle on a wide screen, the whole screen on a narrow one; always the same size ---------- */
 #menu{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:var(--ink)}
 #menu::backdrop{background:linear-gradient(#000a calc(100% - 150px),#0000);backdrop-filter:blur(3px)}
-.drawer{position:absolute;inset:max(16px,var(--bar-top)) 0 max(16px,var(--bar-bottom));margin:auto;width:min(520px,calc(100vw - 32px));max-height:720px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(#2c1c3e,#170e22 calc(100% - 70px),var(--nav));border:1px solid #c48df055;box-shadow:0 24px 70px #000c;border-radius:26px}
+.drawer{position:absolute;inset:max(16px,var(--bar-top)) 0 max(16px,var(--bar-bottom));margin:auto;width:min(520px,calc(100vw - 2 * max(16px,var(--safe-side))));max-height:720px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(#2c1c3e,#170e22 calc(100% - 70px),var(--nav));border:1px solid #c48df055;box-shadow:0 24px 70px #000c;border-radius:26px}
 #menu[open] .drawer{animation:menuRise .3s cubic-bezier(.2,1.1,.4,1)}
 /* up to 600px wide the Menu fills the screen, no strip of the game beside it; the X, Escape and back close it */
 /* filling the screen, its top row (title and X) sits on the header's line: both start at the safe zone */
@@ -221,7 +221,7 @@ kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;border
 .fast *,.fast *::before,.fast *::after{animation:none!important;transition:none!important}
 
 /* ---------- the escape celebration: full screen, then the card with the way on ---------- */
-#cel{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
+#cel{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:0 var(--safe-side);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(60% 50% at 50% 45%,color-mix(in srgb,var(--rc) 18%,#14081ee6),#000000f2)}
 #cel[hidden]{display:none}
 /* Android paints its bottom bar in the manifest's theme colour (--nav) and the page cannot change that, so every screen and
