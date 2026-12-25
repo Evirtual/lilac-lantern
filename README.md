@@ -92,9 +92,16 @@ by tapping through the screen, candle, lantern, match and torch light in the dar
 the clock, reload and a damaged or old save, the escape celebration (its time, hints and best lines, closing by tap and
 key), restart and reset with their confirm steps, sound from the header, M key and Menu, the Menu drawer, and layout at
 28 screen sizes (phones upright and on their side, tablets, open folding phones, laptops and monitors, from 280x653 to
-3440x1440), including that no control covers anything you can tap and that buttons and lock controls are at least 32px.
+3440x1440), and 7 more with the phone's own bars set as the Android app reports them (a Pixel 10 Pro's 66px over and
+36px under, a thin swipe bar, the three-button bar, none, on its side, a desktop), including that no control covers anything
+you can tap, that nothing tappable lies under the phone's bars, that the header and shelf start at the safe zone, and that
+buttons and lock controls are at least 32px.
 A layout test lists every fault at its size together; `tests/ui.html?only=layout` runs just those. Your saved
 game is put back afterwards.
+
+The phone's own bars: `css/safe-zone.css`, from arcade-kit and the same in every game, gives `--safe-top` and
+`--safe-bottom` (a small bar gets a gap, a tall one none, so a Pixel 10 Pro's 66px bar stays 66). The header starts at
+`--safe-top` and the shelf ends at `--safe-bottom`; the room takes the height between.
 
 Screen sizes: `css/fit.css`, loaded last, leaves the upright phone look alone. The picture shrinks on a short screen
 so the header, clock and shelf never sit over what you can tap (the blurred room fills its sides); a phone on its side

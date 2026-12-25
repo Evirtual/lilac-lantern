@@ -13,7 +13,7 @@ table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;bor
 <p>Plays the real app in a frame through its <code>?test</code> hook: the doorways on the main screen, the lantern path of
 levels, every level escaped by tapping through the screen, the celebration, light in the dark, the shelf, locks, hints, pause
 and the clock, reload and a damaged save, restart and reset with their confirm steps, sound and settings, the header and the
-Menu (the whole screen up to 600 wide, a panel in the middle when wider), and layout at 28 screen sizes from 280&times;653 to 3440&times;1440, including that nothing covers a thing you can tap (<code>?only=layout</code> runs just those).
+Menu (the whole screen up to 600 wide, a panel in the middle when wider), and layout at 28 screen sizes from 280&times;653 to 3440&times;1440 plus 7 with the phone's own bars set as the Android app reports them (a Pixel 10 Pro's 66/36, a thin swipe bar, three buttons, none, on its side, a desktop), including that nothing covers a thing you can tap (<code>?only=layout</code> runs just those).
 Your saved game is put back when the run ends. Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</code>.</p>
 <div id="sum">Running&hellip;</div>
 <table id="out"></table>
@@ -32,6 +32,12 @@ const q = s => W.document.querySelector(s), qa = s => [...W.document.querySelect
 const txt = id => $(id).textContent.trim();
 // soft: a layout test collects every fault at a size and reports them together, instead of stopping at the first
 let soft = null;
+// the phone's own bars, as the Android app reports them: [top, bottom] in css px, or null for a browser with none
+let BARS = null;
+// where the kit's safe zone (css/safe-zone.css) puts the game: a small bar gets a gap, a tall one none; below, a
+// three-button bar (over 36px) gets its gap back
+const safeTop = (bar, short) => Math.max(bar, Math.min(bar + (short ? 6 : 12), 60));
+const safeBottom = (bar, short) => { const g = short ? 6 : 12; return Math.max(bar, Math.min(bar + g, 36), Math.min(2 * bar - 36, bar + g)); };
 const ok = (c, m) => { if (c) return; if (soft) { if (!soft.includes(m)) soft.push(m); return; } throw new Error(m); };
 const ONLY = new URLSearchParams(location.search).get('only');   // ?only=layout runs just the tests whose names have that word
 const eq = (a, b, m) => { if (a !== b) throw new Error(`${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
@@ -48,6 +54,7 @@ async function open(w, h, saved = null) {
   W.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
   await W.document.fonts.ready;
   W.__ll.fast = true;
+  if (BARS) { const s = W.document.documentElement.style; s.setProperty('--safe-area-inset-top', BARS[0] + 'px'); s.setProperty('--safe-area-inset-bottom', BARS[1] + 'px'); W.dispatchEvent(new W.Event('resize')); }
   await sleep(30);
 }
 const L = () => W.__ll.L, E = () => W.__ll.E, S = () => W.__ll.S, run = () => W.__ll.run;
@@ -144,6 +151,8 @@ function checkPage(label) {
   if (sideways()) ok(Math.abs(mid(rect(q('.title'))) - mid(rect(q('.chips')))) <= 1 && rect(q('.title')).right <= (W.innerWidth - W.__ll.pw()) / 2 + 1, `${label}: sideways, the title sits in the left side`);
   else ok(Math.abs(mid(rect(q('.title'))) - axis) <= 1, `${label}: title on the middle line`);
   for (const el of [m, s, r, b]) ok(el.top >= 0 && el.left >= app.left - .5 && el.right <= app.right + .5, `${label}: header button on screen`);
+  const bt = BARS ? BARS[0] : 0, st = safeTop(bt, vh <= 480);
+  ok(Math.abs(m.top - st) <= .5, `${label}: the header starts at the safe zone, ${st}px under a ${bt}px bar (at ${m.top.toFixed(1)})`);
   return { m, s };
 }
 // in play: nothing leaves the screen, controls never cover each other, and nothing covers a thing you can tap
@@ -154,6 +163,9 @@ function checkLayout(label) {
     ['turn left', $('turnL')], ['turn right', $('turnR')], ['wall name', $('where')], ['shelf', $('inv')], ['hint lamp', $('hintBtn')]].filter(([, el]) => shown(el)).map(([n, el]) => [n, rect(el)]);
   const bar = rect(q('.top')); // on a desktop the top bar spans the window, the rest stays in the play column
   for (const [n, r] of parts) ok(inside(r, scr) && inside(r, /^header/.test(n) || n === 'title' && !sideways() ? bar : app, 1), `${label}: ${n} leaves the screen`);
+  const bt = BARS ? BARS[0] : 0, bb = BARS ? BARS[1] : 0, clear = { left: 0, right: vw, top: bt, bottom: vh - bb };
+  for (const [n, r] of parts) ok(inside(r, clear, 1), `${label}: ${n} reaches under the phone's bars (${r.top.toFixed(0)}..${r.bottom.toFixed(0)}, bars ${bt}/${bb})`);
+  if (!sideways()) { const g = rect(q('.shelf .grain')); ok(Math.abs(vh - g.bottom - safeBottom(bb, vh <= 480)) <= 1.5, `${label}: the shelf ends at the safe zone above a ${bb}px bar (${(vh - g.bottom).toFixed(1)}px from the bottom)`); }
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) ok(!overlap(parts[i][1], parts[j][1]), `${label}: ${parts[i][0]} overlaps ${parts[j][0]}`);
   ok(Math.abs(mid(rect($('where'))) - mid(app)) <= 1.5, `${label}: wall name on the middle line`);
   ok(Math.abs((rect($('turnL')).left - app.left) - (app.right - rect($('turnR')).right)) <= 1, `${label}: turn arrows mirror each other`);
@@ -163,6 +175,7 @@ function checkLayout(label) {
   for (const el of qa('#scene .hit')) {
     const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(k => +el.getAttribute(k)), p = onScreen(x + w / 2, y + h / 2);
     ok(p.x >= vr.left && p.x <= vr.right && p.y >= vr.top && p.y <= vr.bottom, `${label}: ${el.dataset.spot} is off the picture`);
+    ok(p.y >= clear.top && p.y <= clear.bottom, `${label}: ${el.dataset.spot} lies under the phone's bars`);
     const top = W.document.elementFromPoint(p.x, p.y);
     ok(top && top.closest('#scene'), `${label}: ${el.dataset.spot} is covered by ${top && (top.id || top.className || top.tagName)}`);
   }
@@ -661,8 +674,11 @@ function checkCard(sel, label) {
     [568, 320], [640, 360], [844, 390], [932, 430],
     [600, 960], [717, 512], [768, 1024], [841, 701], [1024, 768], [1024, 1366], [1366, 1024],
     [1024, 600], [1280, 800], [1366, 657], [1920, 1080], [2560, 1440], [3440, 1440]];
-  for (const [w, h] of SIZES) {
-    await t(`layout ${w}\u00d7${h}: main screen, the path, every view of every level, the shelf, hints, a closer look, paused, escaped, and the Menu`, async () => { soft = []; try {
+  // as the Android app reports its bars: a Pixel 10 Pro (66 over, 36 under), a thin swipe bar, the three-button bar, none, on its side, a desktop
+  const BAR_SIZES = [[412, 919, 66, 36], [393, 851, 24, 16], [360, 640, 24, 48], [344, 882, 40, 24], [360, 800, 0, 0], [851, 393, 24, 16], [1280, 800, 0, 0]];
+  for (const [w, h, bt, bb] of [...SIZES, ...BAR_SIZES]) {
+    BARS = bt == null ? null : [bt, bb];
+    await t(`layout ${w}\u00d7${h}${BARS ? ` with bars ${bt}/${bb}` : ''}: main screen, the path, every view of every level, the shelf, hints, a closer look, paused, escaped, and the Menu`, async () => { soft = []; try {
       await open(w, h);
       const home = checkPage('home');
       const app = rect($('app'));
@@ -741,6 +757,7 @@ function checkCard(sel, label) {
       }
       await closeMenu();
     } finally { const f = soft; soft = null; if (f.length) throw new Error(f.length + ' faults: ' + f.join(' | ')); } });
+    BARS = null;
   }
 
   await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; });   // unload the app before putting the saved game back
