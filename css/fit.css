@@ -14,7 +14,7 @@ body.bars[data-screen=play] #app,body.bars[data-screen=play] #play{background:tr
 @media (max-width:360px){.title small{letter-spacing:.1em}}
 @media (max-width:330px){
   .top{padding-left:8px;padding-right:8px;grid-template-columns:82px 1fr 82px;gap:4px}
-  .side{gap:2px}.icon{width:40px;height:40px;border-radius:12px}
+  .top .side{gap:2px}.icon{width:40px;height:40px;border-radius:12px}
   .title small{letter-spacing:.06em;font-size:10px}
   .shelf{padding-left:10px;padding-right:10px}.plank{gap:8px}
   #inv{gap:6px}

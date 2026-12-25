@@ -234,6 +234,33 @@ function checkCard(sel, label) {
     await click($('enter')); eq(S().type, 'dark', 'Step in takes the one in front');
   });
 
+  await t('swiping between doorways, nothing in them jumps as the next one takes over: the picture and words follow the row step by step', async () => {
+    await open(412, 919);
+    const box = $('doors'), frame2 = () => new Promise(r => W.requestAnimationFrame(() => W.requestAnimationFrame(r)));
+    // where each doorway's picture, name and words sit, against the doorway itself
+    const parts = () => qa('.door').map(d => { const top = rect(d).top; return ['.arch', 'b', 'p'].map(s => rect(d.querySelector(s)).top - top); });
+    box.style.scrollSnapType = 'none';   // a script's scroll would snap; a finger's moves the row in small steps, like these
+    const end = box.children[2].offsetLeft - (box.clientWidth - box.children[2].offsetWidth) / 2;
+    box.scrollLeft = 0; box.dispatchEvent(new W.Event('scroll')); await frame2();
+    let last = parts(), was = W.__ll.door, changes = 0, worst = 0, at = '';
+    for (let x = 4; x <= end; x += 4) {
+      box.scrollLeft = x; box.dispatchEvent(new W.Event('scroll')); await frame2();
+      const now = parts();
+      now.forEach((d, i) => d.forEach((y, j) => { const dy = Math.abs(y - last[i][j]); if (dy > worst) { worst = dy; at = `doorway ${i} ${['picture', 'name', 'words'][j]} at scroll ${x}`; } }));
+      if (W.__ll.door !== was) { changes++; was = W.__ll.door; }
+      last = now;
+    }
+    box.style.scrollSnapType = '';
+    eq(changes, 2, 'the row passed Puzzle boxes and reached Lights out');
+    ok(worst <= 1, `no part moves more than 1px in one 4px step of the row (most: ${worst.toFixed(2)}px, ${at})`);
+    // where the doorways stand side by side and a click picks one, the pictures stay put (the chosen one’s words rise, eased)
+    await open(1280, 800);
+    const pics = () => qa('.door .arch').map(a => { const r = rect(a); return [r.top, r.height]; });
+    const before = pics(); await click(qa('.door')[1]); await sleep(400);
+    const moved = Math.max(...pics().flatMap((p, i) => p.map((v, j) => Math.abs(v - before[i][j]))));
+    ok(moved <= .5, `wide: picking another doorway moves or resizes no picture (most: ${moved.toFixed(2)}px)`);
+  });
+
   await t('a kind shows its levels on a path: built levels open in turn, and the last stop says how many are built of those planned', async () => {
     await open(412, 915);
     await pickKind('rooms');

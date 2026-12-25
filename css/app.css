@@ -19,7 +19,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 /* ---------- header: Menu and Back on the left, Sound on the right, the title in the middle ---------- */
 .top{position:absolute;z-index:20;left:0;right:0;top:0;height:var(--top);padding:var(--safe-top) max(12px,var(--bar-right)) 0 max(12px,var(--bar-left));display:grid;grid-template-columns:92px 1fr 92px;align-items:start;gap:6px;pointer-events:none}
 .top>*{pointer-events:auto}
-.side{display:flex;gap:4px}.side.r{justify-content:flex-end}
+.top .side{display:flex;gap:4px}.top .side.r{justify-content:flex-end}   /* the header's two button groups only: a doorway to the side is also .side, and a gap there would jump its words as the choice changes */
 .icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#1a1024b0;border:1px solid var(--line);color:var(--acc2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .icon svg{width:22px;height:22px}
 .icon:active{transform:scale(.94)}
