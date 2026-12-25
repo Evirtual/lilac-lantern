@@ -1206,7 +1206,7 @@ const Scenes = (() => {
       s += Ln(56, 157, 100, 134, '#2a1a10', 1.2) + Ln(144, 157, 100, 134, '#2a1a10', 1.2) + C(100, 134, 2.4, '#8a6420') + dkHung(30, 156, 140, 116, 3) + R(30, 156, 140, 116, '#3a2414', 'rx="3"') + R(36, 162, 128, 104, '#efe6d0');
       const at = i => [40 + (i % 4) * 31, 166 + Math.floor(i / 4) * 33];
       st.L.stamps.forEach((n, i) => { s += postStamp(...at(i), n, i); });
-      const marks = st.L.glow.map(i => { const [x, y] = at(i); return R(x - 2, y - 2, 30, 33, '#c9a8ff', 'opacity=".6" rx="3"') + R(x - 3, y - 3, 32, 35, 'none', 'stroke="#fff" stroke-width="3" rx="3"') + C(x + 13, y + 10, 26, 'url(#gGlowUv)', 'opacity=".9" style="mix-blend-mode:screen"') + T(x + 13, y + 23, 12, '#fff', st.L.stamps[i], 'stroke="#2a0a5a" stroke-width="3" paint-order="stroke"'); }).join('');
+      const marks = st.L.glow.map(i => { const [x, y] = at(i); return R(x - 2, y - 2, 30, 33, '#c9a8ff', 'opacity=".6" rx="3"') + R(x - 3, y - 3, 32, 35, 'none', 'stroke="#fff" stroke-width="3" rx="3"') + C(x + 13, y + 10, 26, 'url(#gGlowUv)', 'opacity=".9" style="mix-blend-mode:screen"') + C(x + 13, y + 19, 9.5, '#1e0a40', 'stroke="#fff" stroke-width="1.4"') + T(x + 13, y + 19.6, 14, '#fff', st.L.stamps[i]); }).join('');
       if (done(st, 'stamps')) s += marks;
       else if (st.beam && st.run.held === 'uv') s += `<g mask="url(#mReveal)">${marks}</g>`;
       s += R(36, 162, 128, 104, 'url(#gGlass)');
