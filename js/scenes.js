@@ -145,7 +145,7 @@ const Scenes = (() => {
           + P('M122 470H248L292 566H82z', '#ffcf7a', 'opacity=".1" style="mix-blend-mode:screen" pointer-events="none"') + glow(190, 260, 160, 'Warm', .5)
           // the door, swung open into the room on its hinges
           + P('M122 116l50-12v380l-50-14z', 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M128 134l36-8v124l-36 6zM128 274l36-5v196l-36-8z', 'none', 'stroke="#1a0c04" stroke-opacity=".45" stroke-width="2"') + Ln(172, 104, 172, 484, '#1a0c04', 2, 'stroke-opacity=".6"')
-          + onLeaf([[122, 116], [172, 104], [172, 484], [122, 470]], { x: 122, y: 116, w: 126, h: 354 }, { x: 196, y: 222, w: 58, h: 126 }, innLock(true) + keyIn(st.L, 225.5, 320));
+          + onLeaf([[122, 116], [172, 104], [172, 484], [122, 470]], { x: 122, y: 116, w: 126, h: 354 }, { x: 196, y: 222, w: 58, h: 126 }, innLock(true) + keyIn(st.L, 226, 335));
       }
       else {
         s += shadow(220, 284, 26, 6) + innLock(bolt, st);
@@ -657,9 +657,9 @@ const Scenes = (() => {
             + [0, 1, 2, 3, 4].map(i => Ln(x + 8 + i * 15, y + 10 + (i * 23) % 50, x + 2 + i * 15, y + 22 + (i * 23) % 50, 'url(#gRain)', 1.1)).join('') + R(x, y, 74, 96, 'url(#gGlass)', 'rx="8" opacity=".5"')).join('')
           + R(94, 300, 172, 5, 'url(#gGold)', 'rx="2"') + [120, 240].map(x => R(x - 2, 304, 4, 10, '#8a6420')).join('') + R(94, 318, 172, 112, '#000', 'opacity=".18"')
           + R(94, 430, 172, 36, '#5a2236', 'filter="url(#fCloth)"') + R(94, 430, 172, 4, '#000', 'opacity=".4"') + Ln(94, 440, 266, 440, '#d6a94a', 1.5, 'stroke-opacity=".3"')
-          + glow(180, 140, 120, 'Warm', .7) + R(216, 126, 50, 340, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(216, 126, 3, 340, '#0008') + '</g>'
-          // the door's edge, slid back as far as its lock: the key still turned in it
-          + R(218, 286, 44, 62, 'url(#gSteel)', 'rx="5"') + R(231, 308, 18, 18, '#1a1e22', 'rx="2"') + R(224, 330, 32, 8, '#3a4048', 'rx="4"') + keyIn(st.L, 239.5, 318)
+          + glow(180, 140, 120, 'Warm', .7) + R(94, 126, 50, 340, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(141, 126, 3, 340, '#0008') + '</g>'
+          // the door slid left into the wall, 122 along, its lock edge still showing: the lock went with it, the key still turned in it
+          + R(96, 286, 44, 62, 'url(#gSteel)', 'rx="5"') + R(109, 308, 18, 18, '#1a1e22', 'rx="2"') + R(102, 330, 32, 8, '#3a4048', 'rx="4"') + keyIn(st.L, 117.5, 318)
           + P('M94 472H266L300 570H60z', '#ffcf7a', 'opacity=".08" style="mix-blend-mode:screen" pointer-events="none"');
       }
       else s += '<g>' + R(94, 126, 172, 340, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(120, 144, 120, 116, '#0a0c14') + R(120, 144, 120, 116, 'url(#gGlass)')
@@ -859,8 +859,10 @@ const Scenes = (() => {
           + [...Array(8)].map((_, i) => R(129 + i * 11.5, 260, 3, 18, '#0a0c0e', 'rx="1"') + R(126 + i * 11.5, 264 + (i * 13) % 12, 9, 4, '#9aa4ae', 'rx="1"')).join('')
           + C(140, 212, 2.2, up ? '#ffe08a' : '#3a3020') + C(163, 212, 2.2, up ? '#ffe08a' : '#3a3020') + C(186, 212, 2.2, up ? '#ffe08a' : '#3a3020') + C(209, 212, 2.2, up ? '#ffe08a' : '#3a3020')
           + dkQuad([[116, 198], [96, 190], [96, 296], [116, 284]], 'url(#gGrey)') + dkQuad([[116, 198], [96, 190], [96, 296], [116, 284]], '#000', 'opacity=".3"')
-          // the padlock, opened, left hanging on the cover's hasp
-          + R(92, 238, 6, 12, '#3a3e44', 'rx="1"') + P('M90 252v-6a5 5 0 0 1 10 0', 'none', 'stroke="#9aa4ae" stroke-width="2.4"') + R(86, 254, 16, 18, 'url(#gGold)', 'rx="3"') + C(94, 263, 1.8, '#3a2410');
+          // the padlock, opened, left hanging from the staple of the hasp on the cover's edge, its key still in it
+          + dkQuad([[96, 232], [104, 234], [104, 252], [96, 251]], '#5a6068') + P('M96 238h-6v9h6', 'none', 'stroke="#3a3e44" stroke-width="2.2"')
+          + P('M86 258v-8a5 5 0 0 1 10 0v2', 'none', 'stroke="#9aa4ae" stroke-width="2.4"') + shadow(88, 279, 8, 1.6, .4) + R(80, 258, 16, 18, 'url(#gGold)', 'rx="3"') + C(88, 266, 1.8, '#3a2410')
+          + '<g transform="translate(88 266) rotate(90) scale(.42) translate(-40.32 -19.2)">' + Art.icon('boardKey').replace(/<\/?svg[^>]*>/g, '') + '</g>';
       }
       // the prop table: a crown for the play, and the torch
       s += shadow(165, 470, 64, 6) + R(108, 352, 114, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(114, 362, 8, 106, 'url(#gWoodDk)') + R(208, 362, 8, 106, 'url(#gWoodDk)') + R(122, 380, 86, 4, 'url(#gWoodDk)')
@@ -1822,12 +1824,12 @@ const Scenes = (() => {
     if (!fn) return R(0, 0, W, H, '#111');
     let s = fn({ ...st, L, v: id });
     // a box lets you out through a little door in its face: the piece around the keyhole, cut from the box's own picture,
-    // swings open on its left hinge with the key (the star box: its star) still turned in it, and warm light shows inside
+    // swings open on its left hinge with the key still turned in it, and warm light shows inside
     const o = L.type === 'boxes' && st.run.done.out && L.steps.find(x => x.id === 'out'), sp = o && Engine.spot(L, o.spot);
     if (sp && sp.view === id) {
-      const cx = sp.hit[0] + sp.hit[2] / 2, cy = sp.hit[1] + sp.hit[3] / 2, d = { x: cx - 56, y: cy - 60, w: 112, h: 120 };
+      const cx = sp.hit[0] + sp.hit[2] / 2, cy = sp.hit[1] + sp.hit[3] / 2, [dx, dy, dw, dh] = exitDoor(L), d = { x: dx, y: dy, w: dw, h: dh };
       const shut = fn({ ...st, L, v: id, run: { ...st.run, done: { ...st.run.done, out: false } } });
-      const turned = L.id === 'starbox' ? P(Art.starPath(cx, cy, 15, 6.4, 5, 0).match(/d="([^"]+)"/)[1], 'url(#gGold)', 'stroke="#6a4a10" stroke-width="1"') : keyIn(L, cx, cy);
+      const turned = keyIn(L, cx, cy);   // the star box too: its star-headed key stays in the lock
       const pts = [[d.x, d.y], [d.x + d.w * .36, d.y - 12], [d.x + d.w * .36, d.y + d.h + 12], [d.x, d.y + d.h]];
       s += R(d.x - 2, d.y - 2, d.w + 4, d.h + 4, '#1a0e04', 'rx="3"') + R(d.x, d.y, d.w, d.h, '#2a1606') + glow(cx, cy, 80, 'Warm', 1) + glow(cx, cy, 40, 'Candle', .9)
         + `<clipPath id="boxLeaf"><rect x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" rx="3"/></clipPath>`
@@ -1836,6 +1838,23 @@ const Scenes = (() => {
     }
     return s;
   }
-  return { view, ALL };
+  // the way out of each level, in its own view's units: [x, y, w, h, the side it opens to]. A box's little door is cut
+  // just round its lock. The exit uncovers the open way from the side away from that one, as the door swings or slides.
+  const EXIT = { inn: [122, 116, 126, 354, 'l'], lampshop: [SHOP_DOOR.x, SHOP_DOOR.y, SHOP_DOOR.w, SHOP_DOOR.h, 'l'], train: [94, 126, 172, 340, 'l'],
+    theatre: [112, 132, 136, 338, 'l'], attic: [104, 462, 152, 84, 't'], post: [116, 128, 128, 372, 'l'], clocks: [116, 124, 128, 380, 'l'], lighthouse: [122, 134, 124, 360, 'l'] };
+  function exitDoor(L) {
+    if (EXIT[L.id]) return EXIT[L.id];
+    const o = L.steps.find(x => x.id === 'out'), h = Engine.spot(L, o.spot).hit;
+    return [h[0] - 14, h[1] - 12, h[2] + 28, h[3] + 24, 'l'];
+  }
+  // the key turned in the shut lock, the moment before the way opens (where the open drawings put it on the leaf)
+  const KEYAT = { inn: [226, 335], lampshop: [187.5, 350], train: [239.5, 318], post: [223.5, 328], clocks: [179.5, 358] };
+  function exitKey(L) {
+    const o = L.steps.find(x => x.id === 'out'); if (!o || !o.item || o.act) return '';
+    if (KEYAT[L.id]) return keyIn(L, ...KEYAT[L.id]);
+    if (L.type !== 'boxes') return '';
+    const h = Engine.spot(L, o.spot).hit; return keyIn(L, h[0] + h[2] / 2, h[1] + h[3] / 2);
+  }
+  return { view, ALL, exitDoor, exitKey };
 })();
 globalThis.Scenes = Scenes;

@@ -35,15 +35,15 @@ body.bars[data-screen=play] #app,body.bars[data-screen=play] #play{background:tr
   body[data-screen=play] .chips{left:var(--sl);right:auto;width:var(--col);top:calc(var(--top) + 52px);flex-direction:column;align-items:center;gap:6px}
   body[data-screen=play] .edge{z-index:6;bottom:var(--sb);height:56px;border-radius:16px;border:1px solid #ffffff1f}   /* over the shelf's column, which runs down to the corner */
   body[data-screen=play] .edge.l{left:var(--sl)}body[data-screen=play] .edge.r{right:var(--sr)}
-  body[data-screen=play] .under{left:var(--g);right:var(--g);bottom:var(--safe-bottom);padding:0 8px}
+  body[data-screen=play] .under{left:var(--g);right:var(--g);bottom:calc(var(--safe-bottom) + 14px);padding:0 8px}   /* clear of the fade into the bar colour at the foot of the screen */
   body[data-screen=play] #cap{font-size:15px}
   body[data-screen=play] .shelf{left:auto;right:var(--sr);top:calc(var(--top) - 2px);bottom:var(--sb);width:var(--col);height:auto;padding:0;justify-content:flex-start;gap:0;
     --slot:min(60px,calc((var(--col) - 10px) / 2))}
   body[data-screen=play] .plank{flex-direction:column;align-items:center;gap:0;height:100%}
   body[data-screen=play] #inv{flex:none;grid-template-columns:repeat(2,var(--slot));justify-content:center;gap:10px}
-  body[data-screen=play] .lamp{position:absolute;bottom:14px;right:58px;width:64px;height:64px;margin:0}   /* its word under it stays on the screen */
+  body[data-screen=play] .lamp{position:absolute;bottom:26px;right:58px;width:64px;height:64px;margin:0}   /* its word under it stays on the screen */
   body[data-screen=play] .lamp svg{width:32px;height:32px}
-  body[data-screen=play] .lampword{right:58px;bottom:-2px;width:64px}
+  body[data-screen=play] .lampword{right:58px;bottom:10px;width:64px}
   body[data-screen=play] .grain{display:none}
 }
 

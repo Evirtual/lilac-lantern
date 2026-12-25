@@ -300,6 +300,23 @@ function checkCard(sel, label) {
       W.__ll.fast = true;
     }
   });
+  await t('a step in or back never shows anything empty or dark: in every frame the new view covers the whole view at full strength, upright and on its side', async () => {
+    for (const [w, h] of [[412, 915], [915, 412]]) {
+      await open(w, h); W.__ll.goPlay('inn'); W.__ll.fast = true; await goTo('window'); W.__ll.fast = false; await sleep(300);
+      if (W.matchMedia('(prefers-reduced-motion: reduce)').matches) { W.__ll.fast = true; continue; }
+      for (const [what, act, to] of [['in', () => svgClick(spotEl('caddySpot')), 'caddy'], ['back', () => click($('zoomOut')), 'window']]) {
+        const v = $('view').getBoundingClientRect(); let n = 0, bad = null;
+        const watch = new Promise(res => { const t0 = W.performance.now(); const f = () => {
+          const r = $('stage').getBoundingClientRect(), o = +W.getComputedStyle($('stage')).opacity; n++;
+          if (!bad && (r.left > v.left + 1 || r.right < v.right - 1 || r.top > v.top + 1 || r.bottom < v.bottom - 1 || o < .999))
+            bad = `${w}x${h} ${what} frame ${n}: the view at ${Math.round(r.left)}..${Math.round(r.right)} x ${Math.round(r.top)}..${Math.round(r.bottom)} of ${Math.round(v.left)}..${Math.round(v.right)} x ${Math.round(v.top)}..${Math.round(v.bottom)}, opacity ${o.toFixed(2)}`;
+          if (W.performance.now() - t0 < 800) W.requestAnimationFrame(f); else res(); }; W.requestAnimationFrame(f); });
+        act(); await watch; await sleep(100);
+        eq(W.__ll.run.view, to, `${w}x${h}: stepped ${what}`); ok(n > 5, 'frames were watched'); ok(!bad, bad || ''); ok(!W.document.querySelector('#view>.ghost'), 'the old view is gone after');
+      }
+      W.__ll.fast = true;
+    }
+  });
   await t('swiping between doorways, nothing in them jumps as the next one takes over: the picture and words follow the row step by step', async () => {
     await open(412, 919);
     const box = $('doors'), frame2 = () => new Promise(r => W.requestAnimationFrame(() => W.requestAnimationFrame(r)));
@@ -335,7 +352,8 @@ function checkCard(sel, label) {
     eq(nodes.length, ls.length + (ls.length < E().PLANNED ? 1 : 0), 'a stop per built level, and one for what is still to come');
     const first = q('[data-level="inn"]');
     ok(!first.disabled && first.classList.contains('now'), 'level 1 is open and glows as the next');
-    eq(first.querySelector('b').textContent, 'The Lantern Inn', 'its name');
+    eq(first.querySelector('b').textContent.replace(/\u00a0/g, ' '), 'The Lantern Inn', 'its name');
+    ok(/Lantern\u00a0Inn$/.test(first.querySelector('b').textContent), 'its last two words kept together on one line');
     eq(first.querySelector('.s').textContent, 'Next to escape', 'its line');
     if (ls.length < E().PLANNED) { const soon = q('.node.soon'); eq(soon.querySelector('.s').textContent, `${ls.length} of ${E().PLANNED} built so far`, 'how many are built, plainly'); }
     eq(txt('tSub'), `0 of ${ls.length} escaped`, 'subtitle counts what is built');

@@ -359,8 +359,9 @@ function goLevels(type) {
   const nodes = ls.map(L => {
     const open = unlocked(L), b = S.best[L.id], r = S.runs[L.id];
     const cls = !open ? 'lock' : S.esc[L.id] ? 'done' : L === now ? 'now' : '';
-    const line = !open ? `Escape ${prevOf(L).name} first` : b ? `Best ${E.fmtTime(b.t)} \u00b7 ${b.h ? plural(b.h, 'hint') : 'no hints'}` : S.esc[L.id] ? 'Escaped' : r && !r.escaped && (r.elapsed || Object.keys(r.done).length) ? `In progress \u00b7 ${E.fmtTime(r.elapsed)}` : 'Next to escape';
-    return { html: `<button class="node ${cls}" data-level="${L.id}" ${open ? '' : 'disabled'}>${S.esc[L.id] ? LIT : ''}<span class="win">${thumbSvg(L, L.id)}</span><span class="n">${L.n}</span><b>${L.name}</b><span class="s">${line}</span></button>` };
+    const keep = n => n.replace(/ (\S+)$/, '\u00a0$1');   // no lone last word: "The Clockmaker's / Shop" cannot happen
+    const line = !open ? `Escape ${keep(prevOf(L).name)} first` : b ? `Best ${E.fmtTime(b.t)} \u00b7 ${b.h ? plural(b.h, 'hint') : 'no hints'}` : S.esc[L.id] ? 'Escaped' : r && !r.escaped && (r.elapsed || Object.keys(r.done).length) ? `In progress \u00b7 ${E.fmtTime(r.elapsed)}` : 'Next to escape';
+    return { html: `<button class="node ${cls}" data-level="${L.id}" ${open ? '' : 'disabled'}>${S.esc[L.id] ? LIT : ''}<span class="win">${thumbSvg(L, L.id)}</span><span class="n">${L.n}</span><b>${keep(L.name)}</b><span class="s">${line}</span></button>` };
   });
   if (ls.length < E.PLANNED) nodes.push({ html: `<div class="node soon" aria-label="More levels coming later: ${ls.length} of ${E.PLANNED} built so far"><span class="win"></span><span class="n">${ls.length + 1}</span><b>Coming later</b><span class="s">${ls.length} of ${E.PLANNED} built so far</span></div>` });
   const w = Math.min(412, $('levels').clientWidth || 412), xs = i => (i % 2 ? .68 : .32) * w, ys = i => 24 + i * STEP_Y, h = ys(nodes.length - 1) + 200;
@@ -493,10 +494,15 @@ async function moveTo(view, dir, from, keepCap) {
   if (still()) { run.view = view; drawScene(); save(); return; }
   if (dir === 'in' || dir === 'out') {
     const [x, y] = from || [VW / 2, VH / 2], o = `${(x - vb[0]) / vb[2] * 100}% ${(y - vb[1]) / vb[3] * 100}%`;
-    sc.style.transformOrigin = o;
-    await anim(sc, dir === 'in' ? [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.2)', opacity: 0 }] : [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.7)', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.4)' });
+    // as a turn: the new view is drawn first, never smaller than the screen, and the old one grows (in) or shrinks (out)
+    // and fades over it, so no frame shows anything empty or dark around or between them
+    const ghost = overOld(); ghost.style.transformOrigin = o; sc.style.transformOrigin = o;
     run.view = view; drawScene(); save();
-    await anim(sc, dir === 'in' ? [{ transform: 'scale(.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }] : [{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.6,.4,1)' });
+    try {
+      await Promise.all([
+        anim(ghost, dir === 'in' ? [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.2)', opacity: 0 }] : [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.7)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }),
+        anim(sc, dir === 'in' ? [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }] : [{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,.6,.4,1)' })]);
+    } finally { ghost.remove(); }
   } else {
     const d = dir === 'right' ? -1 : 1;
     // a turn never shows anything empty or dark: the next wall is drawn first, under the old one, and the old one
@@ -562,11 +568,25 @@ async function tapSpot(id) {
     }
     case 'escape': {
       busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false) : null;
-      SND.open(); if (r.text) cap(r.text); else $('cap').classList.remove('on');   // the name of the key you held is no longer true
+      SND.open(); $('cap').classList.remove('on');   // the name of the key you held is no longer true; its own words come once it is open
       // you see the way out open: the room fades over to the open door (lid, hatch), the key still turned in its lock on it,
       // and stays a moment before the celebration (700 ms after escaped()) comes up over it
       if (still()) { if (fin) fin(); drawAll(); }
-      else { await wait(250); const ghost = overOld(); drawAll(); if (fin) setTimeout(fin, 180); await anim(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in-out', fill: 'forwards' }); ghost.remove(); await wait(350); }
+      else {
+        await wait(250); const ghost = overOld(); drawAll();
+        // the key, turned, is part of the shut picture, so it is uncovered with its door; the flying one goes
+        const key = Scenes.exitKey(L); if (key) ghost.querySelector('svg').insertAdjacentHTML('beforeend', key); if (fin) fin();
+        // no half-and-half frame with two doors and two keys: each point shows the shut way or the open one. The shut way
+        // is uncovered from its latch side towards the side it opens to, then what is left of it (beyond the frame) fades
+        const [dx, dy, dw, dh, side] = Scenes.exitDoor(L), m = $('scene').getScreenCTM(), g = ghost.getBoundingClientRect();
+        const pt = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(m); return [p.x - g.left, p.y - g.top]; };
+        const [x0, y0] = pt(dx, dy), [x1, y1] = pt(dx + dw, dy + dh), W = g.width, H = g.height;
+        const hole = (a, b, c, d) => `polygon(0 0,${W}px 0,${W}px ${H}px,0 ${H}px,0 ${d}px,${a}px ${d}px,${c}px ${d}px,${c}px ${b}px,${a}px ${b}px,${a}px ${d}px,0 ${d}px)`;
+        const at = k => side === 't' ? hole(x0, y1 - (y1 - y0) * k, x1, y1) : side === 'r' ? hole(x0, y0, x0 + (x1 - x0) * k, y1) : hole(x1 - (x1 - x0) * k, y0, x1, y1);
+        await anim(ghost, [0, .25, .5, .75, 1].map(k => ({ clipPath: at(k) })), { duration: 460, easing: 'ease-in-out', fill: 'forwards' });
+        await anim(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); ghost.remove(); await wait(300);
+      }
+      if (r.text) cap(r.text);   // "Cool night air. You're out": said once the way stands open
       busy = false; escaped(); break;
     }
     case 'wrong': SND.wrong(); shake(); cap(r.text); break;
