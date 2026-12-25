@@ -946,8 +946,7 @@ const Scenes = (() => {
       // the ledge: a tray on the front legs, its top and its front
       s += R(70, 334, 220, 6, '#b07a48') + R(70, 340, 220, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(70, 350, 220, 4, '#0006') + R(70, 334, 220, 1.5, '#e8c89a', 'opacity=".5"');
       // the rag, hung over the front of the ledge
-      if (!done(st, 'rag')) s += P('M104 334c8-3 18 0 28-2s20-1 28 2l-2 8c1 10-1 20 2 30-8 4-16-2-24 1-8 3-16 0-24-3 2-10 0-22-6-30z', '#c8b48a', 'filter="url(#fCloth)"') + P('M106 342c14 2 34-2 50 0', 'none', 'stroke="#8a7650" stroke-width="1.4"')
-        + C(140, 356, 3, '#3a6ad8', 'opacity=".6"') + C(118, 362, 2.4, '#d83a2a', 'opacity=".6"');
+      if (!done(st, 'rag')) s += item('rag', 132, 350, 1.5, -6);   // the same crumpled cloth as on the shelf
       // the stool, spattered
       s += shadow(54, 502, 42, 6) + Ln(54, 410, 54, 490, '#4a2c16', 5) + Ln(24, 410, 16, 500, '#5a361d', 5) + Ln(84, 410, 92, 502, '#5a361d', 5) + Ln(22, 466, 88, 466, '#5a361d', 3)
         + E(54, 410, 40, 7, '#4a2c16') + E(54, 406, 40, 9, 'url(#gWoodLt)') + [['red', 42, 404], ['blue', 66, 408], ['yellow', 52, 402]].map(([c, x, y]) => E(x, y, 3.4, 1.6, paint[c], 'opacity=".85"')).join('');
@@ -1374,7 +1373,8 @@ const Scenes = (() => {
       s += R(104, 404, 152, 70, 'url(#gWoodLt)', `rx="3" filter="url(#fWoodV)"${oiled ? ' transform="translate(0 6)"' : ''}`) + R(104, 404, 152, 70, 'none', `rx="3" stroke="#1a0c04" stroke-opacity=".6" stroke-width="2"${oiled ? ' transform="translate(0 6)"' : ''}`)
         + R(164, oiled ? 442 : 436, 32, 8, 'url(#gGold)', 'rx="3"');
       // the tray of tiny screws, and the loupe
-      s += shadow(108, 352, 64, 4) + R(40, 326, 136, 30, '#2a2e34', 'rx="3"') + [...Array(18)].map((_, i) => C(50 + (i % 9) * 14, 334 + Math.floor(i / 9) * 13, 2 + (i % 3) * .6, '#c0c6cc')).join('');
+      // the tray of screws at the front edge of the bench, in front of the gear frame's foot and clear of it
+      s += shadow(94, 368, 64, 3) + R(30, 340, 128, 27, '#2a2e34', 'rx="3"') + R(30, 340, 128, 3, '#4a5058', 'rx="1.5"') + [...Array(16)].map((_, i) => C(40 + (i % 8) * 15.4, 348 + Math.floor(i / 8) * 11, 2 + (i % 3) * .6, '#c0c6cc')).join('');
       if (!done(st, 'loupe')) s += shadow(256, 340, 34, 5) + item('loupe', 256, 322, 1.45, -30);
       return s + clockLight(250, 214) + vignette();
     },

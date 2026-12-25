@@ -51,6 +51,15 @@ const Art = (() => {
     + `<ellipse cx="24" cy="37" rx="10.5" ry="6" fill="${tank ? '#e39a26' : '#25303a'}"/>`
     + (tank ? `<path d="M14.6 35.4h18.8" stroke="#ffd27a" stroke-width="1.4"/><ellipse cx="24" cy="39.4" rx="8" ry="2.6" fill="#b86a12"/>` : `<ellipse cx="24" cy="37" rx="10.5" ry="6" fill="#cfe0ea" opacity=".12"/>`)
     + `<ellipse cx="24" cy="37" rx="10.5" ry="6" fill="none" stroke="#5a4630" stroke-width="2"/><path d="M17.5 34.6c2-1.6 4-2 6-2" stroke="#fff" stroke-width="1.2" fill="none" opacity="${tank ? .7 : .5}"/><rect x="15" y="42" width="18" height="3" rx="1.2" fill="#5a4630"/>`;
+  // a crumpled cloth: a lumpy outline, folds in shadow with light along them, a corner hanging loose, paint smeared on it.
+  // wet: darker, a wet sheen, drips
+  const ragIcon = wet => { const [c, d, l] = wet ? ['#9a8a68', '#5e5034', '#b8aa88'] : ['#c8b48a', '#8a7650', '#ecdcb6'];
+    return '<path d="M9 30C7 22 13 15 20 16C23 10 31 9 35 14C41 13 44 20 40 25C44 30 40 37 34 36C31 41 23 42 19 38C13 40 8 36 9 30z" fill="' + c + '"/>'
+      + '<path d="M33 35C37 38 40 41 38.6 45C35 43.6 31.4 41.6 29 38.4z" fill="' + d + '"/>'
+      + '<path d="M14 25C19 22 23 28 30 24M19 33C24 29 29 33 35 28M25 15C24 20 28 23 34 21" fill="none" stroke="' + d + '" stroke-width="2.4" stroke-linecap="round"/>'
+      + '<path d="M14 23.4C19 20.4 23 26.4 30 22.4M19 31.4C24 27.4 29 31.4 35 26.4" fill="none" stroke="' + l + '" stroke-width="1.2" stroke-linecap="round"/>'
+      + '<path d="M26 30c3-1.6 6-1 8 1" fill="none" stroke="#3a6ad8" stroke-width="3" stroke-linecap="round" opacity=".75"/><path d="M13 29c2-2 4.4-2.2 6.4-1" fill="none" stroke="#d83a2a" stroke-width="2.6" stroke-linecap="round" opacity=".75"/><circle cx="31" cy="17.6" r="1.8" fill="#e6b030" opacity=".85"/>'
+      + (wet ? '<path d="M16 20C20 18 24 19 27 18" fill="none" stroke="#dff0ff" stroke-width="1.4" stroke-linecap="round" opacity=".6"/><path d="M18 41c0 3 2 5 2 5s2-2 2-5-2-4-2-4-2 1-2 4zM28 41c0 2 1.4 3.6 1.4 3.6s1.4-1.6 1.4-3.6-1.4-3-1.4-3-1.4 1-1.4 3z" fill="#9ad0ff"/>' : ''); };
   // a five-pointed star head, gold; short: one point left off (a gap where it goes)
   const starPath = (cx, cy, r1, r2, n, short) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? r2 : (short && i === 0 ? r2 : r1); d += (i ? 'L' : 'M') + f(cx + r * Math.cos(a)) + ' ' + f(cy + r * Math.sin(a)); } return '<path d="' + d + 'z" fill="url(#gGold)" stroke="#6a4a10" stroke-width="1"/>'; };
   const ICON = {
@@ -92,9 +101,9 @@ const Art = (() => {
     boardKey: () => '<g transform="rotate(20 24 24)"><rect x="6" y="18" width="13" height="12" rx="4" fill="#8a8478"/><circle cx="12.5" cy="24" r="2.4" fill="#2a2620"/><rect x="19" y="22.5" width="20" height="3" rx="1" fill="#8a8478"/><rect x="33" y="25" width="2.6" height="4.4" fill="#8a8478"/><rect x="36.8" y="25" width="2.4" height="3.4" fill="#8a8478"/></g>',
     fuse: () => `<g transform="rotate(-30 24 24)"><rect x="12" y="18" width="24" height="12" rx="3" fill="#bfe3ff" opacity=".6"/><rect x="8" y="17" width="7" height="14" rx="1.5" fill="#c0c6cc"/><rect x="33" y="17" width="7" height="14" rx="1.5" fill="#c0c6cc"/><path d="M15 24h18" stroke="#c46a3a" stroke-width="1.2"/></g>`,
     // the painter's attic
-    rag: () => '<path d="M8 14c8-4 14 2 22-2s10 0 12 4l-2 22c-6 4-12-2-20 2s-10 0-12-4z" fill="#e6e0d4"/><path d="M12 20c6 2 12-2 18 0M11 28c7 2 13-2 20 0" stroke="#b4aa98" stroke-width="1.6" fill="none"/><circle cx="30" cy="31" r="3" fill="#3a6ad8" opacity=".7"/><circle cx="18" cy="18" r="2.4" fill="#d83a2a" opacity=".7"/><circle cx="22" cy="33" r="1.8" fill="#e6b030" opacity=".8"/>',
+    rag: () => ragIcon(false),
     turps: () => '<rect x="12" y="14" width="24" height="28" rx="3" fill="url(#gSteel)"/><rect x="12" y="22" width="24" height="12" fill="#c8402a"/><path d="M16 28h16" stroke="#f4e8c8" stroke-width="2"/><rect x="18" y="8" width="12" height="7" rx="2" fill="#5a626c"/><path d="M14 16h20" stroke="#fff" stroke-width="1" opacity=".5"/>',
-    wetRag: () => '<path d="M8 14c8-4 14 2 22-2s10 0 12 4l-2 22c-6 4-12-2-20 2s-10 0-12-4z" fill="#a8a49a"/><path d="M12 20c6 2 12-2 18 0M11 28c7 2 13-2 20 0" stroke="#6e6a60" stroke-width="1.6" fill="none"/><circle cx="30" cy="31" r="3" fill="#3a6ad8" opacity=".5"/><circle cx="18" cy="18" r="2.4" fill="#d83a2a" opacity=".5"/><path d="M18 40c0 3 2 5 2 5s2-2 2-5-2-4-2-4-2 1-2 4zM30 38c0 2 1.4 3.6 1.4 3.6s1.4-1.6 1.4-3.6-1.4-3-1.4-3-1.4 1-1.4 3z" fill="#9ad0ff"/>',
+    wetRag: () => ragIcon(true),
     knife: () => '<g transform="rotate(-35 24 24)"><rect x="4" y="21" width="16" height="6" rx="3" fill="#7a4a2a"/><rect x="19" y="22.5" width="6" height="3" fill="#9aa4ae"/><path d="M25 21h14c4 0 6 2 6 3s-2 3-6 3H25z" fill="url(#gSteel)"/><path d="M27 23h12" stroke="#fff" stroke-width=".8" opacity=".6"/></g>',
     ring: () => '<ellipse cx="24" cy="26" rx="15" ry="13" fill="none" stroke="#2a2e34" stroke-width="6"/><ellipse cx="24" cy="26" rx="15" ry="13" fill="none" stroke="#5a626c" stroke-width="3"/><path d="M12 21a14 12 0 0 1 12-7.5" fill="none" stroke="#aab4be" stroke-width="1.6" stroke-linecap="round"/><rect x="20" y="36" width="8" height="7" rx="1.5" fill="#3a3e44"/>',
     // the beehive box
@@ -120,7 +129,7 @@ const Art = (() => {
     // the star box
     cloth: () => '<path d="M8 18c6-6 14 0 20-4s12-2 12 4l-2 18c-6 6-12 0-20 4S6 40 8 34z" fill="#5a7ac8"/><path d="M12 22c6 2 12-2 18 0M11 30c7 2 14-2 20 0" stroke="#3a5aa8" stroke-width="1.6" fill="none"/><path d="M28 14c4 6 2 16 10 22" stroke="#7a9ae8" stroke-width="1.4" fill="none" opacity=".7"/>',
     tip: () => '<path d="M24 6l9 26H15z" fill="url(#gGold)"/><path d="M24 6l9 26H15z" fill="none" stroke="#6a4a10" stroke-width="1.2"/><rect x="21" y="32" width="6" height="8" rx="1" fill="#b68a3a"/><path d="M24 10l-5 18" stroke="#fff" stroke-width="1.2" opacity=".5"/>',
-    body: () => '<g transform="rotate(-30 24 24)">' + starPath(13, 24, 11, 4.6, 5, 1) + '<path d="M10.3 20.3L13 13L15.7 20.3" fill="none" stroke="#fff4d0" stroke-width="1.8" stroke-dasharray="2 1.6"/><rect x="22" y="22" width="20" height="4" rx="1.2" fill="#e0b04a"/><rect x="34" y="25" width="3" height="6" fill="#e0b04a"/><rect x="38.5" y="25" width="2.6" height="4" fill="#e0b04a"/></g>',
+    body: () => '<g transform="rotate(-30 24 24)">' + starPath(13, 24, 11, 4.6, 5, 1) + '<rect x="9.6" y="12.6" width="6.8" height="7.4" rx="1.2" fill="url(#gGold)" stroke="#6a4a10" stroke-width="1"/><rect x="11.2" y="12.6" width="3.6" height="5.4" fill="#2a1a08"/><rect x="22" y="22" width="20" height="4" rx="1.2" fill="#e0b04a"/><rect x="34" y="25" width="3" height="6" fill="#e0b04a"/><rect x="38.5" y="25" width="2.6" height="4" fill="#e0b04a"/></g>',
     starKey: () => '<g transform="rotate(-30 24 24)">' + starPath(13, 24, 11, 4.6, 5, 0) + '<rect x="22" y="22" width="20" height="4" rx="1.2" fill="#e0b04a"/><rect x="34" y="25" width="3" height="6" fill="#e0b04a"/><rect x="38.5" y="25" width="2.6" height="4" fill="#e0b04a"/></g>',
     // the lighthouse
     lampBody: () => lanternIcon(true, false, false),
