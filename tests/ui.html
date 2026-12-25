@@ -278,6 +278,101 @@ function checkCard(sel, label) {
     eq(S().screen, 'home', 'back to the main screen');
   });
 
+  // ---- the level screen's fireflies and lanterns ----
+  // a lantern lit beside each level escaped, and only those; it covers none of the level's picture, number, name or words
+  const lanternsRight = (label) => {
+    for (const n of qa('#path .node')) {
+      const lit = n.querySelector('.lit'), done = n.classList.contains('done');
+      ok(!!lit === done, `${label}: ${n.dataset.level || 'soon'} ${done ? 'escaped, its lantern lit' : 'not escaped, no lantern'}`);
+      if (!lit) continue;
+      ok(lit.getAttribute('aria-hidden') === 'true', `${label}: the lantern is a picture only`);
+      ok(/^(Best |Escaped$)/.test(n.querySelector('.s').textContent), `${label}: the words already say ${n.dataset.level} is escaped (${n.querySelector('.s').textContent})`);
+      for (const c of n.children) if (c !== lit) ok(!overlap(rect(lit), rect(c)), `${label}: ${n.dataset.level}'s lantern clear of its ${c.className || c.tagName}`);
+    }
+  };
+  // every firefly's whole flight, against every stop's picture, number, name and words
+  const firefliesClear = (label) => {
+    const words = qa('#path .node').flatMap(n => [...n.children].filter(c => !c.classList.contains('lit')).map(c => [n.dataset.level || 'soon', c]));
+    const ffs = qa('.ff');
+    ok(ffs.length > 0, `${label}: fireflies`);
+    for (const f of ffs) {
+      const r = rect(f), cs = W.getComputedStyle(f), v = k => Math.abs(parseFloat(cs.getPropertyValue(k)) || 0), dx = Math.max(v('--ax'), v('--bx')), dy = Math.max(v('--ay'), v('--by'));
+      const fl = { left: r.left - dx, right: r.right + dx, top: r.top - dy, bottom: r.bottom + dy };
+      for (const [id, c] of words) ok(!overlap(fl, rect(c)), `${label}: a firefly's flight crosses ${id}'s ${c.className || c.tagName}`);
+      eq(cs.pointerEvents, 'none', `${label}: a firefly takes no taps`);
+    }
+    // behind: the path's own fireflies come before its line and its stops, the side ones are under the path
+    const p = $('path'); ok([...p.children].findIndex(c => !c.classList.contains('ff')) >= qa('#path .ff').length, `${label}: fireflies drawn before the path and the stops`);
+  };
+  await t('each level escaped has its lantern lit beside it, also from a save made before lanterns; none, some and all; covering nothing', async () => {
+    await open(412, 915);
+    for (const type of E().TYPE_ORDER) {
+      const ls = E().levelsOf(type);
+      for (const k of [0, 2, ls.length]) {
+        S().esc = {}; S().best = {};
+        ls.slice(0, k).forEach((L, i) => { S().esc[L.id] = 1; if (i % 2 === 0) S().best[L.id] = { t: 200 + i * 61, h: i }; });
+        await pickKind(type); await sleep(20);
+        eq(qa('#path .node .lit').length, k, `${type}, ${k} escaped: lanterns`);
+        lanternsRight(`${type}, ${k} of ${ls.length} escaped`);
+        await click($('backBtn'));
+      }
+    }
+    // a save from before this update: it never stored a lantern, only which levels were escaped
+    const b = E().levelsOf('boxes');
+    await open(412, 915, JSON.stringify({ v: 3, sound: true, glint: true, screen: 'levels', type: 'boxes', cur: null, runs: {}, best: { [b[0].id]: { t: 200, h: 0 } }, esc: { [b[0].id]: 1, [b[1].id]: 1 }, hints: {} }));
+    eq(S().screen, 'levels', 'an old save opens on its level screen');
+    eq(qa('#path .node .lit').length, 2, 'its two escaped levels have their lanterns lit');
+    lanternsRight('a save from before lanterns');
+  });
+
+  await t('the fireflies keep behind the path and clear of every name, time and lock line: upright, small, sideways and wide, none to all escaped', async () => {
+    for (const [w, h] of [[412, 915], [360, 640], [915, 412], [1280, 800]]) {
+      await open(w, h);
+      for (const type of E().TYPE_ORDER) for (const k of [0, 2, 99]) {
+        const ls = E().levelsOf(type); S().esc = {}; S().best = {};
+        ls.slice(0, k).forEach((L, i) => { S().esc[L.id] = 1; if (i % 2 === 0) S().best[L.id] = { t: 200 + i * 61, h: i }; });
+        await pickKind(type); await sleep(20);
+        firefliesClear(`${w}x${h} ${type}, ${Math.min(k, ls.length)} escaped`);
+        await click($('backBtn'));
+      }
+    }
+  });
+
+  // the rules a phone set to reduce motion would apply, applied here by hand (this page cannot ask the browser to pretend)
+  const reduceMotion = () => {
+    const css = [...W.document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } }).filter(r => r.media && /prefers-reduced-motion:\s*reduce/.test(r.media.mediaText)).flatMap(r => [...r.cssRules].map(x => x.cssText)).join('\n');
+    const st = W.document.createElement('style'); st.textContent = css; W.document.head.append(st); return st;
+  };
+  await t('with reduced motion the fireflies and the lanterns hold still, and still show', async () => {
+    await open(412, 915); W.__ll.fast = false;
+    S().esc = { [E().levelsOf('rooms')[0].id]: 1 };
+    await pickKind('rooms'); await sleep(30);
+    ok(qa('.ff').some(f => f.getAnimations().length) && q('.node .lit').getAnimations().length, 'moving, normally');
+    const st = reduceMotion(); await sleep(30);
+    for (const f of qa('.ff')) { eq(f.getAnimations().length, 0, 'a firefly holds still'); eq(W.getComputedStyle(f).opacity, '0.6', 'and still glows'); }
+    eq(q('.node .lit').getAnimations().length, 0, 'the lantern holds still');
+    eq(W.getComputedStyle(q('.node .lit')).opacity, '1', 'and is lit');
+    st.remove(); W.__ll.fast = true;
+  });
+
+  await t('behind the Menu and while the page is hidden, the level screen holds still, and moves again after', async () => {
+    await open(412, 915); W.__ll.fast = false;
+    S().esc = { [E().levelsOf('dark')[0].id]: 1 };
+    await pickKind('dark'); await sleep(30);
+    const MINE = ['ffFly', 'ffGlow', 'litFlick', 'pulse'];   // the screen's own motion, not a level picture's
+    const moving = () => W.document.getAnimations().filter(a => MINE.includes(a.animationName) && !a.effect.target.classList.contains('off'));
+    const states = () => new Set(moving().map(a => a.playState));
+    ok(moving().length > 10, 'fireflies, a lantern and the next level\u2019s glow are moving');
+    eq([...states()].join(), 'running', 'running at first');
+    await menu(); eq([...states()].join(), 'paused', 'paused behind the Menu');
+    await closeMenu(); eq([...states()].join(), 'running', 'running once the Menu closes');
+    Object.defineProperty(W.document, 'hidden', { configurable: true, get: () => true }); W.document.dispatchEvent(new W.Event('visibilitychange')); await sleep(10);
+    eq([...states()].join(), 'paused', 'paused while the page is hidden');
+    Object.defineProperty(W.document, 'hidden', { configurable: true, get: () => false }); W.document.dispatchEvent(new W.Event('visibilitychange')); await sleep(10);
+    eq([...states()].join(), 'running', 'running when it shows again');
+    W.__ll.fast = true;
+  });
+
   for (const id of LEVEL_IDS) {
     await t(`${id}: escaped by tapping through the screen, with the celebration, the card, and the level marked escaped`, async () => {
       await open(412, 915);

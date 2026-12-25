@@ -298,6 +298,39 @@ $('doorDots').addEventListener('click', e => { const b = e.target.closest('butto
 $('enter').onclick = () => { SND.tap(); goLevels(E.TYPE_ORDER[door]); };
 
 // one kind's levels, along a lantern path; the last stop says how many are still to come
+// a level escaped has its lantern lit beside it (the words under it already say so: Best, or Escaped)
+const LIT = '<span class="lit" aria-hidden="true"><svg viewBox="0 0 22 34" width="22" height="34"><path d="M11 0v5" stroke="#8a6a2a" stroke-width="2"/><path d="M5 6h12l-2 4H7z" fill="#8a6a2a"/><rect x="5" y="10" width="12" height="16" rx="2" fill="#ffd98a"/><path d="M5 10h12v16H5zM11 10v16" fill="none" stroke="#5a3e10" stroke-width="1.6"/><path d="M4 26h14l-2 4H6z" fill="#8a6a2a"/></svg></span>';
+// fireflies behind the path: two in the empty side of each level's row (the other column), drifting inside that space,
+// so never over a name or its words; on a screen wider than the path, a few more at the sides. Those scrolled out of
+// sight are paused
+let ffSeen = null;
+function fireflies(type, w, n, xs, ys) {
+  const bg = $('lvbg'); bg.className = $('path').className = '';
+  bg.classList.add(type); $('path').classList.add('path', type);
+  let seed = 7; const rnd = (a, b) => { seed = (seed * 9301 + 49297) % 233280; return a + seed / 233280 * (b - a); };
+  const one = (x, y, hw, hh) => `<i class="ff" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--t:${rnd(16, 28).toFixed(1)}s;--d:-${rnd(0, 20).toFixed(1)}s;--o:${rnd(.6, 1).toFixed(2)};--g:${rnd(2.5, 5).toFixed(1)}s;--e:-${rnd(0, 4).toFixed(1)}s;--ax:${rnd(-hw, hw).toFixed(0)}px;--ay:${rnd(-hh, hh).toFixed(0)}px;--bx:${rnd(-hw, hw).toFixed(0)}px;--by:${rnd(-hh, hh).toFixed(0)}px"></i>`;
+  // the free side of a row: across, between the level's own words (75 px either side of it) and the screen's edge;
+  // down, from the bottom of the words of the level above to the top of the level below, as drawn (a long name or lock line takes two lines)
+  const P = $('path').getBoundingClientRect(), nodes = [...$('path').querySelectorAll('.node')], edge = (el, k) => el.getBoundingClientRect()[k] - P.top;
+  const bottomOf = n => Math.max(...[...n.children].map(c => edge(c, 'bottom')));
+  const topOf = n => Math.min(edge(n, 'top'), ...[...n.children].map(c => edge(c, 'top')));   // its number sits above its window
+  let f = '';
+  for (let i = 0; i < n; i++) {
+    const c = w - xs(i), room = Math.abs(c - xs(i)) - 75 - 16, hw = Math.max(0, Math.min(46, room - 11));
+    const top = (i ? bottomOf(nodes[i - 1]) : 0) + 14, bot = (i + 1 < n ? topOf(nodes[i + 1]) : ys(i) + 200) - 14, fly = 18, gap = bot - top - 2 * (fly + 11);
+    if (room < 22 || gap < 0) continue;
+    // four to a row (fewer where it is short), spread down the free side, each drifting a little way inside it
+    const k4 = Math.max(1, Math.min(4, Math.floor(gap / 40) + 1));
+    for (let k = 0; k < k4; k++) f += one(c + (k % 2 ? 1 : -1) * hw / 3, top + fly + 11 + (k4 > 1 ? k * gap / (k4 - 1) : gap / 2), hw * .6, fly);
+  }
+  $('path').insertAdjacentHTML('afterbegin', f);   // first, so the path's line and the levels are drawn over them
+  // wide screens: the sides, outside the path's column
+  const side = ($('levels').clientWidth - w) / 2; let g = '';
+  if (side >= 70) for (let k = 0; k < 6; k++) { const left = k % 2 === 0, x = left ? rnd(20, side - 30) : side + w + rnd(30, side - 20); g += one(x, rnd(80, ($('levels').clientHeight || 600) - 80), 24, 40); }
+  bg.innerHTML = g;
+  if (ffSeen) ffSeen.disconnect();
+  if ('IntersectionObserver' in window) { ffSeen = new IntersectionObserver(es => { for (const e of es) e.target.classList.toggle('off', !e.isIntersecting); }, { root: $('pathwrap') }); for (const el of $('path').querySelectorAll('.ff')) ffSeen.observe(el); }
+}
 const STEP_Y = 220;
 function goLevels(type) {
   S.type = type; show('levels');
@@ -307,8 +340,8 @@ function goLevels(type) {
   const nodes = ls.map(L => {
     const open = unlocked(L), b = S.best[L.id], r = S.runs[L.id];
     const cls = !open ? 'lock' : S.esc[L.id] ? 'done' : L === now ? 'now' : '';
-    const line = !open ? `Escape ${prevOf(L).name} first` : b ? `Best ${E.fmtTime(b.t)} \u00b7 ${b.h ? plural(b.h, 'hint') : 'no hints'}` : r && !r.escaped && (r.elapsed || Object.keys(r.done).length) ? `In progress \u00b7 ${E.fmtTime(r.elapsed)}` : 'Next to escape';
-    return { html: `<button class="node ${cls}" data-level="${L.id}" ${open ? '' : 'disabled'}><span class="win">${thumbSvg(L, L.id)}</span><span class="n">${L.n}</span><b>${L.name}</b><span class="s">${line}</span></button>` };
+    const line = !open ? `Escape ${prevOf(L).name} first` : b ? `Best ${E.fmtTime(b.t)} \u00b7 ${b.h ? plural(b.h, 'hint') : 'no hints'}` : S.esc[L.id] ? 'Escaped' : r && !r.escaped && (r.elapsed || Object.keys(r.done).length) ? `In progress \u00b7 ${E.fmtTime(r.elapsed)}` : 'Next to escape';
+    return { html: `<button class="node ${cls}" data-level="${L.id}" ${open ? '' : 'disabled'}>${S.esc[L.id] ? LIT : ''}<span class="win">${thumbSvg(L, L.id)}</span><span class="n">${L.n}</span><b>${L.name}</b><span class="s">${line}</span></button>` };
   });
   if (ls.length < E.PLANNED) nodes.push({ html: `<div class="node soon" aria-label="More levels coming later: ${ls.length} of ${E.PLANNED} built so far"><span class="win"></span><span class="n">${ls.length + 1}</span><b>Coming later</b><span class="s">${ls.length} of ${E.PLANNED} built so far</span></div>` });
   const w = Math.min(412, $('levels').clientWidth || 412), xs = i => (i % 2 ? .68 : .32) * w, ys = i => 24 + i * STEP_Y, h = ys(nodes.length - 1) + 200;
@@ -318,6 +351,7 @@ function goLevels(type) {
   $('path').style.height = h + 'px';
   $('path').innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="height:${h}px" aria-hidden="true"><path d="${d}" fill="none" stroke="#ffcf7a" stroke-opacity=".38" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/></svg>`
     + nodes.map((n, i) => n.html.replace(/^<(button|div) class="node/, `<$1 style="left:${xs(i)}px;top:${ys(i)}px" class="node`)).join('');
+  fireflies(type, w, nodes.length, xs, ys);
   const nowEl = now && $('path').querySelector(`[data-level="${now.id}"]`);
   $('pathwrap').scrollTop = nowEl ? Math.max(0, nowEl.offsetTop - 120) : 0;
 }
@@ -609,7 +643,7 @@ function stopClock() { clearInterval(tick); tick = 0; }
 function setPause(p) { paused = p; $('pauseCover').hidden = !p; if (p) { stopClock(); save(); $('resume').focus(); } else startClock(); }
 $('pauseBtn').onclick = () => setPause(true);
 $('resume').onclick = () => setPause(false);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { stopClock(); save(); } else startClock(); });
+document.addEventListener('visibilitychange', () => { document.body.classList.toggle('away', document.hidden); if (document.hidden) { stopClock(); save(); } else startClock(); });
 
 // ---------- escaped ----------
 function escaped() {

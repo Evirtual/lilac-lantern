@@ -74,6 +74,27 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 /* the path scrolls under the see-through top bar, so the glow round the next level is never cut flat */
 .pathwrap{height:100%;overflow-y:auto;overscroll-behavior:contain;padding-top:var(--top)}
 .path{position:relative;margin:0 auto;width:100%;max-width:412px}
+/* behind the path, fireflies in each kind's colour. Each is one ready-drawn soft dot, moved by transform and opacity alone,
+   so it is painted once and only moved after; the base under them never changes. They keep to the spaces beside the
+   levels (and, on a wide screen, the sides), never over a name, a time or a lock's words */
+#lvbg{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1b1132,#170e27 55%,var(--nav))}
+#lvbg.boxes{background:linear-gradient(#1f1424,#170f1f 55%,var(--nav))}
+#lvbg.dark{background:linear-gradient(#07050b,#0a0710 60%,var(--nav))}
+#lvbg:not(.dark)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:radial-gradient(70% 60% at 50% 100%,color-mix(in srgb,var(--ff) 8%,transparent),transparent)}
+#lvbg,.path{--ff:#ffcf7a}#lvbg.boxes,.path.boxes{--ff:#f5d48a}#lvbg.dark,.path.dark{--ff:#d8ff9a}
+.pathwrap{position:relative}
+.ff{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;pointer-events:none;opacity:0;will-change:transform,opacity;
+  background:radial-gradient(var(--ff) 0 2px,color-mix(in srgb,var(--ff) 33%,transparent) 3px,transparent 70%);animation:ffFly var(--t) ease-in-out var(--d) infinite,ffGlow var(--g) ease-in-out var(--e) infinite}
+@keyframes ffFly{0%,100%{transform:translate(0,0)}33%{transform:translate(var(--ax),var(--ay))}66%{transform:translate(var(--bx),var(--by))}}
+@keyframes ffGlow{0%,100%{opacity:.12}50%{opacity:var(--o)}}
+/* a level escaped has its lantern lit, to the left of its window */
+.node .lit{position:absolute;top:58px;left:calc(50% - 86px);width:22px;height:34px;will-change:opacity;animation:litFlick 3.2s ease-in-out infinite}
+.node .lit::before{content:"";position:absolute;left:-18px;top:-10px;width:58px;height:58px;border-radius:50%;background:radial-gradient(#ffcf7a66,#ffcf7a00 70%)}
+.node .lit svg{position:relative;display:block}
+@keyframes litFlick{0%,100%{opacity:.8}40%{opacity:1}60%{opacity:.88}}
+/* behind the Menu, and while the page is hidden, the level screen holds still; a firefly scrolled out of sight too */
+.ff.off,body:is(:has(#menu[open]),.away) :is(.ff,.node .lit),body:is(:has(#menu[open]),.away) .node.now:before{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.ff,.node .lit{animation:none}.ff{opacity:.6}}
 .path>svg{position:absolute;left:0;top:0;width:100%;pointer-events:none}
 .node{position:absolute;width:150px;margin-left:-75px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .node .win{position:relative;width:104px;height:104px;border-radius:50%;overflow:hidden;border:5px solid #3a2516;box-shadow:0 0 0 2px #c49a5a55,0 12px 24px #000c;background:#000}
@@ -85,8 +106,9 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .node.done span.s{color:var(--gold2)}
 .node.now .win{box-shadow:0 0 0 3px var(--gold2)}
 /* the glow pulses on a layer of its own under the window: on the window itself it painted the picture inside again every frame */
-.node.now:before{content:"";position:absolute;left:50%;top:0;width:104px;height:104px;margin-left:-52px;border-radius:50%;will-change:transform;box-shadow:0 0 40px 10px #ffcf7a88;animation:pulse 2.2s ease-in-out infinite;pointer-events:none}
-@keyframes pulse{50%{box-shadow:0 0 54px 16px #ffcf7aaa}}
+.node.now:before{content:"";position:absolute;left:50%;top:0;width:104px;height:104px;margin-left:-52px;border-radius:50%;will-change:transform,opacity;box-shadow:0 0 54px 16px #ffcf7aaa;animation:pulse 2.2s ease-in-out infinite;pointer-events:none}
+/* drawn once at its brightest; it breathes by opacity and scale alone, so the compositor runs it and the page is not restyled every frame */
+@keyframes pulse{0%,100%{opacity:.6;transform:scale(.93)}50%{opacity:1;transform:scale(1)}}
 .node.now b{color:var(--gold2)}
 .node.lock .win svg{filter:grayscale(1) brightness(.35)}
 .node.lock .win:after{content:"";position:absolute;inset:0;background:center/34px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3b2d4' stroke-width='2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E")}
