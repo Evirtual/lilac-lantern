@@ -170,7 +170,8 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 .drawer{position:absolute;inset:max(16px,var(--bar-top)) 0 max(16px,var(--bar-bottom));margin:auto;width:min(520px,calc(100vw - 32px));max-height:720px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(#2c1c3e,#170e22 calc(100% - 70px),var(--nav));border:1px solid #c48df055;box-shadow:0 24px 70px #000c;border-radius:26px}
 #menu[open] .drawer{animation:menuRise .3s cubic-bezier(.2,1.1,.4,1)}
 /* up to 600px wide the Menu fills the screen, no strip of the game beside it; the X, Escape and back close it */
-@media (max-width:600px){.drawer{inset:0;width:100%;max-height:none;padding-top:var(--bar-top);border:0;border-radius:0;box-shadow:none}#menu[open] .drawer{animation:drawIn .28s cubic-bezier(.2,.8,.3,1)}}
+/* filling the screen, its top row (title and X) sits on the header's line: both start at the safe zone */
+@media (max-width:600px){.drawer{inset:0;width:100%;max-height:none;padding-top:var(--safe-top);border:0;border-radius:0;box-shadow:none}.drawer .dhd{padding-top:0}#menu[open] .drawer{animation:drawIn .28s cubic-bezier(.2,.8,.3,1)}}
 @keyframes menuRise{from{transform:translateY(24px) scale(.97);opacity:0}}
 @keyframes drawIn{from{transform:translateX(-100%)}}
 .dhd{flex:none;display:flex;align-items:center;justify-content:space-between;padding:20px 18px 14px}

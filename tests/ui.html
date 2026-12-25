@@ -623,6 +623,20 @@ function checkCard(sel, label) {
     await closeMenu();
   });
 
+  await t('filling the screen, the Menu\u2019s title and X sit on the header\u2019s line, whatever the phone\u2019s bars', async () => {
+    try { for (const bars of [[66, 36], [24, 24], [0, 0]]) {
+      BARS = bars; await open(412, 919); W.__ll.goPlay('inn');
+      const cy = el => { const r = rect(el); return (r.top + r.bottom) / 2; }, head = cy($('menuBtn'));
+      await click($('menuBtn')); await sleep(400);
+      const x = cy($('menuClose')), title = cy($('menuTitle'));
+      ok(Math.abs(x - head) <= 1 && Math.abs(title - head) <= 1, `bars ${bars.join('/')}: header buttons centred at ${head.toFixed(1)}, the Menu's X at ${x.toFixed(1)} and title at ${title.toFixed(1)}`);
+      const xr = rect($('menuClose')); ok(xr.width >= 44 && xr.height >= 44 && xr.top >= bars[0] - .5, `bars ${bars.join('/')}: the X keeps its 44px and stays clear of the bar`);
+      ok(rect(q('#menu .tabs')).top - xr.bottom >= 10, `bars ${bars.join('/')}: room under the top row`);
+      ok(Math.abs(rect(q('#menu .drawer')).top) < .5, `bars ${bars.join('/')}: the Menu's own colour runs up through the status bar`);
+      await click($('menuClose')); await sleep(20);
+    } } finally { BARS = null; }
+  });
+
   await t('up to 600 wide the Menu fills the screen; wider, it is a panel in the middle that a click beside closes', async () => {
     for (const [w, h, full] of [[280, 653, true], [412, 915, true], [600, 960, true], [568, 320, true], [851, 393, false], [1100, 900, false], [1280, 800, false]]) {
       await open(w, h); W.__ll.goPlay('inn');
