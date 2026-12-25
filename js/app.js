@@ -573,17 +573,25 @@ async function tapSpot(id) {
       // and stays a moment before the celebration (700 ms after escaped()) comes up over it
       if (still()) { if (fin) fin(); drawAll(); }
       else {
-        await wait(250); const ghost = overOld(); drawAll();
+        await wait(250); const ghost = overOld(); Scenes.leafless(true); try { drawAll(); } finally { Scenes.leafless(false); }
         // the key, turned, is part of the shut picture, so it is uncovered with its door; the flying one goes
         const key = Scenes.exitKey(L); if (key) ghost.querySelector('svg').insertAdjacentHTML('beforeend', key); if (fin) fin();
-        // no half-and-half frame with two doors and two keys: each point shows the shut way or the open one. The shut way
-        // is uncovered from its latch side towards the side it opens to, then what is left of it (beyond the frame) fades
-        const [dx, dy, dw, dh, side] = Scenes.exitDoor(L), m = $('scene').getScreenCTM(), g = ghost.getBoundingClientRect();
+        // the door you unlocked moves as one piece, its lock and key on it: the shut picture, cut to the doorway, turns on
+        // its hinge towards you in perspective (slides, for the train; lifts on its far edge, for a hatch) until it lies where
+        // the open drawing has it, and that takes over. The rest of the room is the same in both pictures
+        const [dx, dy, dw, dh, how, far, round] = Scenes.exitDoor(L), m = $('scene').getScreenCTM(), g = ghost.getBoundingClientRect();
         const pt = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(m); return [p.x - g.left, p.y - g.top]; };
-        const [x0, y0] = pt(dx, dy), [x1, y1] = pt(dx + dw, dy + dh), W = g.width, H = g.height;
-        const hole = (a, b, c, d) => `polygon(0 0,${W}px 0,${W}px ${H}px,0 ${H}px,0 ${d}px,${a}px ${d}px,${c}px ${d}px,${c}px ${b}px,${a}px ${b}px,${a}px ${d}px,0 ${d}px)`;
-        const at = k => side === 't' ? hole(x0, y1 - (y1 - y0) * k, x1, y1) : side === 'r' ? hole(x0, y0, x0 + (x1 - x0) * k, y1) : hole(x1 - (x1 - x0) * k, y0, x1, y1);
-        await anim(ghost, [0, .25, .5, .75, 1].map(k => ({ clipPath: at(k) })), { duration: 460, easing: 'ease-in-out', fill: 'forwards' });
+        const [x0, y0] = pt(dx, dy), [x1, y1] = pt(dx + dw, dy + dh), r = round ? ` round ${(x1 - x0) / dw * round}px ${(x1 - x0) / dw * round}px 0 0` : '';
+        ghost.style.clipPath = `inset(${y0}px ${g.width - x1}px ${g.height - y1}px ${x0}px${r})`;
+        const P = `perspective(${Math.round(g.height * 1.4)}px) `;
+        let frames;
+        const ins = l => `inset(${y0}px ${g.width - x1}px ${g.height - y1}px ${l}px)`, sl = (x1 - x0) / dw * far;
+        // into the wall: it moves left, and only what is still in the doorway shows
+        if (how === 'slide') frames = [{ transform: 'translateX(0)', clipPath: ins(x0) }, { transform: `translateX(${-sl}px)`, clipPath: ins(x0 + sl) }];
+        else if (how === 'lift') { ghost.style.transformOrigin = `50% ${y0}px`; frames = [{ transform: P + 'rotateX(0deg)' }, { transform: P + `rotateX(${far}deg)` }]; }
+        else { ghost.style.transformOrigin = `${x0}px 50%`; frames = [{ transform: P + 'rotateY(0deg)' }, { transform: P + `rotateY(${-far}deg)` }]; }
+        await anim(ghost, frames, { duration: 620, easing: 'cubic-bezier(.35,.1,.3,1)', fill: 'forwards' });
+        drawScene();   // the leaf, where the moving door has come to rest
         await anim(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); ghost.remove(); await wait(300);
       }
       if (r.text) cap(r.text);   // "Cool night air. You're out": said once the way stands open

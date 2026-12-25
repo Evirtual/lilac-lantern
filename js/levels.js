@@ -58,7 +58,7 @@ const LevelData = [
       { id: 'pocket', view: 'door', hit: [70, 488, 60, 47], showAfter: 'coatDown', glint: [98, 512] },
       { id: 'pokerDown', view: 'door', hit: [146, 496, 62, 52], showAfter: 'coatDown', say: 'The poker. You are done with it' },   // put down where it was used: it says so, so it never looks forgotten
       { id: 'latchSpot', view: 'door', hit: [196, 222, 48, 60], go: 'latch', goUntil: 'latch', sayAfter: { latch: 'The brass lock is open. The bolt is back' } },
-      { id: 'keyhole', view: 'door', hit: [202, 292, 47, 56], sayAfter: { latch: 'The bolt is back. The keyhole is still locked' } },
+      { id: 'keyhole', view: 'door', hit: [202, 306, 47, 56], sayAfter: { latch: 'The bolt is back. The keyhole is still locked' } },
       { id: 'jug', view: 'door', hit: [272, 280, 72, 186], say: 'A washstand. The jug is dry' },
     ],
     steps: [
