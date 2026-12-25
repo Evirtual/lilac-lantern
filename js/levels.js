@@ -248,8 +248,8 @@ const LevelData = [
       { id: 'sqKeySpot', view: 'basin', hit: [150, 386, 60, 47], showAfter: 'cupboard', glint: [180, 410] },
       { id: 'lamp', view: 'basin', hit: [284, 148, 56, 108], say: 'A little reading lamp. The bulb is dead' },
       // the door wall
-      { id: 'vent', view: 'door', hit: [16, 90, 88, 47], say: 'The vent, open now. A little key glints in it', sayAfter: { cupKey: 'The vent, open now. Just dust' } },
-      { id: 'cupKeySpot', view: 'door', hit: [36, 90, 47, 47], showAfter: 'vent', glint: [60, 114] },
+      { id: 'vent', view: 'door', hit: [30, 90, 88, 47], say: 'The vent, open now. A little key glints in it', sayAfter: { cupKey: 'The vent, open now. Just dust' } },
+      { id: 'cupKeySpot', view: 'door', hit: [50, 90, 47, 47], showAfter: 'vent', glint: [74, 114] },
       { id: 'lock', view: 'door', hit: [216, 288, 47, 60] },
       { id: 'panelSpot', view: 'door', hit: [280, 244, 60, 96], go: 'buttons', goUntil: 'buttons', sayAfter: { buttons: 'The shape buttons, pressed. The door clunked' } },
       { id: 'coat', view: 'door', hit: [22, 156, 62, 170], say: 'Your coat. The pockets are empty' },
@@ -358,7 +358,7 @@ const LevelData = [
     },
     start: { items: ['matches'] },
     dark: run => !run.done.board,
-    light: { matches: 46, lit: 100 },
+    light: { matches: 46, lit: 120 },   // the strong torch: a wide white beam, plainly more than a match
     thumbBeam: [180, 300, 120],
     // the coloured tape on the stage floor, left to right; only a strong light shows it
     tapes: ['red', 'blue', 'amber', 'green'],
@@ -373,7 +373,7 @@ const LevelData = [
       { id: 'sign', view: 'stage', hit: [104, 145, 152, 47], say: 'Gold letters over the stage: EST. 1887' },
       { id: 'curtain', view: 'stage', hit: [96, 200, 168, 170], say: 'Heavy velvet, drawn shut' },
       { id: 'scissorSpot', view: 'stage', hit: [18, 319, 78, 47], glint: [68, 342] },
-      { id: 'tapeSpot', view: 'stage', hit: [50, 420, 260, 64], say: 'Scuffed stage boards. Too dim to make much out',
+      { id: 'tapeSpot', view: 'stage', hit: [86, 420, 188, 64], say: 'Scuffed stage boards. Too dim to make much out',
         sayAfter: { marks: 'Tape marks on the boards: red, blue, amber, green' } },
       // the wings
       { id: 'sandbag', view: 'wings', hit: [26, 196, 70, 104], say: 'An empty sack on a rope' },

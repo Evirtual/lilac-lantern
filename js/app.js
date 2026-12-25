@@ -207,7 +207,7 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
     const [bx, by, br] = thumb ? (L.thumbBeam || [180, 300, 110]) : beamOn ? [beam.x, beam.y, r] : [-300, -300, 0];
     const mid = thumb ? 'mDarkT' + tid : 'mDark';
     night = `<defs><mask id="${mid}"><rect width="${VW}" height="${VH}" fill="#fff"/><circle ${thumb ? '' : 'id="bHole"'} cx="${bx}" cy="${by}" r="${br}" fill="url(#gBeamHole)"/></mask></defs>`
-      + `<rect width="${VW}" height="${VH}" fill="#030208" opacity=".99" mask="url(#${mid})" pointer-events="none"/>`;
+      + `<rect width="${VW}" height="${VH}" fill="#030208" mask="url(#${mid})" pointer-events="none"/>`;
     // a lamp held for its own marks tints the light. In a level the #warm layer screens it over the room; in a picture, the circle itself
     glow = `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam${thumb ? '' : lightTint(L, run)})" ${thumb ? 'style="mix-blend-mode:screen" ' : ''}pointer-events="none"/>`;
   }
@@ -549,7 +549,7 @@ async function tapSpot(id) {
     }
     case 'escape': {
       busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false) : null;
-      SND.open(); drawAll(); cap(r.text); if (fin) fin(); if (!still()) await wait(450); busy = false; escaped(); break;
+      SND.open(); drawAll(); cap(r.text); if (!still()) await wait(450); busy = false; escaped(); if (fin) setTimeout(fin, fast ? 0 : 900); break;   // the key stays turned in the lock until the celebration (700 ms on) covers it
     }
     case 'wrong': SND.wrong(); shake(); cap(r.text); break;
     case 'locked': SND.wrong(); cap(r.text); break;
@@ -789,7 +789,11 @@ function celebrate(L, run, before, isBest) {
     const N = fast ? 0 : calm ? 12 : Math.round(60 * (.4 + .6 * area));
     const keys = Array.from({ length: N }, () => ({ x: Math.random() * W, y: calm ? Math.random() * H : -Math.random() * H * 1.2, vx: (Math.random() - .5) * 1.6 * dpr, vy: (1.5 + Math.random() * 3) * dpr, s: (7 + Math.random() * 6) * dpr, a: Math.random() * 6.28, va: (Math.random() - .5) * .12 }));
     let alive = true;
+    // the keys that fall are the level's own way out, as on the shelf (the bee key, the star key, the ring), drawn once as a picture
+    let keyPic = null;
+    if (wayOut) { const im = new Image(); im.onload = () => { keyPic = im; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96"><defs>${Art.DEFS}</defs>${Art.icon(wayOut).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`); }
     const drawKey = k => {
+      if (keyPic) { ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a); const z = k.s * 5; ctx.drawImage(keyPic, -z / 2, -z / 2, z, z); ctx.restore(); return; }
       ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a);
       let g = k.g;   // a key's gold depends only on its size: made once, not 60 times a frame
       if (!g) { g = k.g = ctx.createLinearGradient(-k.s, -k.s, k.s, k.s); g.addColorStop(0, '#fff6c0'); g.addColorStop(.5, '#f2c14a'); g.addColorStop(1, '#a8680e'); }

@@ -270,6 +270,8 @@ kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;border
 #cel{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:0 var(--safe-side);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(60% 50% at 50% 45%,color-mix(in srgb,var(--rc) 18%,#14081ee6),#000000f2)}
 #cel[hidden]{display:none}
+/* the room's own time would show faintly through, beside the time counting up: it hides while the celebration shows */
+body:has(#cel:not([hidden])) .chips{visibility:hidden}
 /* Android paints its bottom bar in the manifest's theme colour (--nav) and the page cannot change that, so every screen and
    every layer over it ends in that colour at the very bottom; the dark layers fade out above it and let the page show */
 #app::after{content:"";position:absolute;z-index:30;left:0;right:0;bottom:0;height:calc(24px + var(--bar-bottom));background:linear-gradient(#0000,var(--nav));pointer-events:none}

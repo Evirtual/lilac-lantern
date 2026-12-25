@@ -59,7 +59,8 @@ const Engine = (() => {
   function apply(L, run, s) {
     run.done[s.id] = true;
     if (s.kind === 'take') run.items.push(s.item);
-    if (s.kind === 'use' && !s.keep) { run.items = run.items.filter(i => i !== s.item); if (run.held === s.item) run.held = null; }
+    // a thing used up leaves the shelf; one kept goes back on it, let go, so it is not still in hand at the next lock
+    if (s.kind === 'use') { if (!s.keep) run.items = run.items.filter(i => i !== s.item); if (run.held === s.item) run.held = null; }
     if (s.kind === 'use' && s.make) { run.items.push(s.make); run.held = s.make; }   // e.g. an empty can, filled at a tap
     if (s.kind === 'combine') { run.items = run.items.filter(i => !s.items.includes(i)); run.items.push(s.make); run.held = s.make; }
     if (s.escape) run.escaped = true;
