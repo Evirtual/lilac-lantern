@@ -234,6 +234,55 @@ function checkCard(sel, label) {
     await click($('enter')); eq(S().type, 'dark', 'Step in takes the one in front');
   });
 
+  await t('the main screen: each kind is a room that fills the screen, its words low on it, nothing over anything; upright, small, on its side and wide', async () => {
+    for (const [w, h] of [[412, 915], [360, 640], [768, 1024], [915, 412], [1280, 800]]) {
+      await open(w, h);
+      const row = W.innerWidth > W.innerHeight, doors = qa('.door'), app = rect($('app'));
+      ok(Math.abs(app.width - W.innerWidth) < 1 && Math.abs(app.height - W.innerHeight) < 1, `${w}x${h}: the main screen fills the window (${app.width}x${app.height})`);
+      for (const d of doors) {
+        const r = rect(d), pic = rect(d.querySelector('.arch'));
+        ok(Math.abs(r.height - W.innerHeight) < 1, `${w}x${h}: ${d.dataset.type} runs the full height`);
+        ok(Math.abs(r.width - (row ? W.innerWidth / 3 : W.innerWidth)) < 1, `${w}x${h}: ${d.dataset.type} is ${row ? 'a third' : 'all'} of the width`);
+        ok(Math.abs(pic.width - r.width) < 1 && Math.abs(pic.height - r.height) < 1, `${w}x${h}: its picture fills it`);
+      }
+      // the words of the room in front, the dots and Step in: on screen, in that order, not over each other, on the middle line
+      const d = q('.door[aria-current="true"]'), parts = [d.querySelector('.num'), d.querySelector('b'), d.querySelector('p'), $('doorDots'), $('enter')].filter(shown);
+      for (let i = 1; i < parts.length; i++) ok(rect(parts[i]).top >= rect(parts[i - 1]).bottom - .5, `${w}x${h}: ${parts[i].id || parts[i].tagName} under ${parts[i - 1].id || parts[i - 1].className || parts[i - 1].tagName}, not over it`);
+      ok(rect($('enter')).bottom <= W.innerHeight && rect(q('.lead')).bottom < rect(parts[0]).top, `${w}x${h}: from the heading down to Step in, all on screen`);
+      ok(Math.abs(mid(rect(d.querySelector('b'))) - mid(rect(d))) <= 1, `${w}x${h}: the name on the room's middle line`);
+      ok(Math.abs(mid(rect($('enter'))) - W.innerWidth / 2) <= 1, `${w}x${h}: Step in on the screen's middle line`);
+      // upright, an arrow at each side as well as the dots; none at the end there is nowhere to go; side by side, none
+      if (row) ok(!shown($('doorPrev')) && !shown($('doorNext')), `${w}x${h}: side by side, no arrows`);
+      else {
+        ok($('doorPrev').disabled && !$('doorNext').disabled, `${w}x${h}: at the first room, only the next arrow`);
+        const pr = rect($('doorPrev')), nr = rect($('doorNext'));
+        ok(Math.abs(pr.left - (W.innerWidth - nr.right)) <= 1 && Math.abs(pr.top - nr.top) <= .5 && pr.width >= 44, `${w}x${h}: the arrows the same distance from each side, level, 44px`);
+        await click($('doorNext')); eq(W.__ll.door, 1, `${w}x${h}: the next arrow brings the next room`);
+        await click($('doorNext')); eq(W.__ll.door, 2, `${w}x${h}: and the last`); ok($('doorNext').disabled && !$('doorPrev').disabled, `${w}x${h}: at the last, only the arrow back`);
+        await click($('doorPrev')); eq(W.__ll.door, 1, `${w}x${h}: the arrow back`);
+      }
+      ok(!cutOff(d.querySelector('b')), `${w}x${h}: the name not cut off`);
+      // the heading lets a swipe through to the rooms under it
+      eq(getComputedStyle(q('.lead')).pointerEvents, 'none', `${w}x${h}: a swipe on the heading moves the rooms`);
+      if (row) { const tops = doors.map(x => Math.round(rect(x.querySelector('b')).top)); eq(new Set(tops).size, 1, `${w}x${h}: side by side, the names stand level`); }
+    }
+  });
+
+  await t('stepping into a kind and back out is one continuous move, and with reduced motion the screen just changes', async () => {
+    await open(412, 915); W.__ll.fast = false;
+    const root = W.document.documentElement, canMove = !!W.document.startViewTransition && !W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await click($('enter'));
+    if (canMove) { eq(root.dataset.move, 'in', 'stepping in moves'); eq(getComputedStyle($('app').querySelector('.top')).viewTransitionName, 'topbar', 'the header holds still'); }
+    for (let i = 0; i < 40 && root.dataset.move; i++) await sleep(50);
+    eq(S().screen, 'levels', 'in the kind\u2019s levels'); ok(!root.dataset.move, 'the move is over within 2s');
+    await click($('backBtn'));
+    if (canMove) eq(root.dataset.move, 'out', 'stepping back out moves');
+    for (let i = 0; i < 40 && root.dataset.move; i++) await sleep(50);
+    eq(S().screen, 'home', 'back on the main screen'); ok(!root.dataset.move, 'the move is over within 2s');
+    W.__ll.fast = true;   // still (as with reduced motion): no move at all
+    await click($('enter')); ok(!root.dataset.move, 'still: no move'); eq(S().screen, 'levels', 'still: straight in');
+  });
+
   await t('swiping between doorways, nothing in them jumps as the next one takes over: the picture and words follow the row step by step', async () => {
     await open(412, 919);
     const box = $('doors'), frame2 = () => new Promise(r => W.requestAnimationFrame(() => W.requestAnimationFrame(r)));
@@ -344,9 +393,9 @@ function checkCard(sel, label) {
     const st = W.document.createElement('style'); st.textContent = css; W.document.head.append(st); return st;
   };
   await t('with reduced motion the fireflies and the lanterns hold still, and still show', async () => {
-    await open(412, 915); W.__ll.fast = false;
+    await open(412, 915);
     S().esc = { [E().levelsOf('rooms')[0].id]: 1 };
-    await pickKind('rooms'); await sleep(30);
+    await pickKind('rooms'); W.__ll.fast = false; await sleep(30);
     ok(qa('.ff').some(f => f.getAnimations().length) && q('.node .lit').getAnimations().length, 'moving, normally');
     const st = reduceMotion(); await sleep(30);
     for (const f of qa('.ff')) { eq(f.getAnimations().length, 0, 'a firefly holds still'); eq(W.getComputedStyle(f).opacity, '0.6', 'and still glows'); }
@@ -356,9 +405,9 @@ function checkCard(sel, label) {
   });
 
   await t('behind the Menu and while the page is hidden, the level screen holds still, and moves again after', async () => {
-    await open(412, 915); W.__ll.fast = false;
+    await open(412, 915);
     S().esc = { [E().levelsOf('dark')[0].id]: 1 };
-    await pickKind('dark'); await sleep(30);
+    await pickKind('dark'); W.__ll.fast = false; await sleep(30);
     const MINE = ['ffFly', 'ffGlow', 'litFlick', 'pulse'];   // the screen's own motion, not a level picture's
     const moving = () => W.document.getAnimations().filter(a => MINE.includes(a.animationName) && !a.effect.target.classList.contains('off'));
     const states = () => new Set(moving().map(a => a.playState));
@@ -829,7 +878,8 @@ function checkCard(sel, label) {
       even(gaps($('menuBtn'))[0], gaps($('soundBtn'))[1], 'the header buttons sit');
       ok(Math.abs(gaps($('menuBtn'))[0] - side) <= .5, `${where}: the header keeps the larger side's room, ${side}px`);
       for (const [name, el] of [['the name', q('.title h1')], ['the doorways', $('doors')], ['Step in', $('enter')]]) { const r = rect(el); ok(Math.abs((r.left + r.right) / 2 - vw / 2) <= 1, `${where}: ${name} in the middle (centre ${((r.left + r.right) / 2).toFixed(1)} of ${vw})`); }
-      ok(rect(q('.door[data-i="0"]')).left >= Math.max(bl, br) - .5 && vw - rect(q('.door[data-i="2"]')).right >= Math.max(bl, br) - .5, `${where}: no doorway under the strip`);
+      // the rooms' pictures run to the edges, under the strip, as a level's background does; their words keep clear of it
+      for (const d of qa('.door')) for (const wd of ['.num', 'b', 'p'].map(k => d.querySelector(k)).filter(shown)) { const r = rect(wd); ok(r.left >= bl - .5 && vw - r.right >= br - .5, `${where}: ${d.dataset.type}'s words clear of the strip`); }
       // a level: the two side columns the same width and the same distance in, the background still to the edges
       W.__ll.goPlay('inn'); await sleep(60);
       checkLayout(where);
@@ -906,17 +956,17 @@ function checkCard(sel, label) {
       await open(w, h);
       const home = checkPage('home');
       const app = rect($('app'));
-      const front = q('.door:not(.side)');
-      ok(inside(rect(front), app, 1), 'the doorway in front fits');
-      const all = qa('.door'), rowW = mid(rect(all[0])) + mid(rect(all[all.length - 1])); // centres: the side doorways are drawn a little smaller about their middles
-      // a desktop, or a phone on its side: the doorways stand in a row; the screen's height decides how big they can be
-      const row = W.matchMedia('(min-width:900px) and (min-height:560px), (orientation:landscape) and (max-height:620px)').matches, least = h >= 700 ? 240 : 120;
-      if (row) { for (const d of all) ok(inside(rect(d), app, 1), 'wide: every doorway fits side by side'); ok(Math.abs(rowW / 2 - mid(app)) <= 2, `wide: the row sits on the middle line (${(rowW / 2).toFixed(1)} vs ${mid(app).toFixed(1)})`); ok(rect(front).width >= least, `wide: the doorways are at least ${least}px across (${rect(front).width.toFixed(0)})`); }
-      else ok(Math.abs(mid(rect(front)) - mid(app)) <= 1.5, 'and sits on the middle line');
-      // the words as drawn, against the doorway they sit in
-      for (const el of qa('.door:not(.side) b, .door:not(.side) .num')) { const rg = W.document.createRange(); rg.selectNodeContents(el); const tr = rg.getBoundingClientRect(), box = rect(front); ok(tr.left >= box.left - .5 && tr.right <= box.right + .5, `doorway words fit: ${el.textContent} (text ${tr.left.toFixed(1)}..${tr.right.toFixed(1)}, doorway ${box.left.toFixed(1)}..${box.right.toFixed(1)}, ${getComputedStyle(el).fontFamily})`); }
+      const front = q('.door:not(.side)'), all = qa('.door');
+      // each kind is a room filling the screen: upright one at a time, on its side or wide the three as columns side by side
+      const row = W.innerWidth > W.innerHeight;
+      ok(Math.abs(rect(front).width - (row ? app.width / 3 : app.width)) <= 1 && Math.abs(rect(front).height - app.height) <= 1, `the room in front fills ${row ? 'its third of ' : ''}the screen (${rect(front).width.toFixed(0)}x${rect(front).height.toFixed(0)})`);
+      if (row) { for (const d of all) ok(inside(rect(d), app, 1), 'wide: every room fits side by side'); ok(Math.abs(mid(rect(all[1])) - mid(app)) <= 1, 'wide: the middle room on the middle line'); }
+      else ok(Math.abs(mid(rect(front)) - mid(app)) <= 1, 'and sits on the middle line');
+      // the words as drawn, inside the room they belong to, and clear of the dots, the arrows and Step in
+      const words = ['.num', 'b', 'p'].map(k => front.querySelector(k)).filter(shown);
+      for (const el of qa('.door:not(.side) b, .door:not(.side) .num')) { const rg = W.document.createRange(); rg.selectNodeContents(el); const tr = rg.getBoundingClientRect(), box = rect(front); ok(tr.left >= box.left - .5 && tr.right <= box.right + .5, `room words fit: ${el.textContent} (text ${tr.left.toFixed(1)}..${tr.right.toFixed(1)}, room ${box.left.toFixed(1)}..${box.right.toFixed(1)})`); }
       ok(inside(rect($('enter')), app) && rect($('enter')).bottom <= h, 'Step in on screen');
-      ok(!overlap(rect($('enter')), rect(front)) && !overlap(rect($('doorDots')), rect(front)), 'Step in and the dots clear of the doorway');
+      for (const el of [$('enter'), $('doorDots'), $('doorPrev'), $('doorNext')].filter(shown)) for (const wd of words) ok(!overlap(rect(el), rect(wd)), `${el.id} clear of the room's ${wd.className || wd.tagName}`);
       await pickKind('rooms');
       const lv = checkPage('levels');
       eq(Math.round(lv.m.left), Math.round(home.m.left), 'the Menu button does not move'); eq(Math.round(lv.s.left), Math.round(home.s.left), 'nor the speaker');

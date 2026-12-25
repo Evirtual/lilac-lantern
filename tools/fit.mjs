@@ -43,7 +43,8 @@ for (const size of o.sizes) {
   const kinds = await page.evaluate(() => __ll.E.TYPE_ORDER);
   for (let i = 0; i < kinds.length; i++) {
     await page.evaluate(i => { __ll.goHome(); document.querySelector(`#doorDots [data-i="${i}"]`).click(); }, i); await page.waitForTimeout(150);
-    await ctl(`${HEAD}, .door:not(.side), #enter`, `home ${kinds[i]}`);
+    // the room itself runs under the bars on purpose (it is tapped anywhere); its words are checked in tests/ui.html
+    await ctl(`${HEAD}, #doorPrev:not(:disabled), #doorNext:not(:disabled), #enter`, `home ${kinds[i]}`);
     await ctl('#doorDots button', `home ${kinds[i]} dots`, { most: 'warn' });
   }
   // each kind's map, all open (every level but the last escaped), every stop scrolled to

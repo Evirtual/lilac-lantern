@@ -221,6 +221,14 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
 const thumbSvg = (L, tid) => `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneMarkup(L, E.freshRun(L), L.walls[0], { thumb: true, tid })}</svg>`;
 
 // ---------- screens ----------
+// stepping into a kind, and back out: one continuous move. The screen you leave grows towards you (stepping in) or
+// draws back (stepping out) as it fades, and the next settles in behind it; the header stays where it is. Snapshots
+// moved by the compositor, so nothing is drawn again while it runs. Still, it is skipped: the screen just changes
+function move(dir, go) {
+  if (still() || !document.startViewTransition) { go(); return; }
+  const root = document.documentElement; root.dataset.move = dir;
+  document.startViewTransition(go).finished.finally(() => { delete root.dataset.move; });
+}
 function show(screen) {
   S.screen = screen; document.body.dataset.screen = screen;
   for (const id of ['home', 'levels', 'play']) $(id).hidden = id !== screen;
@@ -236,7 +244,7 @@ function goHome() {
   show('home'); setTitle('LILAC LANTERN');
   $('doors').innerHTML = E.TYPE_ORDER.map((t, i) => {
     const ls = E.levelsOf(t), got = ls.filter(L => S.esc[L.id]).length;
-    return `<button class="door" data-type="${t}" data-i="${i}" aria-label="${E.TYPES[t].name}: ${got} of ${ls.length} built ${ls.length === 1 ? 'level' : 'levels'} escaped"><div class="arch">${thumbSvg(ls[0], t)}<span class="num">${got} of ${ls.length} escaped</span><i class="shade"></i></div><b>${E.TYPES[t].name}</b><p>${E.TYPES[t].says}</p></button>`;
+    return `<button class="door" data-type="${t}" data-i="${i}" aria-label="${E.TYPES[t].name}: ${got} of ${ls.length} built ${ls.length === 1 ? 'level' : 'levels'} escaped"><div class="arch">${thumbSvg(ls[0], t)}<i class="shade"></i></div><span class="num">${got} of ${ls.length} escaped</span><b>${E.TYPES[t].name}</b><p>${E.TYPES[t].says}</p></button>`;
   }).join('');
   $('doorDots').innerHTML = E.TYPE_ORDER.map((t, i) => `<button data-i="${i}" aria-label="${E.TYPES[t].name}"></button>`).join('');
   door = Math.max(0, E.TYPE_ORDER.indexOf(S.type));
@@ -271,6 +279,7 @@ const queueShape = () => { if (!shapeQueued) { shapeQueued = true; requestAnimat
 function markDoor() {
   [...$('doors').children].forEach((d, i) => { d.classList.toggle('side', i !== door); d.setAttribute('aria-current', i === door); });
   [...$('doorDots').children].forEach((d, i) => d.classList.toggle('on', i === door));
+  $('doorPrev').disabled = door === 0; $('doorNext').disabled = door === E.TYPE_ORDER.length - 1;
   S.type = E.TYPE_ORDER[door];
   if (rowFits()) shapeDoors();
 }
@@ -292,10 +301,12 @@ $('doors').addEventListener('scroll', () => {
 $('doors').addEventListener('scrollend', () => { aim = null; clearTimeout(aimT); followScroll(); });
 $('doors').addEventListener('click', e => {
   const d = e.target.closest('.door'); if (!d) return;
-  if (+d.dataset.i === door) { SND.tap(); goLevels(d.dataset.type); } else { SND.tap(); centreDoor(+d.dataset.i); }
+  if (+d.dataset.i === door) { SND.tap(); move('in', () => goLevels(d.dataset.type)); } else { SND.tap(); centreDoor(+d.dataset.i); }
 });
+$('doorPrev').onclick = () => { SND.tap(); centreDoor(Math.max(0, door - 1)); };
+$('doorNext').onclick = () => { SND.tap(); centreDoor(Math.min(E.TYPE_ORDER.length - 1, door + 1)); };
 $('doorDots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) centreDoor(+b.dataset.i); });
-$('enter').onclick = () => { SND.tap(); goLevels(E.TYPE_ORDER[door]); };
+$('enter').onclick = () => { SND.tap(); const t = E.TYPE_ORDER[door]; move('in', () => goLevels(t)); };
 
 // one kind's levels, along a lantern path; the last stop says how many are still to come
 // a level escaped has its lantern lit beside it (the words under it already say so: Best, or Escaped)
@@ -748,7 +759,7 @@ $('backBtn').onclick = back;
 function back() {
   if (!$('done').hidden || !$('cel').hidden) return;
   if (S.screen === 'play') { if (!isWall(RUN().view)) return zoomOut(); setPause(false); save(); goLevels(LV().type); }
-  else if (S.screen === 'levels') goHome();
+  else if (S.screen === 'levels') move('out', goHome);
 }
 $('soundBtn').onclick = () => setSound(!S.sound);
 $('rulesBtn').onclick = () => openMenu('rules');
