@@ -903,13 +903,16 @@ $('rulesBtn').onclick = () => openMenu('rules');
 // ---------- menu: a drawer from the left ----------
 function openMenu(tab = 'play') {
   stopClock();
-  $('levelPart').hidden = S.screen !== 'play';
-  if (S.screen === 'play') { const L = LV(), run = RUN(), n = Object.keys(run.done).length; $('restartNote').textContent = `${L.name}: ${E.fmtTime(run.elapsed)} on the clock, ${n} of ${plural(L.steps.length, 'step')} done.`; }
+  $('levelPart').hidden = S.screen !== 'play'; $('nextPart').hidden = S.screen === 'play';
+  if (S.screen === 'play') {
+    const L = LV(), run = RUN(), n = Object.keys(run.done).length;
+    $('levelKind').textContent = `${E.TYPES[L.type].name}, level ${L.n}`; $('levelName').textContent = L.name;
+    $('levelTiles').innerHTML = tiles([[E.fmtTime(run.elapsed), 'on the clock'], [`${n}/${L.steps.length}`, 'steps done'], [run.hintsUsed, run.hintsUsed === 1 ? 'hint opened' : 'hints opened']]);
+  } else drawNext();
   $('restartConfirm').hidden = true; $('restart').hidden = false; $('progConfirm').hidden = true; $('progReset').hidden = false;
   drawSound(); $('optGlint').setAttribute('aria-checked', S.glint);
   drawStats();
-  const n = Object.keys(S.esc).length;
-  $('progNote').textContent = `${n} of ${plural(E.LEVELS.length, 'built level')} escaped. Resetting clears every level, time and hint count; settings stay.`;
+  $('progNote').textContent = `Resetting clears every level, time and hint count; settings stay.`;
   selTab(tab);
   $('menu').showModal();
 }
@@ -917,12 +920,30 @@ function selTab(tab) {
   for (const b of document.querySelectorAll('.tab')) { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
   for (const p of document.querySelectorAll('#menu .dbody')) p.hidden = p.id !== 'tab-' + tab;
 }
+// labelled numbers: a big value with a small label under it
+const tiles = list => list.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('');
+// outside a level: for each kind, the first level not yet escaped and how far it has got
+function drawNext() {
+  $('playTiles').innerHTML = allTiles();
+  $('nextRows').innerHTML = E.TYPE_ORDER.map(t => {
+    const ls = E.levelsOf(t), L = ls.find(x => !S.esc[x.id]);
+    if (!L) return `<div class="srow"><i class="k">${E.TYPES[t].name}</i><span>${ls.length === 1 ? 'The level' : 'All ' + ls.length} escaped</span><span class="t">Done</span></div>`;
+    const n = Object.keys(S.runs[L.id]?.done || {}).length;
+    return `<div class="srow"><i class="k">${E.TYPES[t].name}</i><span>${L.n}. ${L.name}</span><span class="t${n ? '' : ' no'}">${n ? `${n} of ${plural(L.steps.length, 'step')}` : 'New'}</span></div>`;
+  }).join('');
+}
+// every level: how many escaped, escapes in all, hints opened in all
+function allTiles() {
+  const got = E.LEVELS.filter(L => S.esc[L.id]).length, times = Object.values(S.esc).reduce((a, b) => a + b, 0), hints = Object.values(S.hints).reduce((a, b) => a + b, 0);
+  return tiles([[`${got}/${E.LEVELS.length}`, 'levels escaped'], [times, times === 1 ? 'escape in all' : 'escapes in all'], [hints, hints === 1 ? 'hint opened' : 'hints opened']]);
+}
 function drawStats() {
+  $('allTiles').innerHTML = allTiles();
   $('statCards').innerHTML = E.TYPE_ORDER.map(t => {
     const ls = E.levelsOf(t), got = ls.filter(L => S.esc[L.id]).length;
     const rows = ls.map(L => {
       const b = S.best[L.id], h = S.hints[L.id] || 0;
-      return `<div class="srow"><span>${L.n}. ${L.name}</span><span class="t${b ? '' : ' no'}">${b ? E.fmtTime(b.t) : 'not yet'}</span>${S.esc[L.id] || h ? `<small>Escaped ${plural(S.esc[L.id] || 0, 'time')} \u00b7 ${plural(h, 'hint')} opened</small>` : ''}</div>`;
+      return `<div class="srow"><span>${L.n}. ${L.name}</span><span class="t${b ? '' : ' no'}">${b ? E.fmtTime(b.t) : 'Not yet'}</span>${S.esc[L.id] || h ? `<small>Escaped ${plural(S.esc[L.id] || 0, 'time')} \u00b7 ${plural(h, 'hint')} opened</small>` : ''}</div>`;
     }).join('');
     return `<div class="kcard"><div class="kh"><h3>${E.TYPES[t].name}</h3><em>${got} of ${ls.length} escaped</em></div><div class="bar"><i style="width:${ls.length ? got / ls.length * 100 : 0}%"></i></div>${rows}<p class="fine">${ls.length} of ${E.PLANNED} planned levels built so far</p></div>`;
   }).join('');

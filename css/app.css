@@ -246,9 +246,20 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 .srow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 0;border-top:1px solid #ffffff10;font-size:15px}
 .srow:first-of-type{border-top:0}
 .srow .t{color:var(--gold2);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
-.srow .t.no{color:#ffffff60;font-weight:500}
+.srow .t.no{color:var(--dim);font-weight:500}
 .srow small{grid-column:1/-1;color:var(--dim);font-size:13px}
-.fine{margin:0 4px;color:#ffffff80;font-size:13px;line-height:1.5}
+.srow .k{grid-column:1/-1;font:700 12px Rubik,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 6px}
+.tile{min-width:0;padding:12px 4px 10px;border-radius:14px;background:#ffffff0a;border:1px solid #ffffff14;text-align:center}
+.tile b{display:block;font:700 22px/1.1 Rubik,sans-serif;color:var(--gold2);font-variant-numeric:tabular-nums}
+.tile span{display:block;margin-top:4px;font-size:13px;line-height:1.25;color:var(--dim)}
+.kcard h4{margin:16px 0 0;font:700 13px Rubik,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2)}
+.kcard .lname{margin:8px 0 0;font-size:17px;font-weight:700;color:var(--ink)}
+.kcard .note{margin:10px 0 0;font-size:14px}
+.kcard ul.rl{list-style:none;padding:0;gap:0}
+.rl li{padding:10px 0;border-top:1px solid #ffffff10}.rl li:first-child{border-top:0;padding-top:2px}
+.rl li>b:first-child{display:block;margin-bottom:2px}
+.fine{margin:0 4px;color:#ffffffa8;font-size:13px;line-height:1.5}
 .opt{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;text-align:left}
 .opt+.opt{border-top:1px solid #ffffff10}
 .opt b{display:block;font-weight:700}.opt small{display:block;color:var(--dim);font-size:13px;line-height:1.4;margin-top:2px}

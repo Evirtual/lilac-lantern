@@ -139,13 +139,20 @@
     </div>
     <section class="dbody" id="tab-play" role="tabpanel" aria-labelledby="mt-play">
       <div class="kcard" id="levelPart">
-        <h3>This level</h3>
-        <p id="restartNote"></p>
+        <div class="kh"><h3>This level</h3><em id="levelKind"></em></div>
+        <p class="lname" id="levelName"></p>
+        <div class="tiles" id="levelTiles"></div>
         <button class="soft wideb" id="restart">Start this level again</button>
         <div id="restartConfirm" hidden>
           <p id="restartAsk"></p>
           <div class="row2"><button class="soft" id="restartNo">Keep going</button><button class="gold" id="restartYes">Start again</button></div>
         </div>
+      </div>
+      <div class="kcard" id="nextPart">
+        <h3>Your progress</h3>
+        <div class="tiles" id="playTiles"></div>
+        <h4>Up next</h4>
+        <div id="nextRows"></div>
       </div>
       <div class="kcard">
         <h3>Settings</h3>
@@ -158,8 +165,12 @@
       </div>
     </section>
     <section class="dbody" id="tab-stats" role="tabpanel" aria-labelledby="mt-stats" hidden>
+      <div class="kcard">
+        <h3>All levels</h3>
+        <div class="tiles" id="allTiles"></div>
+        <p class="note">Times are your best. Hints counts every fold you opened, in every try. Kept on this device only.</p>
+      </div>
       <div id="statCards"></div>
-      <p class="fine">Escaped counts levels you have got out of at least once. Times are your best. Hints counts every fold you opened, in every try. Kept on this device only.</p>
       <div class="kcard">
         <h3>Progress</h3>
         <p id="progNote"></p>
@@ -173,19 +184,23 @@
     <section class="dbody" id="tab-rules" role="tabpanel" aria-labelledby="mt-rules" hidden>
       <div class="kcard">
         <h3>How to play</h3>
-        <ul>
-          <li>Turn with the arrows at the sides. Tap anything worth a closer look: you step in to see it close up, and <b>Step back</b> takes you out again.</li>
-          <li>Things hide under, behind and inside other things, or in the dark. A glint now and then gives one away.</li>
-          <li>What you find goes on the shelf. Tap a thing to hold it, then tap where it should go. Tap it again to look at it up close.</li>
-          <li>To put two things together, hold one and tap the other.</li>
-          <li>In the dark, a light you carry shows a circle where you point or touch. A lantern reaches further than a candle.</li>
-          <li>The lantern by the shelf gives a <b>hint</b> about your next step: first a nudge, then where to look, then the answer. You unfold each one yourself.</li>
-          <li>The clock runs only while you play. It stops when paused, in the Menu and when the app is in the background.</li>
+        <ul class="rl">
+          <li><b>Look around</b>Turn with the arrows at the sides. Tap anything worth a closer look: you step in to see it close up, and <b>Step back</b> takes you out again.</li>
+          <li><b>Search</b>Things hide under, behind and inside other things, or in the dark. A glint now and then gives one away.</li>
+          <li><b>Your shelf</b>What you find goes on the shelf. Tap a thing to hold it, then tap where it should go. Tap it again to look at it up close.</li>
+          <li><b>Put together</b>To put two things together, hold one and tap the other.</li>
+          <li><b>Light</b>In the dark, a light you carry shows a circle where you point or touch. A lantern reaches further than a candle.</li>
+          <li><b>Hints</b>The lantern by the shelf gives a <b>hint</b> about your next step: first a nudge, then where to look, then the answer. You unfold each one yourself.</li>
+          <li><b>The clock</b>The clock runs only while you play. It stops when paused, in the Menu and when the app is in the background.</li>
         </ul>
       </div>
       <div class="kcard">
         <h3>Kinds of escape</h3>
-        <p><b>Rooms</b>: look around a room and find the way out. <b>Puzzle boxes</b>: turn one box and open its secrets. <b>Lights out</b>: the lights are off, so search by whatever light you can find.</p>
+        <ul class="rl">
+          <li><b>Rooms</b>Look around a room and find the way out.</li>
+          <li><b>Puzzle boxes</b>Turn one box and open its secrets.</li>
+          <li><b>Lights out</b>The lights are off, so search by whatever light you can find.</li>
+        </ul>
         <p>Levels of a kind open one after another.</p>
       </div>
       <div class="kcard">

@@ -75,6 +75,7 @@ async function pointAt(x, y) {
 }
 const centre = (Lv, sp) => { const [x, y, w, h] = E().spotHit(Lv, run(), sp); return [x + w / 2, y + h / 2]; };
 const menu = async tab => { $('menuBtn').click(); await sleep(15); if (tab) { q('#mt-' + tab).click(); await sleep(10); } };
+const tileText = id => [...$(id).querySelectorAll('.tile')].map(t => t.querySelector('b').textContent + ' ' + t.querySelector('span').textContent);
 const closeMenu = async () => { $('menuClose').click(); await sleep(15); };
 // the main screen: bring a kind's doorway to the middle, then step in
 async function pickKind(type) {
@@ -682,7 +683,9 @@ function checkCard(sel, label) {
     W.__ll.goPlay('inn');
     await playLevel('inn', 3);
     await menu('play');
-    ok(/^The Lantern Inn: \d+:\d\d on the clock, 3 of 13 steps done\.$/.test(txt('restartNote')), txt('restartNote'));
+    eq(txt('levelName'), 'The Lantern Inn', 'the level by name'); eq(txt('levelKind'), 'Rooms, level 1', 'its kind and number');
+    eq(tileText('levelTiles').join(' | '), `${E().fmtTime(run().elapsed)} on the clock | 3/13 steps done | ${run().hintsUsed} ${run().hintsUsed === 1 ? 'hint' : 'hints'} opened`, 'the level in labelled numbers');
+    ok($('nextPart').hidden, 'no Up next inside a level');
     await click($('restart')); ok(!$('restartConfirm').hidden, 'asks first');
     await click($('restartNo')); ok(Object.keys(run().done).length === 3, 'kept');
     await click($('restart')); await click($('restartYes'));
@@ -691,6 +694,29 @@ function checkCard(sel, label) {
     await menu('stats'); await click($('progReset')); ok(!$('progConfirm').hidden, 'asks first');
     await click($('progYes'));
     eq(S().screen, 'home', 'back to the main screen'); eq(Object.keys(S().esc).length, 0, 'progress cleared'); eq(Object.keys(S().runs).length, 0, 'levels cleared');
+  });
+
+  await t('the Menu shows where you are in labelled numbers: progress tiles, the next level of each kind, the rules as labelled rows', async () => {
+    await open(412, 915);
+    Object.assign(S().esc, { inn: 2, moonbox: 1 }); Object.assign(S().hints, { inn: 3, train: 1 });
+    S().runs.train = { ...E().freshRun(E().level('train')), done: { a: 1, b: 1 } };
+    await menu('play');
+    ok($('levelPart').hidden && !$('nextPart').hidden, 'outside a level: progress and Up next');
+    eq(tileText('playTiles').join(' | '), `2/${E().LEVELS.length} levels escaped | 3 escapes in all | 4 hints opened`, 'the tiles add up what is saved');
+    const rows = qa('#nextRows .srow').map(r => [...r.children].map(c => c.textContent).join(' / '));
+    eq(rows.join(' | '), 'Rooms / 2. The Night Train / 2 of 14 steps | Puzzle boxes / 2. The Compass Box / New | Lights out / 1. The Lamp Shop / New', 'the next level of each kind and how far it got');
+    await menu('stats');
+    eq(tileText('allTiles').join(' | '), `2/${E().LEVELS.length} levels escaped | 3 escapes in all | 4 hints opened`, 'the Stats tab has the same tiles');
+    await closeMenu();
+    for (const L of E().levelsOf('rooms')) S().esc[L.id] = 1;
+    S().esc.moonbox = 0; delete S().esc.moonbox; S().hints = { inn: 1 };
+    await menu('play');
+    eq(qa('#nextRows .srow')[0].textContent, 'RoomsAll 4 escapedDone', 'a kind with every level escaped says so');
+    eq(tileText('playTiles').slice(1).join(' | '), '4 escapes in all | 1 hint opened', 'one of a thing reads as one');
+    await menu('rules');
+    const li = qa('#tab-rules .rl li');
+    ok(li.length >= 10 && li.every(l => l.firstElementChild?.tagName === 'B' && l.firstChild === l.firstElementChild), 'every rule starts with its own label (' + li.length + ')');
+    await closeMenu();
   });
 
   await t('the magnifying glass on the engraved plate takes you close: the words large in the picture, again on a later tap, and out by Step back, Esc or Android\u2019s back', async () => {
@@ -874,7 +900,8 @@ function checkCard(sel, label) {
     await menu('rules');
     ok($('menu').open && !$('tab-rules').hidden, 'the Menu opens the rules'); await closeMenu();
     await menu('stats');
-    eq(txt('progNote').split('.')[0], `0 of ${E().LEVELS.length} built levels escaped`, 'progress note');
+    eq(tileText('allTiles').join(' | '), `0/${E().LEVELS.length} levels escaped | 0 escapes in all | 0 hints opened`, 'every level in labelled numbers');
+    eq(txt('progNote'), 'Resetting clears every level, time and hint count; settings stay.', 'progress note');
     eq(qa('#statCards .kcard').length, 3, 'a card per kind');
     eq(qa('#statCards .srow').length, E().LEVELS.length, 'a row per built level');
     for (const t of E().TYPE_ORDER) ok(qa('#statCards .fine').some(p => p.textContent === `${E().levelsOf(t).length} of ${E().PLANNED} planned levels built so far`), t + ': how many are built');
@@ -1073,7 +1100,18 @@ function checkCard(sel, label) {
         ok(['left', 'top', 'width', 'height'].every(k => Math.abs(d2[k] - dr[k]) < .5), `the drawer keeps its size and place on ${tb.textContent}`);
         const body = q('#menu .dbody:not([hidden])');
         ok(body.scrollWidth <= body.clientWidth + 1, `${tb.textContent}: nothing wider than the drawer`);
-        for (const b of qa('#menu .dbody:not([hidden]) .opt, #menu .dbody:not([hidden]) .srow, #menu .dbody:not([hidden]) .soft, #menu .dbody:not([hidden]) .kcard')) {
+        for (const row of qa('#menu .dbody:not([hidden]) .tiles')) {
+          if (row.closest('[hidden]')) continue;
+          const ts = [...row.children].map(rect);
+          ok(ts.length === 3 && ts.every(r => Math.abs(r.top - ts[0].top) < .5 && Math.abs(r.height - ts[0].height) < .5), `${tb.textContent}: the tiles of ${row.id} side by side, one height`);
+          ok(Math.abs((ts[0].left - rect(row).left) - (rect(row).right - ts[2].right)) < 1, `${tb.textContent}: ${row.id} centred in its card`);
+        }
+        for (const el of qa('#menu .dbody:not([hidden]) *')) {
+          if (el.closest('[hidden]') || !el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+          const fs = parseFloat(W.getComputedStyle(el).fontSize);
+          ok(fs >= 12, `${tb.textContent}: type at least 12px (${fs}px: ${el.textContent.trim().slice(0, 30)})`);
+        }
+        for (const b of qa('#menu .dbody:not([hidden]) .opt, #menu .dbody:not([hidden]) .srow, #menu .dbody:not([hidden]) .soft, #menu .dbody:not([hidden]) .kcard, #menu .dbody:not([hidden]) .tile b, #menu .dbody:not([hidden]) .tile span')) {
           if (b.closest('[hidden]')) continue;
           b.scrollIntoView({ block: 'nearest' });
           const br = rect(b), bo = rect(body);   // a card taller than the drawer scrolls; it must still fit across
