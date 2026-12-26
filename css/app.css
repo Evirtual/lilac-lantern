@@ -254,6 +254,8 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 .tile b{display:block;font:700 22px/1.1 Rubik,sans-serif;color:var(--gold2);font-variant-numeric:tabular-nums}
 .tile span{display:block;margin-top:4px;font-size:13px;line-height:1.25;color:var(--dim)}
 .kcard h4{margin:16px 0 0;font:700 13px Rubik,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2)}
+.linkb{display:grid;place-items:center;text-align:center;color:inherit;text-decoration:none}
+#goOn{margin-top:12px}
 .kcard .lname{margin:8px 0 0;font-size:17px;font-weight:700;color:var(--ink)}
 .kcard .note{margin:10px 0 0;font-size:14px}
 .kcard ul.rl{list-style:none;padding:0;gap:0}

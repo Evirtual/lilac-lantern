@@ -909,6 +909,7 @@ function openMenu(tab = 'play') {
     $('levelKind').textContent = `${E.TYPES[L.type].name}, level ${L.n}`; $('levelName').textContent = L.name;
     $('levelTiles').innerHTML = tiles([[E.fmtTime(run.elapsed), 'on the clock'], [`${n}/${L.steps.length}`, 'steps done'], [run.hintsUsed, run.hintsUsed === 1 ? 'hint opened' : 'hints opened']]);
   } else drawNext();
+  $('appPart').hidden = !!window.Capacitor;   // the app does not offer itself
   $('restartConfirm').hidden = true; $('restart').hidden = false; $('progConfirm').hidden = true; $('progReset').hidden = false;
   drawSound(); $('optGlint').setAttribute('aria-checked', S.glint);
   drawStats();
@@ -923,8 +924,14 @@ function selTab(tab) {
 // labelled numbers: a big value with a small label under it
 const tiles = list => list.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('');
 // outside a level: for each kind, the first level not yet escaped and how far it has got
+let goOnId = null;
 function drawNext() {
-  $('playTiles').innerHTML = allTiles();
+  $('playTiles').innerHTML = tiles(E.TYPE_ORDER.map(t => { const ls = E.levelsOf(t); return [`${ls.filter(L => S.esc[L.id]).length}/${ls.length}`, E.TYPES[t].name]; }));
+  // Continue: the level you were in, if not yet escaped; else the next level of the kind you last chose; else of any kind
+  const nextOf = t => E.levelsOf(t).find(x => !S.esc[x.id]), cur = S.cur && E.level(S.cur);
+  const L = cur && !S.esc[cur.id] && unlocked(cur) ? cur : nextOf(S.type) || E.TYPE_ORDER.map(nextOf).find(Boolean);
+  goOnId = L ? L.id : null; $('goOn').hidden = !L;
+  if (L) { const r = S.runs[L.id], started = r && !r.escaped && (Object.keys(r.done).length || r.elapsed); $('goOn').textContent = `${started ? 'Continue' : 'Play'} ${L.name}`; }
   $('nextRows').innerHTML = E.TYPE_ORDER.map(t => {
     const ls = E.levelsOf(t), L = ls.find(x => !S.esc[x.id]);
     if (!L) return `<div class="srow"><i class="k">${E.TYPES[t].name}</i><span>${ls.length === 1 ? 'The level' : 'All ' + ls.length} escaped</span><span class="t">Done</span></div>`;
@@ -958,6 +965,7 @@ document.querySelector('.tabs').addEventListener('keydown', e => {
   const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
   e.preventDefault(); const nb = tabs[(i + d + tabs.length) % tabs.length]; selTab(nb.dataset.tab); nb.focus();
 });
+$('goOn').onclick = () => { const id = goOnId; if (!id) return; $('menu').close(); goPlay(id); };
 $('optSound').onclick = () => setSound(!S.sound);
 $('optGlint').onclick = () => { S.glint = !S.glint; $('optGlint').setAttribute('aria-checked', S.glint); save(); };
 $('restart').onclick = () => { $('restart').hidden = true; $('restartConfirm').hidden = false; $('restartAsk').textContent = `Start ${LV().name} again? What you found and the clock go back to the start.`; $('restartNo').focus(); };

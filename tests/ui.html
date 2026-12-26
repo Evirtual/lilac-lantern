@@ -702,7 +702,8 @@ function checkCard(sel, label) {
     S().runs.train = { ...E().freshRun(E().level('train')), done: { a: 1, b: 1 } };
     await menu('play');
     ok($('levelPart').hidden && !$('nextPart').hidden, 'outside a level: progress and Up next');
-    eq(tileText('playTiles').join(' | '), `2/${E().LEVELS.length} levels escaped | 3 escapes in all | 4 hints opened`, 'the tiles add up what is saved');
+    eq(tileText('playTiles').join(' | '), '1/4 Rooms | 1/4 Puzzle boxes | 0/4 Lights out', 'escaped so far, kind by kind');
+    eq(txt('goOn'), 'Continue The Night Train', 'Continue names the level that has been started');
     const rows = qa('#nextRows .srow').map(r => [...r.children].map(c => c.textContent).join(' / '));
     eq(rows.join(' | '), 'Rooms / 2. The Night Train / 2 of 14 steps | Puzzle boxes / 2. The Compass Box / New | Lights out / 1. The Lamp Shop / New', 'the next level of each kind and how far it got');
     await menu('stats');
@@ -712,11 +713,24 @@ function checkCard(sel, label) {
     S().esc.moonbox = 0; delete S().esc.moonbox; S().hints = { inn: 1 };
     await menu('play');
     eq(qa('#nextRows .srow')[0].textContent, 'RoomsAll 4 escapedDone', 'a kind with every level escaped says so');
-    eq(tileText('playTiles').slice(1).join(' | '), '4 escapes in all | 1 hint opened', 'one of a thing reads as one');
+    eq(tileText('playTiles')[0], '4/4 Rooms', 'every room escaped');
+    eq(txt('goOn'), 'Play The Moon Box', 'with every room escaped, Play the next kind\u2019s first level, not yet started');
+    await menu('stats'); eq(tileText('allTiles').slice(1).join(' | '), '4 escapes in all | 1 hint opened', 'one of a thing reads as one');
     await menu('rules');
     const li = qa('#tab-rules .rl li');
     ok(li.length >= 10 && li.every(l => l.firstElementChild?.tagName === 'B' && l.firstChild === l.firstElementChild), 'every rule starts with its own label (' + li.length + ')');
-    await closeMenu();
+    await menu('play'); await click($('goOn'));
+    ok(!$('menu').open && S().screen === 'play' && S().cur === 'moonbox', 'the button closes the Menu and goes into that level');
+    await closeMenu(); W.__ll.goLevels('rooms'); S().runs.attic = { ...E().freshRun(E().level('attic')), done: { a: 1 } }; S().cur = 'attic'; delete S().esc.attic;
+    await menu('play'); eq(txt('goOn'), 'Continue The Painter\u2019s Attic', 'the level you were last in comes first'); await click($('goOn'));
+    ok(S().cur === 'attic' && Object.keys(run().done).length === 1, 'and carries on where it was left');
+    await menu('play'); ok(!$('appPart').hidden, 'the web version offers the Android app, inside a level too');
+    const a = $('appLink'); eq(a.getAttribute('href'), 'https://arcade.edgarasneverdauskas.com/apk/lilac-lantern.apk', 'the arcade serves it'); ok(a.hasAttribute('download'), 'as a download');
+    eq(a.textContent.replace(/\s+/g, ' ').trim(), 'Download the test app (about 4 MB)', 'it says it is a test build, and its size');
+    ok(rect(a).height >= 40, 'a button at least 40px');
+    await closeMenu(); W.Capacitor = {}; await menu('play');
+    ok($('appPart').hidden, 'inside the Android app the Menu does not offer the app');
+    await closeMenu(); delete W.Capacitor;
   });
 
   await t('the magnifying glass on the engraved plate takes you close: the words large in the picture, again on a later tap, and out by Step back, Esc or Android\u2019s back', async () => {
