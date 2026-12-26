@@ -166,9 +166,10 @@ function fitScene() {
   if (ox === null) ox = (w - VW * s) / 2;
   vb = [-ox / s, -oy / s, w / s, h / s];
   const box = vb.map(n => +n.toFixed(2)).join(' ');
-  for (const id of ['scene', 'night', 'warm']) $(id).setAttribute('viewBox', box);
+  for (const id of ['scene', 'leaf', 'night', 'warm']) $(id).setAttribute('viewBox', box);
   document.body.classList.toggle('bars', s < cover - .001);
   $('app').style.setProperty('--pw', pw.toFixed(1) + 'px');
+  poseLeaf(1);
 }
 // in a close-up with a lock: what must be seen and tapped there (the lock's controls and the things to tap), in picture units, with a margin
 function lockBounds() {
@@ -194,12 +195,28 @@ const lightR = (L, run) => E.lightR(L, run);
 const lightTint = (L, run) => { if (run.held === 'uv') return 'Uv';
   const src = Object.entries(L.light || {}).filter(([it]) => run.items.includes(it)).sort((a, b) => b[1] - a[1])[0]?.[0] || '';   // the strongest light you carry
   return /match|candle|lighter|lamp|lantern|projector/i.test(src) && !/bike/i.test(src) ? 'Fire' : ''; };
+// the open way's door, the shut door's own picture cut to its doorway, set at t of the way open (1: as it stays). It swings
+// on its hinge in perspective from the room's vanishing point (slides into the wall; lifts on its far edge, for a hatch)
+function leafPose(t) {
+  const [dx, dy, dw, dh, how, far, round] = Scenes.exitDoor(LV()), k = $('stage').clientWidth / vb[2], X = x => (x - vb[0]) * k, Y = y => (y - vb[1]) * k;
+  const W = $('stage').clientWidth, H = $('stage').clientHeight, x0 = X(dx), y0 = Y(dy), x1 = X(dx + dw), y1 = Y(dy + dh), vx = X(180), vy = Y(250);
+  const ins = l => `inset(${y0}px ${W - x1}px ${H - y1}px ${l}px${round ? ` round ${round * k}px ${round * k}px 0 0` : ''})`, P = `perspective(${Math.round(1100 * k)}px) `;
+  if (how === 'slide') return { origin: '0 0', clip: ins(x0 + far * k * t), transform: `translateX(${-far * k * t}px)` };
+  // a hatch in the floor: cut as the floor draws it, narrowing towards the vanishing point
+  const nar = (dw / 2) * (1 - (dy - 250) / (dy + dh - 250)) * k;
+  if (how === 'lift') return { origin: `${vx}px ${vy}px`, clip: `polygon(${x0 + nar}px ${y0}px, ${x1 - nar}px ${y0}px, ${x1}px ${y1}px, ${x0}px ${y1}px)`, transform: P + `translateY(${y0 - vy}px) rotateX(${far * t}deg) translateY(${vy - y0}px)` };
+  return { origin: `${vx}px ${vy}px`, clip: ins(x0), transform: P + `translateX(${x0 - vx}px) rotateY(${-far * t}deg) translateX(${vx - x0}px)` };
+}
+function poseLeaf(t) {
+  const lf = $('leaf'); if (lf.hasAttribute('hidden')) return;
+  const p = leafPose(t); lf.style.transformOrigin = p.origin; lf.style.clipPath = p.clip; lf.style.transform = p.transform;
+}
 function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
   const dark = E.isDark(L, run, view), r = lightR(L, run);
   const beamOn = !thumb && dark && r > 0;
   const step = L.steps.find(s => s.kind === 'solve' && s.view === view);
   const pz = step ? E.pzState(L, run, step) : null;
-  let s = Scenes.view(L, view, { run, beam: beamOn, thumb, pz });
+  let s = Scenes.view(L, view, { run, beam: beamOn, thumb, pz }); const leaf = Scenes.leaf(L, view, { run, beam: beamOn, thumb, pz });
   // flame light turns what it falls on amber, pale plaster too: a tint multiplied into the room under the light
   if (beamOn && lightTint(L, run) === 'Fire') s += `<circle id="bTint" cx="${beam.x}" cy="${beam.y}" r="${r * 1.15}" fill="url(#gTintFire)" style="mix-blend-mode:multiply" pointer-events="none"/>`;
   if (beamOn) s = `<defs><mask id="mReveal"><rect width="${VW}" height="${VH}" fill="#000"/><circle id="bIn" cx="${beam.x}" cy="${beam.y}" r="${r}" fill="url(#gBeamIn)"/></mask></defs>` + s;
@@ -224,7 +241,7 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
   // the spots: biggest first, so a small thing on a big one stays tappable
   const spots = E.spotsIn(L, run, view).map(sp => [sp, E.spotHit(L, run, sp)]).sort((a, b) => b[1][2] * b[1][3] - a[1][2] * a[1][3]);
   for (const [sp, [x, y, w, h]] of spots) s += `<rect class="hit" data-spot="${sp.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
-  return { s, night, glow };
+  return { s, night, glow, leaf };
 }
 const thumbSvg = (L, tid) => `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneMarkup(L, E.freshRun(L), L.walls[0], { thumb: true, tid })}</svg>`;
 
@@ -395,7 +412,7 @@ const isWall = v => LV().walls.includes(v);
 function drawScene() {
   const L = LV(), run = RUN();
   const m = sceneMarkup(L, run, run.view);
-  $('scene').innerHTML = m.s; $('night').innerHTML = m.night; $('warm').innerHTML = m.glow;
+  $('scene').innerHTML = m.s; $('leaf').innerHTML = m.leaf || ''; $('leaf').toggleAttribute('hidden', !m.leaf); $('night').innerHTML = m.night; $('warm').innerHTML = m.glow;
   $('night').toggleAttribute('hidden', !m.night); $('warm').toggleAttribute('hidden', !m.glow);   // no layers, and no blending, in a lit room (an svg has no .hidden)
   $('scene').setAttribute('aria-label', L.views[run.view].name);
   // in the dark with a light, a finger drags the light: the browser must not take the drag as a scroll
@@ -458,11 +475,12 @@ function flyer(it, x, y, w) {
 // the size an item is drawn at over a thing in the room: about as big as the thing, within reason
 const drawnSize = (b, k = 1) => Math.max(36, Math.min(104, Math.min(b.w, b.h) * .9 * k));
 // fly from the shelf to the thing and act there; returns how to finish once the room has changed
-async function useFx(it, sp, act, keep) {
+// to: where it comes to rest instead, on screen, {x, y, w} (its middle and size)
+async function useFx(it, sp, act, keep, to) {
   const slot = slotOf(it); if (still() || !slot) return null;
   const L = LV(), run = RUN(), s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2;
-  const how = actOf(it, act), [ox, oy] = how === 'turn' ? KEY_TIP : [.5, .5];   // a key is held by its tip at the hole, and turns about it
-  const b = spotBox(L, run, sp), w1 = drawnSize(b, how === 'turn' ? 1.35 : 1), k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
+  const how = actOf(it, act), [ox, oy] = how === 'turn' ? (it === 'doorKey' ? [.84, .6] : KEY_TIP) : [.5, .5];   // the inn's key leans the other way   // a key is held by its tip at the hole, and turns about it
+  const b = to ? { x: to.x - to.w / 2, y: to.y - to.w / 2, w: to.w, h: to.w } : spotBox(L, run, sp), w1 = to ? to.w : drawnSize(b, how === 'turn' ? 1.35 : 1), k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
   const f = flyer(it, x0, y0, w0), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; if (!keep) slot.classList.remove('held');   // the hand is empty as the thing goes
   f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`;
   const at = `translate(${dx}px,${dy}px) scale(${k})`;
@@ -567,32 +585,20 @@ async function tapSpot(id) {
       cap(r.text); break;
     }
     case 'escape': {
-      busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false) : null;
+      // a ring hooked on comes to rest where, and as big as, it then stays on the hatch
+      const ea = Scenes.exitAt(L), m = ea && $('scene').getScreenCTM(), to = ea && { x: new DOMPoint(ea[0], ea[1]).matrixTransform(m).x, y: new DOMPoint(ea[0], ea[1]).matrixTransform(m).y, w: ea[2] * m.a };
+      busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false, to) : null;
       SND.open(); $('cap').classList.remove('on');   // the name of the key you held is no longer true; its own words come once it is open
-      // you see the way out open: the room fades over to the open door (lid, hatch), the key still turned in its lock on it,
+      // you see the way out open: the door (lid, hatch) you unlocked opens, the key still turned in its lock on it,
       // and stays a moment before the celebration (700 ms after escaped()) comes up over it
       if (still()) { if (fin) fin(); drawAll(); }
       else {
-        await wait(250); const ghost = overOld(); Scenes.leafless(true); try { drawAll(); } finally { Scenes.leafless(false); }
-        // the key, turned, is part of the shut picture, so it is uncovered with its door; the flying one goes
-        const key = Scenes.exitKey(L); if (key) ghost.querySelector('svg').insertAdjacentHTML('beforeend', key); if (fin) fin();
-        // the door you unlocked moves as one piece, its lock and key on it: the shut picture, cut to the doorway, turns on
-        // its hinge towards you in perspective (slides, for the train; lifts on its far edge, for a hatch) until it lies where
-        // the open drawing has it, and that takes over. The rest of the room is the same in both pictures
-        const [dx, dy, dw, dh, how, far, round] = Scenes.exitDoor(L), m = $('scene').getScreenCTM(), g = ghost.getBoundingClientRect();
-        const pt = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(m); return [p.x - g.left, p.y - g.top]; };
-        const [x0, y0] = pt(dx, dy), [x1, y1] = pt(dx + dw, dy + dh), r = round ? ` round ${(x1 - x0) / dw * round}px ${(x1 - x0) / dw * round}px 0 0` : '';
-        ghost.style.clipPath = `inset(${y0}px ${g.width - x1}px ${g.height - y1}px ${x0}px${r})`;
-        const P = `perspective(${Math.round(g.height * 1.4)}px) `;
-        let frames;
-        const ins = l => `inset(${y0}px ${g.width - x1}px ${g.height - y1}px ${l}px)`, sl = (x1 - x0) / dw * far;
-        // into the wall: it moves left, and only what is still in the doorway shows
-        if (how === 'slide') frames = [{ transform: 'translateX(0)', clipPath: ins(x0) }, { transform: `translateX(${-sl}px)`, clipPath: ins(x0 + sl) }];
-        else if (how === 'lift') { ghost.style.transformOrigin = `50% ${y0}px`; frames = [{ transform: P + 'rotateX(0deg)' }, { transform: P + `rotateX(${far}deg)` }]; }
-        else { ghost.style.transformOrigin = `${x0}px 50%`; frames = [{ transform: P + 'rotateY(0deg)' }, { transform: P + `rotateY(${-far}deg)` }]; }
-        await anim(ghost, frames, { duration: 620, easing: 'cubic-bezier(.35,.1,.3,1)', fill: 'forwards' });
-        drawScene();   // the leaf, where the moving door has come to rest
-        await anim(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); ghost.remove(); await wait(300);
+        await wait(250); drawAll(); if (fin) fin();
+        // the door you unlocked turns on its hinge as one piece, its lock and key on it, and stays where it stops: the same
+        // layer the room keeps while the way stands open
+        const p0 = leafPose(0), p1 = leafPose(1);
+        if (!$('leaf').hasAttribute('hidden')) await anim($('leaf'), [{ transform: p0.transform, clipPath: p0.clip }, { transform: p1.transform, clipPath: p1.clip }], { duration: 620, easing: 'cubic-bezier(.35,.1,.3,1)' });
+        await wait(300);
       }
       if (r.text) cap(r.text);   // "Cool night air. You're out": said once the way stands open
       busy = false; escaped(); break;
