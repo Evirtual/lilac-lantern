@@ -73,6 +73,8 @@ async function pointAt(x, y) {
   $('scene').dispatchEvent(new W.PointerEvent('pointermove', { bubbles: true, clientX: p.x, clientY: p.y, pointerType: 'mouse' }));
   await sleep(6);
 }
+// where the light shows, in picture units: the middle of its glow as drawn on the screen (the layers slide; the circles in them stay put)
+const lightAt = () => { const r = $('bWarm').getBoundingClientRect(), p = new W.DOMPoint(r.left + r.width / 2, r.top + r.height / 2).matrixTransform($('scene').getScreenCTM().inverse()); return [p.x, p.y]; };
 const centre = (Lv, sp) => { const [x, y, w, h] = E().spotHit(Lv, run(), sp); return [x + w / 2, y + h / 2]; };
 const menu = async tab => { $('menuBtn').click(); await sleep(15); if (tab) { q('#mt-' + tab).click(); await sleep(10); } };
 const tileText = id => [...$(id).querySelectorAll('.tile')].map(t => t.querySelector('b').textContent + ' ' + t.querySelector('span').textContent);
@@ -568,7 +570,7 @@ function checkCard(sel, label) {
     eq(cap(), 'Too dark to see. Bring the light closer', 'a tap outside the light finds nothing');
     ok(!run().done.lantern, 'lantern untouched');
     await pointAt(76, 300);
-    eq(+$('bHole').getAttribute('cx'), 76, 'the light follows the pointer');
+    eq(Math.round(lightAt()[0]), 76, 'the light follows the pointer');
     await tapSpot('lanternSpot');
     ok(run().done.lantern, 'in the light, the lantern is found');
     await pointAt(180, 490); await tapSpot('under');
@@ -584,11 +586,32 @@ function checkCard(sel, label) {
     ok(!q('#stage [mask="url(#mDark)"]') && $('night').hasAttribute('hidden'), 'the power on: no more dark');
   });
 
+  await t('the dark: the light moves by sliding its layers, so nothing is drawn again; the darkness covers the screen wherever the light goes', async () => {
+    for (const [w, h] of [[412, 915], [1280, 800], [915, 412]]) {
+      await open(w, h);
+      W.__ll.goPlay('lampshop');
+      ok(!$('tint').hasAttribute('hidden') && $('bTint') && $('tint').contains($('bTint')) && !$('scene').querySelector('#bTint'), `${w}x${h}: the candle's amber tint is a layer of its own, not inside the room's picture`);
+      const was = ['scene', 'night', 'warm', 'tint'].map(id => $(id).innerHTML);
+      for (const [x, y] of [[0, 0], [360, 640], [0, 640], [360, 0], [180, 300], [76, 520]]) {
+        await pointAt(x, y);
+        // the light stays on the part of the picture that is on screen, as the game keeps it
+        const v0 = $('view').getBoundingClientRect(), mi = $('scene').getScreenCTM().inverse(), pa = new W.DOMPoint(v0.left, v0.top).matrixTransform(mi), pb = new W.DOMPoint(v0.right, v0.bottom).matrixTransform(mi);
+        const ex = Math.max(0, Math.min(360, Math.max(pa.x, Math.min(pb.x, x)))), ey = Math.max(0, Math.min(640, Math.max(pa.y, Math.min(pb.y, y))));
+        const [lx, ly] = lightAt(); ok(Math.abs(lx - ex) < .5 && Math.abs(ly - ey) < .5, `${w}x${h}: the light is at ${ex.toFixed(1)},${ey.toFixed(1)} (${lx.toFixed(1)},${ly.toFixed(1)})`);
+        const t = $('bTint').getBoundingClientRect(), tp = new W.DOMPoint(t.left + t.width / 2, t.top + t.height / 2).matrixTransform($('scene').getScreenCTM().inverse());
+        ok(Math.abs(tp.x - ex) < .5 && Math.abs(tp.y - ey) < .5, `${w}x${h}: and so is its tint`);
+        const d = $('nRect').getBoundingClientRect(), v = $('view').getBoundingClientRect();
+        ok(d.left <= v.left && d.top <= v.top && d.right >= v.right && d.bottom >= v.bottom, `${w}x${h}: with the light at ${x},${y} the darkness still covers the whole view`);
+      }
+      eq(['scene', 'night', 'warm', 'tint'].map(id => $(id).innerHTML).join('|'), was.join('|'), `${w}x${h}: moving the light rewrote nothing in the room, the darkness, the glow or the tint`);
+    }
+  });
+
   await t('the dark: a second finger on the glass does not take or move the light; the first finger keeps it', async () => {
     await open(412, 915);
     W.__ll.goPlay('lampshop');
     const touch = (type, id, x, y) => { const p = onScreen(x, y); $('scene').dispatchEvent(new W.PointerEvent(type, { bubbles: true, clientX: p.x, clientY: p.y, pointerType: 'touch', pointerId: id, isPrimary: id === 1 })); };
-    const at = () => [+$('bHole').getAttribute('cx'), +$('bHole').getAttribute('cy')].map(Math.round).join();   // a finger holds the light a little above itself, so it shows
+    const at = () => lightAt().map(n => n.toFixed(1)).join();   // a finger holds the light a little above itself, so it shows
     touch('pointerdown', 1, 100, 300); await sleep(6);
     const a0 = at(); touch('pointermove', 1, 120, 320); await sleep(6);
     const a1 = at(); ok(a1 !== a0, 'the first finger moves the light');
@@ -597,7 +620,7 @@ function checkCard(sel, label) {
     for (const [x, y] of [[250, 480], [230, 460], [210, 440]]) { touch('pointermove', 2, x, y); await sleep(6); }
     eq(at(), a1, 'the second finger moving does not move it');
     touch('pointermove', 1, 140, 340); await sleep(6);
-    const [x1, y1] = a1.split(',').map(Number); eq(at(), [x1 + 20, y1 + 20].join(), 'the first finger still has it');
+    { const [x1, y1] = a1.split(',').map(Number), [x2, y2] = at().split(',').map(Number); ok(Math.abs(x2 - x1 - 20) < .2 && Math.abs(y2 - y1 - 20) < .2, `the first finger still has it (${a1} to ${at()})`); }
     touch('pointerup', 2, 210, 440); touch('pointerup', 1, 140, 340); await sleep(6);
   });
 

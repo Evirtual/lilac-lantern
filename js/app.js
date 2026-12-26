@@ -166,10 +166,12 @@ function fitScene() {
   if (ox === null) ox = (w - VW * s) / 2;
   vb = [-ox / s, -oy / s, w / s, h / s];
   const box = vb.map(n => +n.toFixed(2)).join(' ');
-  for (const id of ['scene', 'leaf', 'night', 'warm']) $(id).setAttribute('viewBox', box);
+  for (const id of ['scene', 'tint', 'leaf', 'night', 'warm']) $(id).setAttribute('viewBox', box);
   document.body.classList.toggle('bars', s < cover - .001);
   $('app').style.setProperty('--pw', pw.toFixed(1) + 'px');
   poseLeaf(1);
+  if ($('nRect')) { const b = nightBox(); for (const id of ['nRect', 'nMask']) ['x', 'y', 'width', 'height'].forEach((a, i) => $(id).setAttribute(a, b[i])); }
+  placeBeam();
 }
 // in a close-up with a lock: what must be seen and tapped there (the lock's controls and the things to tap), in picture units, with a margin
 function lockBounds() {
@@ -211,6 +213,13 @@ function poseLeaf(t) {
   const lf = $('leaf'); if (lf.hasAttribute('hidden')) return;
   const p = leafPose(t); lf.style.transformOrigin = p.origin; lf.style.clipPath = p.clip; lf.style.transform = p.transform;
 }
+// the darkness with the light in the middle: big enough to cover the whole screen wherever the light is slid to
+const nightBox = () => { const ax = Math.max(VW - vb[0], vb[0] + vb[2]) + 24, ay = Math.max(VH - vb[1], vb[1] + vb[3]) + 24; return [VW / 2 - ax, VH / 2 - ay, 2 * ax, 2 * ay].map(n => +n.toFixed(1)); };
+// slides the darkness, its glow and the tint to where the light is (in a lit room or without a light they stay put)
+function placeBeam() {
+  const on = $('scene').classList.contains('beam'), k = $('stage').clientWidth / vb[2], t = on ? `translate(${((beam.x - VW / 2) * k).toFixed(2)}px,${((beam.y - VH / 2) * k).toFixed(2)}px)` : '';
+  for (const id of ['night', 'warm', 'tint']) $(id).style.transform = t;
+}
 function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
   const dark = E.isDark(L, run, view), r = lightR(L, run);
   const beamOn = !thumb && dark && r > 0;
@@ -218,14 +227,15 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
   const pz = step ? E.pzState(L, run, step) : null;
   let s = Scenes.view(L, view, { run, beam: beamOn, thumb, pz }); const leaf = Scenes.leaf(L, view, { run, beam: beamOn, thumb, pz });
   // flame light turns what it falls on amber, pale plaster too: a tint multiplied into the room under the light
-  if (beamOn && lightTint(L, run) === 'Fire') s += `<circle id="bTint" cx="${beam.x}" cy="${beam.y}" r="${r * 1.15}" fill="url(#gTintFire)" style="mix-blend-mode:multiply" pointer-events="none"/>`;
+  const tint = beamOn && lightTint(L, run) === 'Fire' ? `<circle id="bTint" cx="${VW / 2}" cy="${VH / 2}" r="${r * 1.15}" fill="url(#gTintFire)" pointer-events="none"/>` : '';
   if (beamOn) s = `<defs><mask id="mReveal"><rect width="${VW}" height="${VH}" fill="#000"/><circle id="bIn" cx="${beam.x}" cy="${beam.y}" r="${r}" fill="url(#gBeamIn)"/></mask></defs>` + s;
   let night = '', glow = '';
   if (dark) {
-    const [bx, by, br] = thumb ? (L.thumbBeam || [180, 300, 110]) : beamOn ? [beam.x, beam.y, r] : [-300, -300, 0];
+    const [bx, by, br] = thumb ? (L.thumbBeam || [180, 300, 110]) : beamOn ? [VW / 2, VH / 2, r] : [-300, -300, 0];
     const mid = thumb ? 'mDarkT' + tid : 'mDark';
-    night = `<defs><mask id="${mid}"><rect width="${VW}" height="${VH}" fill="#fff"/><circle ${thumb ? '' : 'id="bHole"'} cx="${bx}" cy="${by}" r="${br}" fill="url(#gBeamHole)"/></mask></defs>`
-      + `<rect width="${VW}" height="${VH}" fill="#030208" mask="url(#${mid})" pointer-events="none"/>`;
+    const [rx, ry, rw, rh] = beamOn ? nightBox() : [0, 0, VW, VH];
+    night = `<defs><mask id="${mid}"><rect id="${thumb ? '' : 'nMask'}" x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="#fff"/><circle ${thumb ? '' : 'id="bHole"'} cx="${bx}" cy="${by}" r="${br}" fill="url(#gBeamHole)"/></mask></defs>`
+      + `<rect id="${thumb ? '' : 'nRect'}" x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="#030208" mask="url(#${mid})" pointer-events="none"/>`;
     // a lamp held for its own marks tints the light. In a level the #warm layer screens it over the room; in a picture, the circle itself
     glow = `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam${thumb ? '' : lightTint(L, run)})" ${thumb ? 'style="mix-blend-mode:screen" ' : ''}pointer-events="none"/>`;
   }
@@ -241,7 +251,7 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
   // the spots: biggest first, so a small thing on a big one stays tappable
   const spots = E.spotsIn(L, run, view).map(sp => [sp, E.spotHit(L, run, sp)]).sort((a, b) => b[1][2] * b[1][3] - a[1][2] * a[1][3]);
   for (const [sp, [x, y, w, h]] of spots) s += `<rect class="hit" data-spot="${sp.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
-  return { s, night, glow, leaf };
+  return { s, night, glow, leaf, tint };
 }
 const thumbSvg = (L, tid) => `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneMarkup(L, E.freshRun(L), L.walls[0], { thumb: true, tid })}</svg>`;
 
@@ -412,7 +422,7 @@ const isWall = v => LV().walls.includes(v);
 function drawScene() {
   const L = LV(), run = RUN();
   const m = sceneMarkup(L, run, run.view);
-  $('scene').innerHTML = m.s; $('leaf').innerHTML = m.leaf || ''; $('leaf').toggleAttribute('hidden', !m.leaf); $('night').innerHTML = m.night; $('warm').innerHTML = m.glow;
+  $('scene').innerHTML = m.s; $('leaf').innerHTML = m.leaf || ''; $('leaf').toggleAttribute('hidden', !m.leaf); $('night').innerHTML = m.night; $('warm').innerHTML = m.glow; $('tint').innerHTML = m.tint || ''; $('tint').toggleAttribute('hidden', !m.tint);
   $('night').toggleAttribute('hidden', !m.night); $('warm').toggleAttribute('hidden', !m.glow);   // no layers, and no blending, in a lit room (an svg has no .hidden)
   $('scene').setAttribute('aria-label', L.views[run.view].name);
   // in the dark with a light, a finger drags the light: the browser must not take the drag as a scroll
@@ -701,7 +711,8 @@ function stepBeam() {
 const beamThere = () => { if (beamAim) { cancelAnimationFrame(aimRaf); aimRaf = 0; setBeam(...beamAim); beamAim = null; } };
 function setBeam(x, y) {
   beam = { x: Math.max(0, Math.min(VW, x)), y: Math.max(0, Math.min(VH, y)) };
-  for (const id of ['bHole', 'bIn', 'bWarm', 'bTint']) { const c = $(id); if (c) { c.setAttribute('cx', beam.x); c.setAttribute('cy', beam.y); } }
+  const c = $('bIn'); if (c && $('scene').querySelector('[mask="url(#mReveal)"]')) { c.setAttribute('cx', beam.x); c.setAttribute('cy', beam.y); }   // marks only the light shows, inside the room's picture
+  placeBeam();
   // marks that only show in the light are found by holding it on them
   const L = LV(), run = RUN();
   clearTimeout(beamT);
@@ -841,7 +852,7 @@ function celebrate(L, run, before, isBest) {
     const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr, area = Math.min(1, innerWidth * innerHeight / (1100 * 800));
     const N = fast ? 0 : calm ? 12 : Math.round(60 * (.4 + .6 * area));
     const keys = Array.from({ length: N }, () => ({ x: Math.random() * W, y: calm ? Math.random() * H : -Math.random() * H * 1.2, vx: (Math.random() - .5) * 1.6 * dpr, vy: (1.5 + Math.random() * 3) * dpr, s: (7 + Math.random() * 6) * dpr, a: Math.random() * 6.28, va: (Math.random() - .5) * .12 }));
-    let alive = true;
+    let alive = true, lastDraw = 0;
     // the keys that fall are the level's own way out, as on the shelf (the bee key, the star key, the ring), drawn once as a picture
     let keyPic = null;
     if (wayOut) { const im = new Image(); im.onload = () => { keyPic = im; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96"><defs>${Art.DEFS}</defs>${Art.icon(wayOut).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`); }
@@ -855,11 +866,12 @@ function celebrate(L, run, before, isBest) {
       ctx.fillRect(-k.s * .4, -k.s * .22, k.s * 2.2, k.s * .44); ctx.fillRect(k.s * 1.2, k.s * .1, k.s * .35, k.s * .6); ctx.fillRect(k.s * 1.65, k.s * .1, k.s * .3, k.s * .45);
       ctx.restore();
     };
-    const draw = () => {
+    const draw = ts => {   // ts: a frame's time; none for the first drawing
       if (!alive) return;
       ctx.clearRect(0, 0, W, H);
+      const now = performance.now(), f = lastDraw ? Math.min(3, (now - lastDraw) / (1000 / 60)) : 1; if (ts !== undefined) lastDraw = now;   // 1 at 60 Hz, and for the first frame
       for (const k of keys) {
-        if (!calm) { k.vy += .05 * dpr; k.x += k.vx; k.y += k.vy; k.a += k.va; if (k.y - k.s * 3 > H) { k.y = -k.s * 3; k.vy = (1.5 + Math.random() * 2.5) * dpr; k.x = Math.random() * W; } }
+        if (!calm) { k.vy += .05 * dpr * f; k.x += k.vx * f; k.y += k.vy * f; k.a += k.va * f; if (k.y - k.s * 3 > H) { k.y = -k.s * 3; k.vy = (1.5 + Math.random() * 2.5) * dpr; k.x = Math.random() * W; } }
         drawKey(k);
       }
       if (!calm) requestAnimationFrame(draw);
