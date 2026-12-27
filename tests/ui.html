@@ -330,7 +330,7 @@ function checkCard(sel, label) {
         ok(vr.height > 0 && vr.top >= br.top && vr.bottom <= br.bottom - 20, at + ': scrolled to the end, it shows inside the tab, clear of the fade at its foot (' + vr.top.toFixed(0) + '..' + vr.bottom.toFixed(0) + ' in ' + br.top.toFixed(0) + '..' + br.bottom.toFixed(0) + ')');
         const prev = foot.previousElementSibling; ok(!prev || rect(prev).bottom <= fr.top + .5, at + ': under the last card, not over it');
         ok(Math.abs(mid(vr) - mid(br)) <= 1, at + ': centred');
-        const cs = W.getComputedStyle($('ver')); ok(parseFloat(cs.fontSize) >= 12, at + ': at least 12px');
+        for (const el of qa('#verFoot .ver')) ok(parseFloat(W.getComputedStyle(el).fontSize) >= 13, at + ': ' + (el.id || 'the name') + ' at least 13px, as in the other games');
         await closeMenu();
       }
     }

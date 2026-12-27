@@ -280,7 +280,7 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;border:1px solid #ffffff30;background:#ffffff10;font:600 13px Rubik,sans-serif;color:var(--ink);text-align:center}
 .nw{white-space:nowrap}
 .verfoot{margin-top:auto;padding-top:6px}   /* below the last card, at the bottom when a tab is short */
-.ver{margin:2px 0;text-align:center;font-size:12px;color:#ffffffa8}.ver.appname{font-weight:700;color:#ffffffc0}
+.ver{margin:2px 0;text-align:center;font-size:13px;color:#ffffffa8}.ver.appname{font-weight:700;color:#ffffffc0}
 /* no keyboard on a touch screen: the key list stays out of the way */
 @media (hover:none) and (pointer:coarse){.keys{display:none}}
 
