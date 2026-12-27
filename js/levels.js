@@ -249,9 +249,9 @@ const LevelData = [
       { id: 'sqKeySpot', view: 'basin', hit: [150, 386, 60, 47], showAfter: 'cupboard', glint: [180, 410] },
       { id: 'lamp', view: 'basin', hit: [284, 148, 56, 108], say: 'A little reading lamp. The bulb is dead' },
       // the door wall
-      { id: 'vent', view: 'door', hit: [30, 90, 88, 47], say: 'The vent, open now. A little key glints in it', sayAfter: { cupKey: 'The vent, open now. Just dust' } },
+      { id: 'vent', view: 'door', hit: [24, 94, 58, 46], say: 'The vent, open now. A little key glints in it', sayAfter: { cupKey: 'The vent, open now. Just dust' } },
       { id: 'driverDown', view: 'door', hit: [138, 486, 62, 52], showAfter: 'vent', say: 'The screwdriver. You are done with it' },
-      { id: 'cupKeySpot', view: 'door', hit: [50, 90, 47, 47], showAfter: 'vent', glint: [74, 114] },
+      { id: 'cupKeySpot', view: 'door', hit: [28, 94, 50, 46], showAfter: 'vent', glint: [53, 121] },
       { id: 'lock', view: 'door', hit: [216, 288, 47, 60] },
       { id: 'panelSpot', view: 'door', hit: [280, 244, 60, 96], go: 'buttons', goUntil: 'buttons', sayAfter: { buttons: 'The shape buttons, pressed. The door clunked' } },
       { id: 'coat', view: 'door', hit: [22, 156, 62, 170], say: 'Your coat. The pockets are empty' },
@@ -460,7 +460,7 @@ const LevelData = [
       { id: 'trap', view: 'hatch', hit: [108, 468, 144, 80], sayAfter: { padlock: 'The padlock is off. No handle to lift the trapdoor by' } },
       { id: 'lockSpot', view: 'hatch', hit: [150, 504, 60, 50], go: 'padlock', hideAfter: 'padlock' },
       { id: 'board', view: 'hatch', hit: [252, 474, 66, 66], say: 'A loose board, lifted' },
-      { id: 'knifeDown', view: 'hatch', hit: [32, 380, 92, 52], showAfter: 'board', say: 'The palette knife. You are done with it' },   // put down where it was last used
+      { id: 'knifeDown', view: 'hatch', hit: [32, 380, 92, 52], showAfter: ['board', 'string'], say: 'The palette knife. You are done with it' },   // put down by the board once it has done both its jobs
       { id: 'ringSpot', view: 'hatch', hit: [262, 497, 47, 47], showAfter: 'board', glint: [285, 522] },
     ],
     steps: [
@@ -479,7 +479,7 @@ const LevelData = [
         hints: ['A dry rag won\u2019t shift old grime.', 'The rag and the turpentine.', 'Tap the rag, then the turpentine.'] },
       { id: 'palette', kind: 'use', act: 'wipe', spot: 'palette', item: 'wetRag', say: 'The grime wipes away. Four old blobs of paint', locked: 'A palette under a crust of brown grime',
         hints: ['Something grimy wants cleaning.', 'The palette hanging on the wall.', 'Hold the wet rag and tap the palette.'] },
-      { id: 'string', kind: 'use', act: 'cut', spot: 'canvases', item: 'knife', keep: true, say: 'The string parts. Colour tests on the back', locked: 'A stack of canvases, tied tight with string',
+      { id: 'string', kind: 'use', act: 'cut', spot: 'canvases', item: 'knife', say: 'The string parts. Colour tests on the back', locked: 'A stack of canvases, tied tight with string',
         hints: ['Something is tied up tight.', 'The canvases leaning by the shelf.', 'Hold the palette knife and tap the canvases.'] },
       { id: 'board', kind: 'use', act: 'hook', spot: 'board', item: 'knife', say: 'You prise the board up. An iron ring below', locked: 'A floorboard that rocks a little',
         hints: ['A thin blade can lift what fingers can\u2019t.', 'A loose board by the trapdoor.', 'Hold the palette knife and tap the loose board.'] },

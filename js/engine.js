@@ -41,7 +41,9 @@ const Engine = (() => {
   const pinRead = g => Array.from({ length: (g.cols + 2) / 5 }, (_, i) => { const bits = Array.from({ length: 15 }, (_, k) => g.holes.some(([c, r]) => c === i * 5 + k % 3 && r === Math.floor(k / 3)) ? '1' : '0').join('');
     return Object.keys(PIN_FONT).find(d => PIN_FONT[d] === bits) ?? '?'; }).join('');
   // a spot shows once its step is done, and a pick-up is gone once taken (unless more is still to do there)
-  const spotShown = (L, run, sp) => (!sp.showAfter || !!run.done[sp.showAfter]) && (!sp.hideAfter || !run.done[sp.hideAfter])
+  // showAfter: a step, or a list of steps that must all be done
+  const after = (run, a) => !a || [].concat(a).every(id => run.done[id]);
+  const spotShown = (L, run, sp) => after(run, sp.showAfter) && (!sp.hideAfter || !run.done[sp.hideAfter])
     && !(L.steps.some(s => s.kind === 'take' && s.spot === sp.id && run.done[s.id]) && !L.steps.some(o => o.spot === sp.id && !run.done[o.id]) && !sp.say);
   const spotHit = (L, run, sp) => (sp.moved && run.done[sp.moved.after] ? sp.moved.hit : sp.hit);
   // what a spot says once things have changed there: sayAfter { step: text }, the last listed step that is done wins
@@ -60,11 +62,26 @@ const Engine = (() => {
   const reachable = (L, run, view) => route(L, view).taps.every(id => { const sp = spot(L, id); return !sp.goAfter || !!run.done[sp.goAfter]; });
 
   // marks a step done and moves items; returns what the player is told
+  // a thing some step not yet done still needs: to use, to join, or to hold as its light
+  const wanted = (L, run, it) => L.steps.some(x => !run.done[x.id] && (x.item === it && x.kind === 'use' || x.lamp === it || (x.kind === 'combine' && x.items.includes(it))));
+  // a save from before that rule, stuck without a thing still needed: the thing back on the shelf, if it was found and not
+  // joined into another
+  function restore(L, run) {
+    for (const it of Object.keys(L.items)) {
+      if (run.items.includes(it) || !wanted(L, run, it)) continue;
+      const found = (L.start.items || []).includes(it) || L.steps.some(s => run.done[s.id] && (s.kind === 'take' && s.item === it || s.make === it));
+      const joined = L.steps.some(s => run.done[s.id] && s.kind === 'combine' && s.items.includes(it));
+      if (found && !joined) run.items.push(it);
+    }
+    return run;
+  }
   function apply(L, run, s) {
     run.done[s.id] = true;
     if (s.kind === 'take') run.items.push(s.item);
     // a thing used up leaves the shelf; one kept goes back on it, let go, so it is not still in hand at the next lock
-    if (s.kind === 'use') { if (!s.keep) run.items = run.items.filter(i => i !== s.item); if (run.held === s.item) run.held = null; }
+    // ... and a thing another step still wants (the palette knife lifts the board and cuts the string, in either order) is
+    // only used up by the last of them
+    if (s.kind === 'use') { if (!s.keep && !wanted(L, run, s.item)) run.items = run.items.filter(i => i !== s.item); if (run.held === s.item) run.held = null; }
     if (s.kind === 'use' && s.make) { run.items.push(s.make); run.held = s.make; }   // e.g. an empty can, filled at a tap
     if (s.kind === 'combine') { const at = Math.min(...s.items.map(i => run.items.indexOf(i)).filter(i => i >= 0)); run.items = run.items.filter(i => !s.items.includes(i)); run.items.splice(Math.min(at, run.items.length), 0, s.make); run.held = s.make; }   // the made thing takes the first part's place on the shelf
     if (s.escape) run.escaped = true;
@@ -182,7 +199,7 @@ const Engine = (() => {
     if (s.kind === 'use' && !run.items.includes(s.item)) return false;
     if (s.kind === 'combine') return s.items.every(i => run.items.includes(i));
     if (s.beam && !lightR(L, run)) return false;
-    if (s.spot) { const sp = spot(L, s.spot); if (sp.showAfter && !run.done[sp.showAfter]) return false; }
+    if (s.spot) { const sp = spot(L, s.spot); if (!after(run, sp.showAfter)) return false; }
     return reachable(L, run, viewOf(L, s));
   }
   const nextStep = (L, run) => L.steps.find(s => ready(L, run, s)) || null;
@@ -211,7 +228,7 @@ const Engine = (() => {
   const fmtTime = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
   const nextLevel = L => levelsOf(L.type).find(x => x.n === L.n + 1) || null;
 
-  return { LEVELS, TYPES, TYPE_ORDER, PLANNED, CLOSE, LOCK, pinGrid, pinRead, level, levelsOf, spot, step, freshRun, isDark, lightR, spotShown, spotHit, spotSay, spotsIn, canGo, route, viewOf,
+  return { restore, wanted, LEVELS, TYPES, TYPE_ORDER, PLANNED, CLOSE, LOCK, pinGrid, pinRead, level, levelsOf, spot, step, freshRun, isDark, lightR, spotShown, spotHit, spotSay, spotsIn, canGo, route, viewOf,
     reachable, tap, combine, press, settle, pzState, symsOf, gridFlip, gridPresses, ready, nextStep, plan, hint, revealHint, fmtTime, nextLevel, apply };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

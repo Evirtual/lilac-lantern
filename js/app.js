@@ -54,7 +54,7 @@ function mend(L, r) {
   }));
   r.flags = obj(r.flags); r.hints = obj(r.hints);
   r.elapsed = num(r.elapsed); r.hintsUsed = num(r.hintsUsed); r.escaped = !!r.escaped;
-  return r;
+  return E.restore(L, r);   // stuck without a thing still needed (a save from an older version): it is back on the shelf
 }
 S = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -470,7 +470,8 @@ const anim = (el, kf, o) => Promise.race([el.animate(kf, o).finished.catch(() =>
 // the size it is drawn there, and does what it does: a key goes in and turns, a rag wipes, scissors snip, a needle pokes.
 // Only then does the room show what changed. With reduced motion (or the tests' fast mode) the room just changes.
 const ACTS = {
-  turn: [[0, ''], [.45, ' scale(.8)'], [1, ' scale(.8) rotate(90deg)'], 460],
+  turn: [[0, ''], [.45, ' scale(.8)'], [1, ' scale(.8) rotate(90deg)'], 460],   // a winder or crank: on round, clockwise
+  unlock: [[0, ''], [.45, ' scale(.8)'], [1, ' scale(.8) rotate(-90deg)'], 460],   // a key: a quarter back, and it hangs
   place: [[0, ' translateY(-10px)'], [.6, ' translateY(3px) scale(.96)'], [1, ''], 260],
   wipe: [[0, ''], [.2, ' translateX(-16px) rotate(-10deg)'], [.45, ' translateX(16px) rotate(10deg)'], [.7, ' translateX(-12px) rotate(-6deg)'], [1, ''], 600],
   cut: [[0, ''], [.3, ' rotate(-16deg)'], [.55, ' rotate(6deg)'], [.8, ' rotate(-16deg)'], [1, ''], 400],
@@ -495,26 +496,30 @@ const drawnSize = (b, k = 1) => Math.max(36, Math.min(104, Math.min(b.w, b.h) * 
 // a point in the room's units, with a size and angle ([x, y, w, r], w null: as big as the spot makes it), on screen: {x, y, w, r}
 function onScreen(a) {
   if (!a) return null; const m = $('scene').getScreenCTM(), q = new DOMPoint(a[0], a[1]).matrixTransform(m);
-  return { x: q.x, y: q.y, w: a[2] == null ? null : a[2] * m.a, r: a[3] || 0 };
+  return { x: q.x, y: q.y, w: a[2] == null ? null : a[2] * m.a, r: a[3] == null ? null : a[3] };
 }
 // fly from the shelf to the thing and act there; returns how to finish once the room has changed
 // to: where it comes to rest instead, on screen, {x, y, w} (its middle and size)
 async function useFx(it, sp, act, keep, to) {
   const slot = slotOf(it); if (still() || !slot) return null;
   const L = LV(), run = RUN(), s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2;
-  const how = actOf(it, act), [ox, oy] = how === 'turn' || how === 'screw' ? Art.tip(it).map(v => v / 48) : [.5, .5];   // a thing that goes into a hole is held by its tip (a key's bit), and turns about it
-  const sb = spotBox(L, run, sp), w1 = to && to.w ? to.w : drawnSize(sb, how === 'turn' ? 1.35 : 1), b = to ? { x: to.x - w1 / 2, y: to.y - w1 / 2, w: w1, h: w1 } : sb, k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
+  const how0 = actOf(it, act), how = how0 === 'turn' && /key/i.test(it) ? 'unlock' : how0, [ox, oy] = how === 'turn' || how === 'unlock' || how === 'screw' ? Art.tip(it).map(v => v / 48) : [.5, .5];   // a thing that goes into a hole is held by its tip (a key's bit), and turns about it
+  const sb = spotBox(L, run, sp), w1 = to && to.w ? to.w : drawnSize(sb, how === 'turn' || how === 'unlock' ? 1.35 : 1), b = to ? { x: to.x - w1 / 2, y: to.y - w1 / 2, w: w1, h: w1 } : sb, k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
   const f = flyer(it, x0, y0, w0), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; if (!keep) slot.classList.remove('held');   // the hand is empty as the thing goes
   f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`;
-  const at = `translate(${dx}px,${dy}px) scale(${k})` + (to && to.r ? ` rotate(${to.r}deg)` : '');   // at the angle the room will draw it at, once turned
+  const at = `translate(${dx}px,${dy}px) scale(${k})` + ((r => r ? ` rotate(${r}deg)` : '')(to && to.r != null ? to.r : how === 'unlock' ? -Art.tilt(it) : 0));   // a key comes level to its hole   // at the angle the room will draw it at, once turned
   await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
   const a = ACTS[how] || ACTS.place, d = a.at(-1);
   await anim(f, a.slice(0, -1).map(([o, t]) => ({ offset: o, transform: at + t })), { duration: d, easing: 'ease-in-out', fill: 'forwards' });
-  return async () => {
+  // stays: the room will show it (back on the shelf, or drawn where it is, or drawn put down): it goes as the room is redrawn.
+  // Otherwise it is used up: it fades away first, and then the room changes, so nothing hangs over what the change uncovers
+  const done = async () => {
     if (keep) { f.style.transformOrigin = ''; const s2 = (slotOf(it) || slot).getBoundingClientRect(); await anim(f, [{ transform: at }, { transform: `translate(${s2.left + (s2.width - w0) / 2 - x0}px,${s2.top + (s2.height - w0) / 2 - y0}px)` }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); }
-    else await anim(f, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' });
+    else if (!(to && to.r != null)) await anim(f, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' });   // where the room now draws it just where it came to rest (a key in its lock), it is simply the room's
     f.remove(); const i2 = slotOf(it)?.querySelector('svg'); if (i2) i2.style.visibility = '';
   };
+  done.stays = !!keep || !!(to && to.r != null);
+  return done;
 }
 // from the thing in the room onto the shelf, at the size it was drawn there
 async function takeFx(it, b) {
@@ -602,12 +607,16 @@ async function tapSpot(id) {
     case 'take': { const b = spotBox(L, run, sp); SND.take(); drawAll(); cap(r.text); busy = true; await takeFx(r.step.item, b); busy = false; break; }
     case 'open': case 'use': {
       let fin = null; if (r.kind === 'use' && r.step.item) { busy = true; fin = await useFx(r.step.item, sp, r.step.act, r.step.keep, onScreen(Scenes.useAt(L, r.step.id))); }
-      SND.open(); drawAll(); busy = false; if (fin) fin();
-      // a use that lets you see something takes you close: the clue is in the picture, the caption only repeats it
-      if (r.step.show) { busy = true; await moveTo(r.step.show, 'in', mid); busy = false; cap(r.text); save(); return; }
+      if (fin && !fin.stays) { await fin(); fin = null; }
+      SND.open(); drawAll(); busy = false; const gone = fin && fin();
+      // a use that lets you see something takes you close: the clue is in the picture, the caption only repeats it. The thing
+      // used is gone from the room first, so it never hangs over the close-up
+      if (r.step.show) { busy = true; await gone; await moveTo(r.step.show, 'in', mid); busy = false; cap(r.text); save(); return; }
       cap(r.text); break;
     }
     case 'escape': {
+      // the escape counts the moment the way opens, before it is shown: an app closed while the door swings keeps the win
+      const won = recordEscape(L, run);
       // a ring hooked on comes to rest where, and as big as, it then stays on the hatch
       busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false, onScreen(Scenes.exitAt(L))) : null;
       SND.open(); $('cap').classList.remove('on');   // the name of the key you held is no longer true; its own words come once it is open
@@ -626,7 +635,7 @@ async function tapSpot(id) {
       // the music box: the lid is up and its figure rises and turns once to the tune before the celebration comes over it (a tap
       // skips it; with reduced motion a short pause). The clock stopped as the key turned (run.escaped), so the time is not longer
       if (L.tune && !fast) { SND.tune(L.tune, [.3], .45); await waitOrTap(still() ? 700 : 2700); }
-      busy = false; escaped(); break;
+      busy = false; escaped(won); break;
     }
     case 'wrong': SND.wrong(); shake(); cap(r.text); break;
     case 'locked': SND.wrong(); cap(r.text); break;
@@ -814,13 +823,17 @@ $('resume').onclick = () => setPause(false);
 document.addEventListener('visibilitychange', () => { document.body.classList.toggle('away', document.hidden); if (document.hidden) { stopClock(); save(); } else startClock(); });
 
 // ---------- escaped ----------
-function escaped() {
-  const L = LV(), run = RUN();
+// the win, kept at once: how many times escaped, and the best time (what was best before, to show the new one beside it)
+function recordEscape(L, run) {
   stopClock();
   S.esc[L.id] = (S.esc[L.id] || 0) + 1;
   const b = S.best[L.id], isBest = !b || run.elapsed < b.t;
   if (isBest) S.best[L.id] = { t: run.elapsed, h: run.hintsUsed };
   save();
+  return { b, isBest };
+}
+function escaped({ b, isBest }) {
+  const L = LV(), run = RUN();
   const nx = E.nextLevel(L), left = E.levelsOf(L.type).length - E.levelsOf(L.type).filter(x => S.esc[x.id]).length;
   setTimeout(() => celebrate(L, run, b, isBest).then(() => {
     $('dLine').textContent = `${E.fmtTime(run.elapsed)} \u00b7 ${run.hintsUsed === 0 ? 'no hints' : plural(run.hintsUsed, 'hint')}`;
@@ -1069,6 +1082,8 @@ if (TEST) window.__ll = {
   get L() { return LV(); }, get run() { return RUN(); }, get paused() { return paused; }, get busy() { return busy; }, get beam() { return beam; }, get door() { return door; },
   set fast(v) { fast = !!v; document.documentElement.classList.toggle('fast', fast); },
   setBeam, goHome, goLevels, goPlay,
+  // what the room would draw now, fresh: the tools check the screen shows it (no stale picture left after a step)
+  fresh: () => { const L = LV(), run = RUN(); return { ...sceneMarkup(L, run, run.view), shelf: run.items.join(',') }; },
 };
 try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already
     (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}

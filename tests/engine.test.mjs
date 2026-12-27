@@ -37,7 +37,7 @@ test('every level is well formed: views, spots, steps and items all refer to rea
       assert.ok(L.views[sp.view], `${L.id}.${sp.id}: on a real view`);
       assert.ok(inSafe(sp.hit), `${L.id}.${sp.id}: inside the part every screen shows`);
       if (sp.moved) assert.ok(inSafe(sp.moved.hit), `${L.id}.${sp.id}: moved, still inside`);
-      for (const k of ['showAfter', 'hideAfter', 'goAfter', 'goUntil']) if (sp[k]) assert.ok(E.step(L, sp[k]), `${L.id}.${sp.id}.${k}`);
+      for (const k of ['showAfter', 'hideAfter', 'goAfter', 'goUntil']) if (sp[k]) for (const id of [].concat(sp[k])) assert.ok(E.step(L, id), `${L.id}.${sp.id}.${k}`);
       if (sp.glint) {
         assert.ok(L.steps.some(s => s.kind === 'take' && s.spot === sp.id), `${L.id}.${sp.id}: glints only on things to pick up`);
         assert.ok(sp.glint[0] >= sp.hit[0] && sp.glint[0] <= sp.hit[0] + sp.hit[2] && sp.glint[1] >= sp.hit[1] && sp.glint[1] <= sp.hit[1] + sp.hit[3], `${L.id}.${sp.id}: the glint sits on the thing`);
@@ -531,4 +531,60 @@ test('a thing put into a hole is drawn in the hole, its tip on the hole\'s own p
     assert.ok(d < 1, `${lid} ${sid}: the ${it} sits in its hole (tip at ${at.map(v => v.toFixed(1))}, hole at ${hole}, ${d.toFixed(1)} apart)`);
     const ua = Scenes.useAt && Scenes.useAt(L, sid); assert.ok(ua && Math.hypot(ua[0] - hole[0], ua[1] - hole[1]) < 1, `${lid} ${sid}: the use lands on the hole, not the middle of the spot`);
   }
+});
+
+test('a thing two steps want is used up only by the last of them, in either order; a save stuck without it gets it back', () => {
+  // the attic's palette knife lifts the floorboard and cuts the canvases' string: either may come first
+  const L = E.level('attic');
+  for (const order of [['board', 'string'], ['string', 'board']]) {
+    const run = runTo(L, 'knife'); E.apply(L, run, E.step(L, 'knife'));
+    E.apply(L, run, E.step(L, order[0]));
+    assert.ok(run.items.includes('knife'), `${order[0]} first: the knife is still carried`);
+    assert.ok(!Scenes.view(L, 'hatch', { run, pz: null }).includes(Art.icon('knife').replace(/<\/?svg[^>]*>/g, '')), `${order[0]} first: the knife is not also drawn put down`);
+    assert.ok(E.ready(L, run, E.step(L, order[1])), `and ${order[1]} can still be done`);
+    E.apply(L, run, E.step(L, order[1]));
+    assert.ok(!run.items.includes('knife'), 'after both, it is put down');
+  }
+  // a save from before: the board lifted and the knife gone, the string still tied
+  const run = runTo(L, 'knife'); E.apply(L, run, E.step(L, 'knife')); E.apply(L, run, E.step(L, 'board')); run.items = run.items.filter(i => i !== 'knife');
+  E.restore(L, run);
+  assert.ok(run.items.includes('knife') && E.ready(L, run, E.step(L, 'string')), 'the knife is back, and the string can be cut');
+  // nothing that is really gone comes back: every level played through has the same shelf after restore
+  for (const M of E.LEVELS) { const r = E.freshRun(M); for (const s of E.plan(M)) { E.apply(M, r, E.step(M, s)); const was = [...r.items]; E.restore(M, r); assert.deepEqual(r.items, was, `${M.id} after ${s}: restore changes nothing`); } }
+});
+
+// a key in its lock hangs from it, bow down, shaft up through the hole (Scenes' keyHang): -90 degrees less the icon's own tilt
+const hangOf = id => -90 - Art.tilt(id);
+const holesIn = svg => [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].filter(m => +m[3] <= 3).map(m => [+m[1], +m[2]]);
+test('a small key flies to its keyhole, and is left hanging in its lock once it opens', () => {
+  for (const [lid, sid] of [['train', 'cupboard'], ['post', 'drawer'], ['theatre', 'cover']]) {
+    const L = E.level(lid), st = E.step(L, sid), view = E.spot(L, st.spot).view, run = runTo(L, sid), ua = Scenes.useAt(L, sid);
+    assert.ok(ua, `${lid} ${sid}: the use has a place to land`);
+    const before = Scenes.view(L, view, { run, pz: null });
+    assert.ok(holesIn(before).some(h => Math.hypot(h[0] - ua[0], h[1] - ua[1]) < 3), `${lid} ${sid}: it lands on a keyhole drawn there (a round hole, or the round top of a keyhole slot) (${ua.slice(0, 2)})`);
+    assert.equal(ua[3], hangOf(st.item) + 90, `${lid} ${sid}: it arrives level, a quarter turn from hanging`);
+    E.apply(L, run, st);
+    const after = Scenes.view(L, view, { run, pz: null }), body = Art.icon(st.item).replace(/<\/?svg[^>]*>/g, ''), i = after.indexOf(body);
+    assert.ok(i > 0, `${lid} ${sid}: the key is still in its lock`);
+    const g = after.slice(after.lastIndexOf('<g transform="', i - 1), i), r = num(g.match(/transform="([^"]*)"/)[1])[2];
+    assert.ok(Math.abs(r - hangOf(st.item)) < .01, `${lid} ${sid}: it hangs bow down (turned ${r})`);
+  }
+});
+test('the key that opens the way out lands where the open door draws it, turned the way it then hangs', () => {
+  let n = 0;
+  for (const L of E.LEVELS) {
+    const st = L.steps.find(s => s.escape), ex = Scenes.exitAt(L);
+    if (!st.item || !/key/i.test(st.item) || !ex || ex.length < 4) continue;
+    n++;
+    const run = E.freshRun(L); for (const s of E.plan(L)) E.apply(L, run, E.step(L, s));
+    const v = E.spot(L, st.spot).view, svg = Scenes.view(L, v, { run, pz: null }) + (Scenes.leaf(L, v, { run, pz: null }) || '');
+    const body = Art.icon(st.item).replace(/<\/?svg[^>]*>/g, ''), i = svg.indexOf(body);
+    assert.ok(i > 0, `${L.id}: the key is drawn in the open door's lock`);
+    const g = svg.slice(svg.lastIndexOf('<g transform="', i - 1), i), [, , r, s] = num(g.match(/transform="([^"]*)"/)[1]);
+    const tip = placed(svg, st.item, Art.tip(st.item));
+    assert.ok(Math.hypot(tip[0] - ex[0], tip[1] - ex[1]) < 1, `${L.id}: the flight ends on the key's tip as drawn (${tip.map(v => v.toFixed(1))} vs ${ex.slice(0, 2)})`);
+    assert.ok(Math.abs(r - (ex[3] - 90)) < .01 && Math.abs(r - hangOf(st.item)) < .01, `${L.id}: the unlocking quarter turn ends as it hangs (${ex[3]} - 90 vs ${r})`);
+    assert.ok(Math.abs(48 * s / .8 - ex[2]) < .5, `${L.id}: and as big (${ex[2]} vs ${(48 * s / .8).toFixed(1)})`);
+  }
+  assert.ok(n >= 8, `the exit keys are checked (${n})`);
 });

@@ -94,6 +94,7 @@ async function playLevel(page, cdp, id, size) {
     if (want.cap != null && want.cap !== '' && !(after.capOn && after.cap === want.cap)) bad.push(`caption "${after.capOn ? after.cap : ''}" (wanted "${want.cap}")`);
     if (want.pz && !want.pz(JSON.parse(after.pz))) bad.push(`lock state ${after.pz}`);
     if (after.inspect && !want.inspect) bad.push('a close-up of an item opened');
+    { const st = await P('stale'); if (st.length) bad.push('the screen is not the state: ' + st.join(', ')); }
     if (shooting && log.length && !log.at(-1).what) { log.at(-1).what = what; log.at(-1).cap = after.capOn ? after.cap : ''; log.at(-1).ok = !bad.length; }
     if (bad.length) await record('fail', `${what}: ${bad.join('; ')}`, at);
     return !bad.length;
@@ -261,6 +262,7 @@ async function playLevel(page, cdp, id, size) {
       await page.reload(); await page.waitForFunction(() => window.__ll && window.__probe); await page.evaluate(f => { __ll.fast = f; }, fast); await settle(200);
       const s1 = await snap(), keys = ['view', 'done', 'items', 'held', 'pz', 'flags'], lost = keys.filter(k => !same(s0[k], s1[k]));
       if (lost.length || s1.screen !== 'play') await record('fail', `reload mid-level lost ${lost.map(k => `${k} (${JSON.stringify(s0[k])} became ${JSON.stringify(s1[k])})`).join(', ')}${s1.screen !== 'play' ? '; came back on ' + s1.screen : ''}`);
+      { const st = await P('stale'); if (st.length) await record('fail', 'after reload the screen is not the state: ' + st.join(', ')); }
       if (!/Carrying on/.test(s1.cap)) await record('fail', `reload mid-level: no "Carrying on" caption (got "${s1.cap}")`);
     }
     if (s.escape && !shots) await sweep('end');
@@ -277,7 +279,9 @@ async function playLevel(page, cdp, id, size) {
       await goTo(sp.view, w);
       if (s.kind === 'use') await hold(s.item, w);
       if (s.lamp) await hold(s.lamp, w);
-      const want = { done: [w], itemsAdd: s.kind === 'take' ? [s.item] : s.make ? [s.make] : [], itemsDel: s.kind === 'use' && !s.keep ? [s.item] : [], cap: s.say || null, view: s.show || null };   // show: a use that takes you close to see it
+      // a used thing goes only if the engine lets it go: kept by keep, or while a step still to do wants it (the attic knife)
+      const usedUp = s.kind === 'use' && await page.evaluate(sid => { const E = __ll.E, L = __ll.L, r = JSON.parse(JSON.stringify(__ll.run)), st = E.step(L, sid); E.apply(L, r, st); return !r.items.includes(st.item); }, w);
+      const want = { done: [w], itemsAdd: s.kind === 'take' ? [s.item] : s.make ? [s.make] : [], itemsDel: usedUp ? [s.item] : [], cap: s.say || null, view: s.show || null };   // show: a use that takes you close to see it
       if (s.beam) await shineOn(s.spot, want, `${w}: hold the light on ${s.spot}`);
       else await tapSpot(s.spot, want, `${w}: tap ${s.spot}${s.kind === 'use' ? ' holding ' + s.item : ''}`);
     }

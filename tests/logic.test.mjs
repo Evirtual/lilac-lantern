@@ -105,6 +105,7 @@ test('found by the random players, kept fixed: the floorboard first, then the ca
   r.held = 'knife';
   assert.equal(E.tap(at, r, 'board', { lit: true }).kind, 'use');
   assert.ok(r.items.includes('knife'), 'the knife is still carried after lifting the board');
+  r.held = 'knife';   // a thing kept goes back on the shelf, let go: picked up again
   assert.equal(E.tap(at, r, 'canvases', { lit: true }).kind, 'use', 'and still cuts the string');
   assert.ok(winnable(E, at, r));
   // the lighthouse: the lamp joined with the stencil before the door's wall lamp was lit left no lamp to light it with

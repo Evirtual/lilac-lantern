@@ -25,6 +25,18 @@ window.__probe = (() => {
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out.push([r.left + r.width * (i + .5) / n, r.top + r.height * (j + .5) / n]);
     return out;
   }
+  // the screen against a fresh drawing of the state: the room picture, the door leaf over it, and the shelf. A stale picture
+  // (a thing taken still drawn, a step done but not shown) differs. Compared as the browser parses both, so quoting can't
+  function stale() {
+    const f = ll().fresh(), out = [], norm = (tag, s) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); e.innerHTML = s || ''; return e.innerHTML; };
+    // the light's circle follows the finger by its own cx and cy, not by a redraw: those two are not the state
+    const still = h => h.replace(/(<circle id="bIn") cx="[^"]*" cy="[^"]*"/, '$1');
+    if (still(norm('svg', f.s)) !== still(scene().innerHTML)) out.push('room picture');
+    if (norm('svg', f.leaf) !== $('leaf').innerHTML) out.push('door leaf');
+    const shelf = [...document.querySelectorAll('#inv .slot[data-item]')].map(e => e.dataset.item).join(',');
+    if (shelf !== f.shelf) out.push(`shelf shows ${shelf || 'nothing'}, carrying ${f.shelf || 'nothing'}`);
+    return out;
+  }
   function snap() {
     const r = run();
     return { view: r.view, done: Object.keys(r.done).filter(k => r.done[k]).sort(), items: [...r.items], held: r.held, escaped: !!r.escaped,
@@ -83,5 +95,5 @@ window.__probe = (() => {
     d.textContent = label; document.body.appendChild(d);
   }
   const unmark = () => document.querySelectorAll('.__mark').forEach(e => e.remove());
-  return { what, scrRect, points, snap, next, level, spotTap, pzTap, elTap, itemTap, setState, dark, lightR, beam, toScr, toView, mark, box, unmark, shown };
+  return { what, scrRect, points, snap, stale, next, level, spotTap, pzTap, elTap, itemTap, setState, dark, lightR, beam, toScr, toView, mark, box, unmark, shown };
 })();

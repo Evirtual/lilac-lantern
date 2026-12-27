@@ -303,9 +303,14 @@ const Art = (() => {
 
   // the point of a thing that goes into a hole, in its 48-unit drawing (after the drawing's own tilt): what you hold it by as
   // it flies to the hole, and what the room puts in the hole once it is there. A key: its bit; the rest by their own end
-  const TIP = { winder: [31.8, 37.5], mbWinder: [38.74, 13.67], mbWings: [24, 23], crank: [10, 36], knob: [24, 24], coin: [24, 24], redBulb: [24, 43], driver: [42, 11.4], doorKey: [40.32, 28.8] };
+  // (a key's: the far end of its shaft, measured from its drawing; tools/keytips in the review notes)
+  const TIP = { winder: [31.8, 37.5], mbWinder: [38.74, 13.67], mbWings: [24, 23], crank: [10, 36], knob: [24, 24], coin: [24, 24], redBulb: [24, 43], driver: [42, 11.4],
+    doorKey: [38.59, 30.8], moonKey: [39.59, 15], shopKey: [38.59, 17.2], cupKey: [35.28, 19.9], squareKey: [42.13, 15.55], chestKey: [37.94, 15.95], boardKey: [38.28, 29.2], hiveKey: [39.59, 15],
+    drawerKey: [39.13, 18.49], yardKey: [38.59, 17.2], windKey: [41.32, 14], starKey: [39.59, 15], sunKey: [39.59, 15], noteKey: [39.59, 15], darkKey: [38.59, 17.2] };
   const tip = id => TIP[id] || (/key/i.test(id) ? [40.32, 19.2] : [24, 24]);
+  // a key is drawn bow to the left, its shaft to the right, tilted by this much (degrees, clockwise): its drawing's own turn
+  const tilt = id => { const m = /^<g transform="rotate\((-?[\d.]+) 24 24\)">/.exec(ICON[id] ? ICON[id]() : ''); return m ? +m[1] : 0; };
 
-  return { W, H, f, R, P, C, E, L, T, G, starPath, shadow, glow, vignette, grain, boards, room, icon, tip, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
+  return { W, H, f, R, P, C, E, L, T, G, starPath, shadow, glow, vignette, grain, boards, room, icon, tip, tilt, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
 })();
 globalThis.Art = Art;
