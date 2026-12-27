@@ -276,6 +276,7 @@ function show(screen) {
   for (const id of ['backBtn', 'rulesBtn']) $(id).classList.toggle('gone', screen === 'home');
   if (screen !== 'play') stopClock();
   save();
+  syncBack();   // the phone's Back: see below
 }
 
 // the main screen: a doorway for each kind, swiped between
@@ -1018,6 +1019,37 @@ document.addEventListener('keydown', e => {
   if (lk === 'h') { e.preventDefault(); return openHints(); }
   if (lk === 'p') { e.preventDefault(); return setPause(!paused); }
 });
+
+// ---------- the phone's back gesture (and a browser's Back): one step back, as the arrow ----------
+// While there is a step to go back to, the page keeps one history entry of its own over where it started; Back takes
+// it, and the page goes that one step. When nothing is left (the main screen, nothing open over it) the entry is
+// gone, so the next Back leaves. A step taken with the arrow, Esc or a tap takes the entry away again when it is no
+// longer needed, so no extra entries are left behind. Not in the Android app: there app/native.js takes Back itself
+const canBack = () => $('menu').open || !$('hints').hidden || !$('inspect').hidden || paused || S.screen !== 'home';
+const ours = () => !!(history.state && history.state.ll);
+let dropping = false;   // our entry is being taken away: the Back that does it is not the player's
+const NATIVE = document.documentElement.classList.contains('native');
+function syncBack() {
+  if (dropping || NATIVE) return;
+  if (canBack() && !ours()) history.pushState({ ll: 1 }, '');
+  else if (!canBack() && ours()) { dropping = true; history.back(); }
+}
+function stepBack() {
+  if ($('menu').open) return $('menu').close();
+  if (!$('hints').hidden) return closeHints();
+  if (!$('inspect').hidden) { $('inspect').hidden = true; return; }
+  if (paused) return setPause(false);
+  back();   // the arrow's step: a close-up to its wall, a level to its list, a list to the main screen (none while a level's end shows)
+}
+addEventListener('popstate', () => {
+  if (dropping) { dropping = false; return syncBack(); }
+  if (ours()) return;   // Forward, back onto our entry: nothing to do
+  stepBack(); syncBack();
+});
+const watch = new MutationObserver(syncBack);
+for (const id of ['hints', 'inspect', 'pauseCover']) watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+watch.observe($('menu'), { attributes: true, attributeFilter: ['open'] });
+
 addEventListener('resize', () => { fitTitle(); fitScene(); if (S.screen === 'home') { centreDoor(door, false); shapeDoors(); } });
 
 // ---------- start where the player left off ----------

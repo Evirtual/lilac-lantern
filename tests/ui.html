@@ -249,6 +249,72 @@ function checkCard(sel, label) {
     }
   });
 
+  // the phone's back gesture is the page's history going back one entry: here W.history.back(), waited for
+  const ours = () => !!(W.history.state && W.history.state.ll);
+  const gesture = async () => { const p = new Promise(r => W.addEventListener('popstate', r, { once: true })); W.history.back(); await p; await sleep(60); };
+  // into the first close-up a fresh run can open: a spot that leads to one, tried wall by wall (a locked one only speaks)
+  async function closeUp() {
+    const Lv = L();
+    for (let n = 0; n < 4; n++) {
+      for (const sp of E().spotsIn(Lv, run(), run().view)) {
+        if (!sp.go || !Lv.views[sp.go] || !Lv.views[sp.go].up || !spotEl(sp.id)) continue;
+        if (E().isDark(Lv, run(), run().view)) await pointAt(...centre(Lv, sp));
+        await tapSpot(sp.id); await sleep(30);
+        if (Lv.views[run().view].up) return run().view;
+      }
+      await click($('turnR')); await sleep(30);
+    }
+    return null;   // none open before a step is done (a puzzle box turns to its faces; it has no close-up yet)
+  }
+  await t('the back gesture goes one step back, as the arrow: Menu, hints, paused, a close-up, the level, the list; on the main screen it leaves', async () => {
+    for (const type of ['rooms', 'boxes', 'dark']) {
+      await open(412, 915);
+      const base = W.history.length;
+      ok(!ours(), 'the main screen keeps no entry of its own, so Back there leaves');
+      await pickKind(type); await sleep(30);
+      ok(ours(), 'on a list, one entry to go back with');
+      const id = E().levelsOf(type)[0].id; W.__ll.goPlay(id); await sleep(30);
+      const Lv = L(), up = (await closeUp()) || run().view;
+      await goTo(up);
+      $('menuBtn').click(); await sleep(15); ok($('menu').open, 'the Menu opens');
+      await gesture(); ok(!$('menu').open, 'Back closes the Menu'); eq(run().view, up, 'and nothing else');
+      W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'h', bubbles: true })); await sleep(15); ok(!$('hints').hidden, 'hints open');
+      await gesture(); ok($('hints').hidden, 'Back closes the hints'); eq(run().view, up, 'and nothing else');
+      W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'p', bubbles: true })); await sleep(15); ok(W.__ll.paused, 'paused');
+      await gesture(); ok(!W.__ll.paused, 'Back resumes'); eq(run().view, up, 'and nothing else');
+      const done = Object.keys(run().done).length, t0 = run().elapsed;
+      if (Lv.views[up].up) { await gesture(); ok(!Lv.views[run().view].up, 'Back steps out of the close-up'); eq(S().screen, 'play', 'still in the level'); }
+      await gesture(); eq(S().screen, 'levels', 'Back from the level: its list'); eq(S().type, type, 'of its kind');
+      eq(Object.keys(S().runs[id].done).length, done, 'what was found stays saved'); ok(S().runs[id].elapsed >= t0, 'and the clock');
+      await gesture(); eq(S().screen, 'home', 'Back from the list: the main screen');
+      ok(!ours(), 'nothing left to go back to: the next Back leaves');
+      ok(W.history.length <= base + 1, 'no extra entries left behind (' + (W.history.length - base) + ')');
+    }
+  });
+
+  await t('the arrow, then the back gesture: each goes one step, nothing twice, no entries left behind', async () => {
+    await open(915, 412);
+    const base = W.history.length;
+    await pickKind('rooms');
+    const id = E().levelsOf('rooms')[0].id; W.__ll.goPlay(id); await sleep(30);
+    ok(await closeUp(), 'in a close-up');
+    await click($('backBtn')); await sleep(30); ok(!L().views[run().view].up, 'the arrow steps out of the close-up');
+    await click($('backBtn')); await sleep(30); eq(S().screen, 'levels', 'the arrow: the list');
+    await click($('backBtn')); await sleep(60); eq(S().screen, 'home', 'the arrow: the main screen');
+    ok(!ours(), 'the arrow took the entry away with it');
+    ok(W.history.length <= base + 1, 'no extra entries (' + (W.history.length - base) + ')');
+    await pickKind('dark'); W.__ll.goPlay(E().levelsOf('dark')[0].id); await sleep(30);
+    await click($('backBtn')); await sleep(30); eq(S().screen, 'levels', 'the arrow from the level');
+    await gesture(); eq(S().screen, 'home', 'then Back: one step, to the main screen, not out');
+    ok(!ours(), 'and nothing left over');
+    $('menuBtn').click(); await sleep(15); ok(ours(), 'the Menu on the main screen: one entry, to close it');
+    await gesture(); ok(!$('menu').open, 'Back closes it'); eq(S().screen, 'home', 'and stays on the main screen');
+    ok(!ours(), 'nothing left over');
+    $('menuBtn').click(); await sleep(15); await closeMenu(); await sleep(60);
+    ok(!ours(), 'the Menu closed with its X: its entry is gone too');
+    ok(W.history.length <= base + 1, 'no extra entries (' + (W.history.length - base) + ')');
+  });
+
   await t('the main screen: each kind is a room that fills the screen, its words low on it, nothing over anything; upright, small, on its side and wide', async () => {
     for (const [w, h] of [[412, 915], [360, 640], [768, 1024], [915, 412], [1280, 800]]) {
       await open(w, h);
