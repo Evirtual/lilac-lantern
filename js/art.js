@@ -301,6 +301,11 @@ const Art = (() => {
     <clipPath id="cFloor470"><rect y="470" width="360" height="170"/></clipPath>
     <clipPath id="cFloor500"><rect y="500" width="360" height="140"/></clipPath>`;
 
-  return { W, H, f, R, P, C, E, L, T, G, starPath, shadow, glow, vignette, grain, boards, room, icon, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
+  // the point of a thing that goes into a hole, in its 48-unit drawing (after the drawing's own tilt): what you hold it by as
+  // it flies to the hole, and what the room puts in the hole once it is there. A key: its bit; the rest by their own end
+  const TIP = { winder: [31.8, 37.5], mbWinder: [38.74, 13.67], mbWings: [24, 23], crank: [10, 36], knob: [24, 24], coin: [24, 24], redBulb: [24, 43], driver: [42, 11.4], doorKey: [40.32, 28.8] };
+  const tip = id => TIP[id] || (/key/i.test(id) ? [40.32, 19.2] : [24, 24]);
+
+  return { W, H, f, R, P, C, E, L, T, G, starPath, shadow, glow, vignette, grain, boards, room, icon, tip, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
 })();
 globalThis.Art = Art;

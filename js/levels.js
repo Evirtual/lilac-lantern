@@ -995,7 +995,7 @@ const LevelData = [
     steps: [
       { id: 'redBulb', kind: 'take', spot: 'bulbSpot', item: 'redBulb', say: 'A red bulb, in a box marked SAFELIGHT',
         hints: ['Darkrooms have a light that is safe for photos.', 'A box on the shelf over the enlarger bench.', 'Take the red bulb from the shelf.'] },
-      { id: 'bulb', kind: 'use', act: 'turn', spot: 'socket', item: 'redBulb', say: 'You screw it in. The room glows a soft red', locked: 'An empty lamp socket by the door',
+      { id: 'bulb', kind: 'use', act: 'screw', spot: 'socket', item: 'redBulb', say: 'You screw it in. The room glows a soft red', locked: 'An empty lamp socket by the door',
         hints: ['The red bulb needs a lamp.', 'The empty socket on the wall by the door.', 'Hold the red bulb and tap the socket by the door.'] },
       { id: 'cabinet', kind: 'solve', view: 'cabinet', needs: ['bulb'], say: 'The cabinet clicks open',
         pz: { type: 'keypad', answer: '4619' },

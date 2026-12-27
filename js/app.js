@@ -478,9 +478,8 @@ const ACTS = {
   pour: [[0, ''], [.3, ' rotate(-55deg)'], [.8, ' rotate(-55deg)'], [1, ''], 680],
   hook: [[0, ''], [.4, ' translateY(-22px) rotate(-24deg)'], [.7, ' translateY(12px)'], [1, ''], 480],
   hold: [[0, ''], [.5, ' scale(1.08)'], [1, ''], 460],
+  screw: [[0, ''], [.25, ' rotate(-16deg)'], [.5, ' rotate(12deg)'], [.75, ' rotate(-8deg)'], [1, ''], 520],   // a bulb: twisted into its socket, and left as it hangs
 };
-// where a key's tip is in its drawing (48 units): the keys are drawn bow to the left, the bit to the right, tilted up
-const KEY_TIP = [.84, .4];
 const actOf = (it, act) => act || (/key/i.test(it) ? 'turn' : 'place');
 function spotBox(L, run, sp) {
   const [x, y, w, h] = E.spotHit(L, run, sp), m = $('scene').getScreenCTM(), a = new DOMPoint(x, y).matrixTransform(m), b = new DOMPoint(x + w, y + h).matrixTransform(m);
@@ -493,16 +492,21 @@ function flyer(it, x, y, w) {
 }
 // the size an item is drawn at over a thing in the room: about as big as the thing, within reason
 const drawnSize = (b, k = 1) => Math.max(36, Math.min(104, Math.min(b.w, b.h) * .9 * k));
+// a point in the room's units, with a size and angle ([x, y, w, r], w null: as big as the spot makes it), on screen: {x, y, w, r}
+function onScreen(a) {
+  if (!a) return null; const m = $('scene').getScreenCTM(), q = new DOMPoint(a[0], a[1]).matrixTransform(m);
+  return { x: q.x, y: q.y, w: a[2] == null ? null : a[2] * m.a, r: a[3] || 0 };
+}
 // fly from the shelf to the thing and act there; returns how to finish once the room has changed
 // to: where it comes to rest instead, on screen, {x, y, w} (its middle and size)
 async function useFx(it, sp, act, keep, to) {
   const slot = slotOf(it); if (still() || !slot) return null;
   const L = LV(), run = RUN(), s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2;
-  const how = actOf(it, act), [ox, oy] = how === 'turn' ? (it === 'doorKey' ? [.84, .6] : KEY_TIP) : [.5, .5];   // the inn's key leans the other way   // a key is held by its tip at the hole, and turns about it
-  const b = to ? { x: to.x - to.w / 2, y: to.y - to.w / 2, w: to.w, h: to.w } : spotBox(L, run, sp), w1 = to ? to.w : drawnSize(b, how === 'turn' ? 1.35 : 1), k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
+  const how = actOf(it, act), [ox, oy] = how === 'turn' || how === 'screw' ? Art.tip(it).map(v => v / 48) : [.5, .5];   // a thing that goes into a hole is held by its tip (a key's bit), and turns about it
+  const sb = spotBox(L, run, sp), w1 = to && to.w ? to.w : drawnSize(sb, how === 'turn' ? 1.35 : 1), b = to ? { x: to.x - w1 / 2, y: to.y - w1 / 2, w: w1, h: w1 } : sb, k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
   const f = flyer(it, x0, y0, w0), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; if (!keep) slot.classList.remove('held');   // the hand is empty as the thing goes
   f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`;
-  const at = `translate(${dx}px,${dy}px) scale(${k})`;
+  const at = `translate(${dx}px,${dy}px) scale(${k})` + (to && to.r ? ` rotate(${to.r}deg)` : '');   // at the angle the room will draw it at, once turned
   await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
   const a = ACTS[how] || ACTS.place, d = a.at(-1);
   await anim(f, a.slice(0, -1).map(([o, t]) => ({ offset: o, transform: at + t })), { duration: d, easing: 'ease-in-out', fill: 'forwards' });
@@ -597,7 +601,7 @@ async function tapSpot(id) {
     }
     case 'take': { const b = spotBox(L, run, sp); SND.take(); drawAll(); cap(r.text); busy = true; await takeFx(r.step.item, b); busy = false; break; }
     case 'open': case 'use': {
-      let fin = null; if (r.kind === 'use' && r.step.item) { busy = true; fin = await useFx(r.step.item, sp, r.step.act, r.step.keep); }
+      let fin = null; if (r.kind === 'use' && r.step.item) { busy = true; fin = await useFx(r.step.item, sp, r.step.act, r.step.keep, onScreen(Scenes.useAt(L, r.step.id))); }
       SND.open(); drawAll(); busy = false; if (fin) fin();
       // a use that lets you see something takes you close: the clue is in the picture, the caption only repeats it
       if (r.step.show) { busy = true; await moveTo(r.step.show, 'in', mid); busy = false; cap(r.text); save(); return; }
@@ -605,8 +609,7 @@ async function tapSpot(id) {
     }
     case 'escape': {
       // a ring hooked on comes to rest where, and as big as, it then stays on the hatch
-      const ea = Scenes.exitAt(L), m = ea && $('scene').getScreenCTM(), to = ea && { x: new DOMPoint(ea[0], ea[1]).matrixTransform(m).x, y: new DOMPoint(ea[0], ea[1]).matrixTransform(m).y, w: ea[2] * m.a };
-      busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false, to) : null;
+      busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false, onScreen(Scenes.exitAt(L))) : null;
       SND.open(); $('cap').classList.remove('on');   // the name of the key you held is no longer true; its own words come once it is open
       // you see the way out open: the door (lid, hatch) you unlocked opens, the key still turned in its lock on it,
       // and stays a moment before the celebration (700 ms after escaped()) comes up over it

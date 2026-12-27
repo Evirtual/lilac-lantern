@@ -501,3 +501,34 @@ test('the darkroom: the note reads only in red light, and the key on the frame i
   assert.ok(E.ready(L, run, E.step(L, 'darkKey')), 'once developed, the key on the frame can be taken');
   assert.ok(Scenes.view(L, 'tray', { run, pz: null }).includes('class="develop"'), 'the photo in the tray comes up slowly');
 });
+
+// A thing put into a hole sits in it: its tip lands on the hole as the room draws the hole. The hole is found in the picture
+// before the step, the thing in the picture after it, and its tip worked out from its own drawing, so none of the three
+// is read from the table that places them. Played by the solution, with every step before it done
+const runTo = (L, id) => { const run = E.freshRun(L); for (const s of E.plan(L)) { if (s === id) break; E.apply(L, run, E.step(L, s)); } return run; };
+const num = s => s.match(/-?[\d.]+/g).map(Number);
+const rot = ([x, y], [cx, cy], deg) => { const a = deg * Math.PI / 180, dx = x - cx, dy = y - cy; return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; };
+// where a placed icon puts a point of its 48-unit drawing: translate(x y) rotate(r) scale(s) translate(-a -b)
+function placed(svg, id, pt) {
+  const body = Art.icon(id).replace(/<\/?svg[^>]*>/g, ''), i = svg.indexOf(body); assert.ok(i > 0, `${id} is drawn`);
+  const g = svg.slice(svg.lastIndexOf('<g transform="', i - 1), i), [tx, ty, r, s, ax, ay] = num(g.match(/transform="([^"]*)"/)[1]);
+  return rot([tx + (pt[0] + ax) * s, ty + (pt[1] + ay) * s], [tx, ty], r);
+}
+const HOLES = [
+  // level, step, view, the hole as drawn before (centre of a shape), the thing left in it, its tip in its own drawing
+  ['inn', 'wind', 'hearth', /<circle cx="([\d.]+)" cy="([\d.]+)" r="3.4" fill="#1a0c04"/, 'winder', rot([24, 39.6], [24, 24], -30)],   // the key's bit, the drawing tilted 30 degrees
+  ['musicbox', 'wind', 'right', /<rect x="([\d.]+)" y="([\d.]+)" width="14" height="14" fill="#05040a"/, 'mbWings', [24, 23], [7, 7]],   // the bow's hub
+  ['observatory', 'dome', 'scope', /<rect x="([\d.]+)" y="([\d.]+)" width="12" height="12" fill="#14161a"/, 'crank', [10, 36], [6, 6]],   // the crank's square end
+  ['darkroom', 'bulb', 'door', /<rect x="([\d.]+)" y="([\d.]+)" width="12" height="14" fill="#8a9098"/, 'redBulb', [24, 43], [6, 14]],   // the bulb's cap, at the socket's mouth
+];
+test('a thing put into a hole is drawn in the hole, its tip on the hole\'s own point; and the use flies it there', () => {
+  for (const [lid, sid, view, re, it, tip, off = [0, 0]] of HOLES) {
+    const L = E.level(lid), run = runTo(L, sid), before = Scenes.view(L, view, { run, pz: null });
+    const m = before.match(re); assert.ok(m, `${lid}: the hole is drawn on ${view}`);
+    const hole = [+m[1] + off[0], +m[2] + off[1]];
+    E.apply(L, run, E.step(L, sid));
+    const at = placed(Scenes.view(L, view, { run, pz: null }), it, tip), d = Math.hypot(at[0] - hole[0], at[1] - hole[1]);
+    assert.ok(d < 1, `${lid} ${sid}: the ${it} sits in its hole (tip at ${at.map(v => v.toFixed(1))}, hole at ${hole}, ${d.toFixed(1)} apart)`);
+    const ua = Scenes.useAt && Scenes.useAt(L, sid); assert.ok(ua && Math.hypot(ua[0] - hole[0], ua[1] - hole[1]) < 1, `${lid} ${sid}: the use lands on the hole, not the middle of the spot`);
+  }
+});
