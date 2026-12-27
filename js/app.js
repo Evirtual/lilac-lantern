@@ -321,6 +321,7 @@ function markDoor() {
   [...$('doorDots').children].forEach((d, i) => d.classList.toggle('on', i === door));
   $('doorPrev').disabled = door === 0; $('doorNext').disabled = door === E.TYPE_ORDER.length - 1;
   S.type = E.TYPE_ORDER[door];
+  $('home').dataset.at = door;   // side by side, Step in stands under the chosen room
   if (rowFits()) shapeDoors();
 }
 function nearestDoor() {

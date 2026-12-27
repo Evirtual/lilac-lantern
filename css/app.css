@@ -86,7 +86,15 @@ body[data-screen=home],body[data-screen=levels]{--appw:100vw}   /* the rooms, an
   .dots{display:none}
   .door b,.door p,.door .num{transform:none}   /* side by side the words all stand level; the others only dim */
   .door,.door b,.door p,.door .num,.arch .shade{transition:opacity .3s}.door.side:hover{--k:.3}
+  /* the words of a room not chosen stay readable: they dim less, and the picture is dark sooner behind them */
+  .door b,.door p,.door .num{opacity:calc(1 - var(--k) * .4)}
+  .arch:after{background:linear-gradient(#120b1ae6,#120b1a00 calc(var(--top) + 110px)),linear-gradient(#120b1a00 34%,#120b1ae8 60%,#120b1a 82%)}
+  /* Step in stands under the chosen room, not in the middle, so it is plain which one it opens; it slides when the choice changes */
+  .enter{right:auto;margin:0;translate:-50% 0;transition:left .3s cubic-bezier(.2,.7,.3,1)}
+  #home[data-at="0"] .enter{left:calc(100% / 6 + var(--safe-side) / 2)}#home[data-at="1"] .enter{left:50%}#home[data-at="2"] .enter{left:calc(500% / 6 - var(--safe-side) / 2)}
 }
+@media (orientation:landscape) and (prefers-reduced-motion:reduce){.enter{transition:none}}
+.fast .enter{transition:none}
 @media (orientation:landscape) and (max-height:480px){.lead{font-size:18px;margin-top:2px}.sublead{display:none}.door .num{margin-bottom:8px}.door b{font-size:20px}.door p{display:none}#home{--words:calc(86px + var(--safe-bottom))}.enter{height:50px;bottom:calc(14px + var(--safe-bottom))}}
 
 /* ---------- levels: a lantern-lit path ---------- */

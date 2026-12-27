@@ -237,6 +237,18 @@ function checkCard(sel, label) {
     await click($('enter')); eq(S().type, 'dark', 'Step in takes the one in front');
   });
 
+  await t('on its side: Step in stands under the chosen room, the one it opens, and the others\' words stay readable', async () => {
+    for (const [w, h] of [[915, 412], [851, 393], [1280, 800]]) for (let i = 0; i < 3; i++) {
+      await open(w, h);
+      if (i) { await click(q(`.door[data-i="${i}"]`)); await sleep(400); }
+      const d = q('.door[aria-current="true"]'), er = rect($('enter')), dr = rect(d);
+      eq(+d.dataset.i, i, `${w}x${h}: tapping a room chooses it`);
+      ok(er.left >= dr.left - .5 && er.right <= dr.right + .5, `${w}x${h}: Step in inside ${d.dataset.type}'s column (${er.left.toFixed(0)}..${er.right.toFixed(0)} in ${dr.left.toFixed(0)}..${dr.right.toFixed(0)})`);
+      for (const o of qa('.door.side')) ok(+W.getComputedStyle(o.querySelector('b')).opacity >= .7, `${w}x${h}: ${o.dataset.type}'s name not chosen, still readable (opacity ${W.getComputedStyle(o.querySelector('b')).opacity})`);
+      const t0 = d.dataset.type; await click($('enter')); eq(S().type, t0, `${w}x${h}: Step in opens ${t0}`);
+    }
+  });
+
   await t('the main screen: each kind is a room that fills the screen, its words low on it, nothing over anything; upright, small, on its side and wide', async () => {
     for (const [w, h] of [[412, 915], [360, 640], [768, 1024], [915, 412], [1280, 800]]) {
       await open(w, h);
@@ -253,7 +265,8 @@ function checkCard(sel, label) {
       for (let i = 1; i < parts.length; i++) ok(rect(parts[i]).top >= rect(parts[i - 1]).bottom - .5, `${w}x${h}: ${parts[i].id || parts[i].tagName} under ${parts[i - 1].id || parts[i - 1].className || parts[i - 1].tagName}, not over it`);
       ok(rect($('enter')).bottom <= W.innerHeight && rect(q('.lead')).bottom < rect(parts[0]).top, `${w}x${h}: from the heading down to Step in, all on screen`);
       ok(Math.abs(mid(rect(d.querySelector('b'))) - mid(rect(d))) <= 1, `${w}x${h}: the name on the room's middle line`);
-      ok(Math.abs(mid(rect($('enter'))) - W.innerWidth / 2) <= 1, `${w}x${h}: Step in on the screen's middle line`);
+      if (row) ok(Math.abs(mid(rect($('enter'))) - mid(rect(d.querySelector('b')))) <= 1, `${w}x${h}: side by side, Step in under the chosen room's name`);
+      else ok(Math.abs(mid(rect($('enter'))) - W.innerWidth / 2) <= 1, `${w}x${h}: Step in on the screen's middle line`);
       // upright, an arrow at each side as well as the dots; none at the end there is nowhere to go; side by side, none
       if (row) ok(!shown($('doorPrev')) && !shown($('doorNext')), `${w}x${h}: side by side, no arrows`);
       else {
@@ -994,7 +1007,8 @@ function checkCard(sel, label) {
       // the main screen: the header buttons at the same distance from each edge, the name and the doorways in the middle
       even(gaps($('menuBtn'))[0], gaps($('soundBtn'))[1], 'the header buttons sit');
       ok(Math.abs(gaps($('menuBtn'))[0] - side) <= .5, `${where}: the header keeps the larger side's room, ${side}px`);
-      for (const [name, el] of [['the name', q('.title h1')], ['the doorways', $('doors')], ['Step in', $('enter')]]) { const r = rect(el); ok(Math.abs((r.left + r.right) / 2 - vw / 2) <= 1, `${where}: ${name} in the middle (centre ${((r.left + r.right) / 2).toFixed(1)} of ${vw})`); }
+      ok(Math.abs(mid(rect($('enter'))) - mid(rect(q('.door[aria-current="true"] b')))) <= 1, `${where}: Step in under the chosen room's name`);
+      for (const [name, el] of [['the name', q('.title h1')], ['the doorways', $('doors')]]) { const r = rect(el); ok(Math.abs((r.left + r.right) / 2 - vw / 2) <= 1, `${where}: ${name} in the middle (centre ${((r.left + r.right) / 2).toFixed(1)} of ${vw})`); }
       // the rooms' pictures run to the edges, under the strip, as a level's background does; their words keep clear of it
       for (const d of qa('.door')) for (const wd of ['.num', 'b', 'p'].map(k => d.querySelector(k)).filter(shown)) { const r = rect(wd); ok(r.left >= bl - .5 && vw - r.right >= br - .5, `${where}: ${d.dataset.type}'s words clear of the strip`); }
       // a level: the two side columns the same width and the same distance in, the background still to the edges
