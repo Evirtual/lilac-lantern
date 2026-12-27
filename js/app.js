@@ -153,19 +153,31 @@ function fitScene() {
     pw = VW * s; $('app').style.setProperty('--pw', pw.toFixed(1) + 'px');   // the side columns are laid out by the whole picture's width
     // a lock close-up on a phone on its side: the lock (and what is to tap there) fills the space between the side controls,
     // so its wheels and keys are big enough for a thumb
-    const near = lockBounds();
+    // and in any close-up what is written or to tap there stays clear of the controls: shown smaller if it must
+    const lk = lockBounds(), nd = needBounds(), near = lk && nd ? [Math.min(lk[0], nd[0]), Math.min(lk[1], nd[1]), Math.max(lk[2], nd[2]), Math.max(lk[3], nd[3])] : lk || nd;
     if (near) {
       const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), lft = Math.max(rr($('pauseBtn')).right, z.hidden ? 0 : rr(z).right) - v.left + 8;
       const rgt = rr(document.querySelector('.shelf')).left - v.left - 8, top = 8, bot = rr($('viewName')).top - v.top - 4;
       const mid = w / 2, half = Math.min(mid - lft, rgt - mid);   // in the middle of the screen, as everything else: as wide as the narrower side allows
       const zs = Math.min(2 * half / (near[2] - near[0]), (bot - top) / (near[3] - near[1]), s * 1.35);
-      if (zs > s * 1.05 && half > 0 && bot > top) { s = zs; ox = mid - (near[0] + near[2]) / 2 * s; oy = (top + bot) / 2 - (near[1] + near[3]) / 2 * s; }
+      const ox0 = (w - VW * s) / 2, fits = near[1] * s + oy >= top && near[3] * s + oy <= bot && near[0] * s + ox0 >= lft && near[2] * s + ox0 <= rgt;
+      if (half > 0 && bot > top && (lk && zs > s * 1.05 || !fits)) { s = lk && zs > s * 1.05 ? zs : Math.min(s, zs); ox = mid - (near[0] + near[2]) / 2 * s; oy = (top + bot) / 2 - (near[1] + near[3]) / 2 * s; }
     }
   }
   else {
     const c = $('pauseBtn').getBoundingClientRect().bottom - v.top, sh = document.querySelector('.shelf').getBoundingClientRect().top - v.top;
     s = Math.min(cover, (sh - c) / 413);
     oy = Math.min(Math.max((h - VH * s) / 2, c - 151 * s), sh - 564 * s);
+    // a close-up draws its lock or thing higher than a wall does: what is there to read or tap starts below Step back and the
+    // clock, and ends above the view's name. Moved down if there is room, else shown a little smaller (blurred room at the sides)
+    const need = needBounds();
+    if (need) {
+      const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), top = Math.max(c, z.hidden ? 0 : rr(z).bottom - v.top) + 6, bot = rr($('where')).top - v.top - 4;
+      if (oy + need[1] * s < top) {
+        if (top - need[1] * s + need[3] * s <= bot) oy = top - need[1] * s;
+        else { s = Math.min(s, (bot - top) / (need[3] - need[1])); oy = top - need[1] * s; }
+      }
+    }
     pw = VW * s;
   }
   if (ox === null) ox = (w - VW * s) / 2;
@@ -179,6 +191,20 @@ function fitScene() {
   placeBeam();
 }
 // in a close-up with a lock: what must be seen and tapped there (the lock's controls and the things to tap), in picture units, with a margin
+// what in a close-up must stay in sight, clear of the controls over the picture: what can be tapped, the words and numbers
+// written there, and a lock's display or face above its keys (as lockBounds, without its room for the caption). null on a wall
+function needBounds() {
+  const L = LV(), run = RUN();
+  if (!L.views[run.view]?.up) return null;
+  // a lock's keys and what is written on it (a keypad's display is written as "_ _ _ _" before you type: the same room), and
+  // above a clock lock's wheels its face; else what is written there
+  const st = L.steps.find(x => x.kind === 'solve' && x.view === run.view), up = st && Array.isArray(st.pz.syms?.[0]) ? 200 : 0;
+  const sc = $('scene'), box = e => { const b = e.getBBox(); return [b.x, b.y, b.width, b.height]; };
+  const bs = [...sc.querySelectorAll('[data-pz]'), ...sc.querySelectorAll('text')].map(box)
+    .concat(E.spotsIn(L, run, run.view).map(sp => E.spotHit(L, run, sp))).filter(b => b[2] > 0 && b[3] > 0 && b[1] < VH && b[1] + b[3] > 0);
+  if (!bs.length) return null;
+  return [Math.min(...bs.map(b => b[0])), Math.max(0, Math.min(...bs.map(b => b[1])) - up), Math.max(...bs.map(b => b[0] + b[2])), Math.min(VH, Math.max(...bs.map(b => b[1] + b[3])))];
+}
 function lockBounds() {
   const L = LV(), run = RUN();
   if (!L.views[run.view]?.up || !L.steps.some(x => x.kind === 'solve' && x.view === run.view)) return null;
@@ -503,18 +529,25 @@ function onScreen(a) {
 async function useFx(it, sp, act, keep, to) {
   const slot = slotOf(it); if (still() || !slot) return null;
   const L = LV(), run = RUN(), s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2;
-  const how0 = actOf(it, act), how = how0 === 'turn' && /key/i.test(it) ? 'unlock' : how0, [ox, oy] = how === 'turn' || how === 'unlock' || how === 'screw' ? Art.tip(it).map(v => v / 48) : [.5, .5];   // a thing that goes into a hole is held by its tip (a key's bit), and turns about it
+  const how0 = actOf(it, act), how = how0 === 'turn' && /key/i.test(it) ? 'unlock' : how0, ins = how === 'turn' || how === 'unlock' ? Art.inset(it) : null, [ox, oy] = ins ? ins.at.map(v => v / 48) : how === 'turn' || how === 'unlock' || how === 'screw' ? Art.tip(it).map(v => v / 48) : [.5, .5];   // a thing that goes into a hole is held by its tip (a key's bit), and turns about it
+  // a key (or the clock's winder) is held where it meets the hole: it lands with its tip at the hole, slides in until it meets
+  // it, the bit going out of sight as it goes, and turns about the hole with only its bow and stem showing, as the room draws it
+  const cut = ins && (c => { const [ux, uy] = ins.u, L = 400, p = (x, y) => `${(x / 48 * 100).toFixed(2)}% ${(y / 48 * 100).toFixed(2)}%`;
+    return `polygon(${p(c[0] - uy * L, c[1] + ux * L)}, ${p(c[0] - uy * L - ux * L, c[1] + ux * L - uy * L)}, ${p(c[0] + uy * L - ux * L, c[1] - ux * L - uy * L)}, ${p(c[0] + uy * L, c[1] - ux * L)})`; });
+  const tipAt = ins ? cut(Art.tip(it)) : '', inAt = ins ? cut(ins.at) : '', w = s.width * .76, back = ins ? ` translate(${(-ins.u[0] * ins.b * w / 48).toFixed(2)}px,${(-ins.u[1] * ins.b * w / 48).toFixed(2)}px)` : '';
   const sb = spotBox(L, run, sp), w1 = to && to.w ? to.w : drawnSize(sb, how === 'turn' || how === 'unlock' ? 1.35 : 1), b = to ? { x: to.x - w1 / 2, y: to.y - w1 / 2, w: w1, h: w1 } : sb, k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
   const f = flyer(it, x0, y0, w0), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; if (!keep) slot.classList.remove('held');   // the hand is empty as the thing goes
-  f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`;
+  f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`; if (ins) f.style.clipPath = tipAt;
   const at = `translate(${dx}px,${dy}px) scale(${k})` + ((r => r ? ` rotate(${r}deg)` : '')(to && to.r != null ? to.r : how === 'unlock' ? -90 - Art.tilt(it) : 0));   // a key comes lined up with its slot, shaft up   // at the angle the room will draw it at, once turned
-  await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+  await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at + back }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
   const a = ACTS[how] || ACTS.place, d = a.at(-1);
-  await anim(f, a.slice(0, -1).map(([o, t]) => ({ offset: o, transform: at + t })), { duration: d, easing: 'ease-in-out', fill: 'forwards' });
+  // in the lock it lies on the door: its shadow goes as it goes in, as the room draws it, with none
+  if (ins && f.firstElementChild) f.firstElementChild.animate([{ filter: 'drop-shadow(0 6px 6px #0009)' }, { filter: 'drop-shadow(0 0 0 #0000)' }], { duration: d * .3, fill: 'forwards' });
+  await anim(f, a.slice(0, -1).map(([o, t]) => ins ? { offset: o, transform: at + (o ? '' : back) + t, clipPath: o ? inAt : tipAt } : { offset: o, transform: at + t }), { duration: d, easing: 'ease-in-out', fill: 'forwards' });
   // stays: the room will show it (back on the shelf, or drawn where it is, or drawn put down): it goes as the room is redrawn.
   // Otherwise it is used up: it fades away first, and then the room changes, so nothing hangs over what the change uncovers
   const done = async () => {
-    if (keep) { f.style.transformOrigin = ''; const s2 = (slotOf(it) || slot).getBoundingClientRect(); await anim(f, [{ transform: at }, { transform: `translate(${s2.left + (s2.width - w0) / 2 - x0}px,${s2.top + (s2.height - w0) / 2 - y0}px)` }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); }
+    if (keep) { if (ins) { f.getAnimations().forEach(x => x.cancel()); f.style.clipPath = ''; } f.style.transformOrigin = ''; const s2 = (slotOf(it) || slot).getBoundingClientRect(); await anim(f, [{ transform: at }, { transform: `translate(${s2.left + (s2.width - w0) / 2 - x0}px,${s2.top + (s2.height - w0) / 2 - y0}px)` }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); }
     else if (!(to && to.r != null)) await anim(f, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' });   // where the room now draws it just where it came to rest (a key in its lock), it is simply the room's
     f.remove(); const i2 = slotOf(it)?.querySelector('svg'); if (i2) i2.style.visibility = '';
   };

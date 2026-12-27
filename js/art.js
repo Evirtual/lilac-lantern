@@ -308,9 +308,21 @@ const Art = (() => {
     doorKey: [38.59, 30.8], moonKey: [39.59, 15], shopKey: [38.59, 17.2], cupKey: [35.28, 19.9], squareKey: [42.13, 15.55], chestKey: [37.94, 15.95], boardKey: [38.28, 29.2], hiveKey: [39.59, 15],
     drawerKey: [39.13, 18.49], yardKey: [38.59, 17.2], windKey: [41.32, 14], starKey: [39.59, 15], sunKey: [39.59, 15], noteKey: [39.59, 15], darkKey: [38.59, 17.2] };
   const tip = id => TIP[id] || (/key/i.test(id) ? [40.32, 19.2] : [24, 24]);
+  // the part of a key that goes into its lock and is hidden there: in its drawing before the tilt, the key runs along x (bow
+  // left, bit right), the clock's winder along y (wings up, socket down); its teeth (or socket) start here, and all from
+  // there to the tip is inside the lock. inset(id): the point where the key meets the hole (its tip less the bit), the unit
+  // way along the key towards the tip, and the bit's length, in the 48-unit drawing after its tilt; null for what has none
+  const TEETH = { doorKey: 33, shopKey: 33, drawerKey: 33, yardKey: 33, darkKey: 33, moonKey: 34, cupKey: 31, squareKey: 36, chestKey: 33, boardKey: 33,
+    hiveKey: 32, windKey: 36, starKey: 34, sunKey: 34, noteKey: 34, winder: 37 };
+  const inset = id => {
+    if (TEETH[id] == null) return null;
+    const a = (tilt(id) + (id === 'winder' ? 90 : 0)) * Math.PI / 180, u = [Math.cos(a), Math.sin(a)], [tx, ty] = tip(id);
+    const b = (tx - 24) * u[0] + (ty - 24) * u[1] + 24 - TEETH[id] + .8;   // the tip's place along the key, less where the teeth start
+    return { at: [tx - u[0] * b, ty - u[1] * b], u, b };
+  };
   // a key is drawn bow to the left, its shaft to the right, tilted by this much (degrees, clockwise): its drawing's own turn
   const tilt = id => { const m = /^<g transform="rotate\((-?[\d.]+) 24 24\)">/.exec(ICON[id] ? ICON[id]() : ''); return m ? +m[1] : 0; };
 
-  return { W, H, f, R, P, C, E, L, T, G, starPath, shadow, glow, vignette, grain, boards, room, icon, tip, tilt, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
+  return { W, H, f, R, P, C, E, L, T, G, starPath, shadow, glow, vignette, grain, boards, room, icon, tip, tilt, inset, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
 })();
 globalThis.Art = Art;

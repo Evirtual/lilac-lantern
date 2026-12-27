@@ -16,6 +16,14 @@ const Scenes = (() => {
   const item = (id, x, y, s = 1, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s}) translate(-24 -24)">` + Art.icon(id).replace(/<\/?svg[^>]*>/g, '') + '</g>';
   // a thing put into a hole: its tip (Art.tip) set on the hole's point, so the two can't drift apart
   const seat = (id, [x, y], s = 1, rot = 0) => { const [tx, ty] = Art.tip(id); return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s}) translate(${-tx} ${-ty})">` + Art.icon(id).replace(/<\/?svg[^>]*>/g, '') + '</g>'; };
+  // a key in its lock: where it meets the hole at this point, its bit inside, out of sight (cut off where it goes in), as the
+  // app lands it. Something with no bit is seated by its tip
+  const seatIn = (id, [x, y], s = 1, rot = 0) => {
+    const k = Art.inset(id); if (!k) return seat(id, [x, y], s, rot);
+    const r = rot * Math.PI / 180, u = [k.u[0] * Math.cos(r) - k.u[1] * Math.sin(r), k.u[0] * Math.sin(r) + k.u[1] * Math.cos(r)], a = Math.atan2(u[1], u[0]) * 180 / Math.PI, n = `kin-${id}-${Math.round(x)}-${Math.round(y)}`;
+    return `<clipPath id="${n}" clipPathUnits="userSpaceOnUse"><rect x="-400" y="-400" width="400" height="800" transform="translate(${x} ${y}) rotate(${a.toFixed(2)})"/></clipPath>`
+      + `<g clip-path="url(#${n})">` + seat(id, [x + u[0] * k.b * s, y + u[1] * k.b * s], s, rot) + '</g>';
+  };
   // Where a used thing goes in: the hole's point in its view, and the scale and angle it is drawn at there once it is in (no
   // scale: as big as the spot makes it). The room draws the hole and what stays in it from here, and the app flies the thing
   // to it, held by its tip, so it comes to rest as big and at the angle the room then draws it
@@ -46,7 +54,7 @@ const Scenes = (() => {
   const KEY_K = .6;
   const keyScale = (L, sp) => Math.max(36, Math.min(104, Math.min(sp.hit[2], sp.hit[3]) * .9 * 1.35)) * KEY_K / 48;
   const keyHang = id => -90 - Art.tilt(id);   // the turn that sets a key's shaft pointing up from its bow
-  const keyIn = (L, x, y) => { const s = L.steps.find(s => s.id === 'out'); return seat(s.item, [x, y], +keyScale(L, Engine.spot(L, s.spot)).toFixed(3), keyHang(s.item)); };
+  const keyIn = (L, x, y) => { const s = L.steps.find(s => s.id === 'out'); return seatIn(s.item, [x, y], +keyScale(L, Engine.spot(L, s.spot)).toFixed(3), keyHang(s.item)); };
   const rug = (y, col = '#5a2228', edge = '#d6a94a') => P(`M50 ${y}h260l40 ${H - y}H10z`, col, 'filter="url(#fCloth)"') + P(`M62 ${y + 10}h236l30 ${H - y - 14}H32z`, 'none', `stroke="${edge}" stroke-opacity=".45" stroke-width="2"`);
 
   // ------------------------------------------------------------------ THE LANTERN INN
@@ -134,7 +142,7 @@ const Scenes = (() => {
       // the mantelpiece and what stands on it
       s += R(72, 248, 216, 16, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(72, 262, 216, 4, '#0007') + R(84, 264, 14, 22, 'url(#gWood)') + R(262, 264, 14, 22, 'url(#gWood)');
       s += shadow(180, 248, 40, 5) + P('M146 248v-70c0-24 14-34 34-34s34 10 34 34v70z', 'url(#gWood)', 'filter="url(#fWoodV)"') + R(140, 240, 80, 9, 'url(#gWoodLt)', 'rx="2"')
-        + C(180, 190, 28, 'url(#gGold)') + clockFace(180, 190, 24, ch, cm) + windHole(HOLE.inn.wind.at) + (wound ? seat('winder', HOLE.inn.wind.at, HOLE.inn.wind.s, HOLE.inn.wind.rot) : '');   // once wound, the clock key stays in its hole, low on the left, clear of the hands that tell the time
+        + C(180, 190, 28, 'url(#gGold)') + clockFace(180, 190, 24, ch, cm) + windHole(HOLE.inn.wind.at) + (wound ? seatIn('winder', HOLE.inn.wind.at, HOLE.inn.wind.s, HOLE.inn.wind.rot) : '');   // once wound, the clock key stays in its hole, low on the left, clear of the hands that tell the time
       if (!done(st, 'stub')) s += item('stub', 106, 223, 1.15);   // the short stub on its saucer, as it is on the shelf; it goes with its saucer
       s += E(254, 246, 12, 3, '#0006') + P('M244 246c-4-18 2-30 10-30s14 12 10 30z', 'url(#gVase)') + P('M250 218c0-6 8-6 8 0', 'none', 'stroke="#1f4a4c" stroke-width="3"');
       // the hanging lantern, with no oil in it
@@ -640,7 +648,7 @@ const Scenes = (() => {
       else {
         s += R(122, 420, 116, 4, '#3a2414') + P('M120 356L94 348V466L120 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M240 356L266 348V466L240 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"')
           + P('M120 356L94 348V466L120 456zM240 356L266 348V466L240 456z', 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="1.5"');
-        s += R(244, 396, 14, 18, 'url(#gGold)', 'rx="2" transform="skewY(-17) translate(0 74)"') + seat('cupKey', [251, 402.3], HOLE.train.cupboard.s, keyHang('cupKey'));   // the little key, left hanging in the lock on the open door (its hole, through the door's slant)
+        s += R(244, 396, 14, 18, 'url(#gGold)', 'rx="2" transform="skewY(-17) translate(0 74)"') + seatIn('cupKey', [251, 402.3], HOLE.train.cupboard.s, keyHang('cupKey'));   // the little key, left hanging in the lock on the open door (its hole, through the door's slant)
         if (!done(st, 'squareKey')) s += item('squareKey', 180, 410, .9);
       }
       // the reading lamp
@@ -876,7 +884,7 @@ const Scenes = (() => {
           + dkQuad([[96, 232], [104, 234], [104, 252], [96, 251]], '#5a6068') + P('M96 238h-6v9h6', 'none', 'stroke="#3a3e44" stroke-width="2.2"')
           + P('M86 258v-8a5 5 0 0 1 10 0v2', 'none', 'stroke="#9aa4ae" stroke-width="2.4"') + shadow(88, 279, 8, 1.6, .4) + R(80, 258, 16, 18, 'url(#gGold)', 'rx="3"') + C(88, 266, 1.8, '#3a2410')
           // its small key, still in the keyhole, hanging down by its bow: the key that was carried, as it was on the shelf
-          + seat(st.L.steps.find(x => x.id === 'cover').item, [88, 266], HOLE.theatre.cover.s, keyHang(st.L.steps.find(x => x.id === 'cover').item));
+          + seatIn(st.L.steps.find(x => x.id === 'cover').item, [88, 266], HOLE.theatre.cover.s, keyHang(st.L.steps.find(x => x.id === 'cover').item));
       }
       // the prop table: a crown for the play, and the torch
       s += shadow(165, 470, 64, 6) + R(108, 352, 114, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(114, 362, 8, 106, 'url(#gWoodDk)') + R(208, 362, 8, 106, 'url(#gWoodDk)') + R(122, 380, 86, 4, 'url(#gWoodDk)')
@@ -1340,7 +1348,7 @@ const Scenes = (() => {
       s += R(196, 368, 128, 116, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + R(22, 470, 316, 30, '#000', 'opacity=".25"');
       if (!done(st, 'drawer')) s += R(58, 360, 116, 38, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(108, 374, 16, 10, 'url(#gGold)', 'rx="2"') + C(116, 379, 1.6, '#1a0c04');
       else {
-        s += dkDrawerOut(58, 360, 116, 38, 32) + R(108, 406, 16, 10, 'url(#gGold)', 'rx="2"') + C(116, 411, 1.6, '#1a0c04') + seat('drawerKey', [116, 411], HOLE.post.drawer.s, keyHang('drawerKey')) + E(84, 384, 12, 3, '#efe2c4', 'opacity=".6"');   // the key still in its lock, out with the drawer
+        s += dkDrawerOut(58, 360, 116, 38, 32) + R(108, 406, 16, 10, 'url(#gGold)', 'rx="2"') + C(116, 411, 1.6, '#1a0c04') + seatIn('drawerKey', [116, 411], HOLE.post.drawer.s, keyHang('drawerKey')) + E(84, 384, 12, 3, '#efe2c4', 'opacity=".6"');   // the key still in its lock, out with the drawer
         if (!done(st, 'uv')) s += item('uv', 122, 376, .62, 80);
       }
       return s + postLight(st) + vignette();

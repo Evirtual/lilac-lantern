@@ -514,9 +514,18 @@ function placed(svg, id, pt) {
   const g = svg.slice(svg.lastIndexOf('<g transform="', i - 1), i), [tx, ty, r, s, ax, ay] = num(g.match(/transform="([^"]*)"/)[1]);
   return rot([tx + (pt[0] + ax) * s, ty + (pt[1] + ay) * s], [tx, ty], r);
 }
+// a key in a lock is drawn cut off where it goes in: its tip lies on the hidden side of the cut
+function hidden(svg, id) {
+  const body = Art.icon(id).replace(/<\/?svg[^>]*>/g, ''), i = svg.indexOf(body), g0 = svg.lastIndexOf('<g clip-path="url(#', i);
+  if (g0 < 0) return false;
+  const n = svg.slice(g0).match(/url\(#([^)]+)\)/)[1], cp = svg.match(new RegExp(`<clipPath id="${n}"[^>]*><rect[^>]*transform="translate\\(([-\\d.]+) ([-\\d.]+)\\) rotate\\(([-\\d.]+)\\)"`));
+  if (!cp) return false;
+  const [cx, cy, a] = cp.slice(1).map(Number), t = placed(svg, id, Art.tip(id)), r = a * Math.PI / 180;
+  return (t[0] - cx) * Math.cos(r) + (t[1] - cy) * Math.sin(r) > 1;   // past the cut: inside the lock
+}
 const HOLES = [
   // level, step, view, the hole as drawn before (centre of a shape), the thing left in it, its tip in its own drawing
-  ['inn', 'wind', 'hearth', /<circle cx="([\d.]+)" cy="([\d.]+)" r="3.4" fill="#1a0c04"/, 'winder', rot([24, 39.6], [24, 24], -30)],   // the key's bit, the drawing tilted 30 degrees
+  ['inn', 'wind', 'hearth', /<circle cx="([\d.]+)" cy="([\d.]+)" r="3.4" fill="#1a0c04"/, 'winder', rot([24, 36.2], [24, 24], -30)],   // where its stem meets the socket (from y 37 the socket is inside), the drawing tilted 30 degrees
   ['musicbox', 'wind', 'right', /<rect x="([\d.]+)" y="([\d.]+)" width="14" height="14" fill="#05040a"/, 'mbWings', [24, 23], [7, 7]],   // the bow's hub
   ['observatory', 'dome', 'scope', /<rect x="([\d.]+)" y="([\d.]+)" width="12" height="12" fill="#14161a"/, 'crank', [10, 36], [6, 6]],   // the crank's square end
   ['darkroom', 'bulb', 'door', /<rect x="([\d.]+)" y="([\d.]+)" width="12" height="14" fill="#8a9098"/, 'redBulb', [24, 43], [6, 14]],   // the bulb's cap, at the socket's mouth
@@ -527,7 +536,8 @@ test('a thing put into a hole is drawn in the hole, its tip on the hole\'s own p
     const m = before.match(re); assert.ok(m, `${lid}: the hole is drawn on ${view}`);
     const hole = [+m[1] + off[0], +m[2] + off[1]];
     E.apply(L, run, E.step(L, sid));
-    const at = placed(Scenes.view(L, view, { run, pz: null }), it, tip), d = Math.hypot(at[0] - hole[0], at[1] - hole[1]);
+    const svg = Scenes.view(L, view, { run, pz: null }), at = placed(svg, it, tip), d = Math.hypot(at[0] - hole[0], at[1] - hole[1]);
+    if (Art.inset(it)) assert.ok(hidden(svg, it), `${lid} ${sid}: the ${it}'s bit is out of sight, inside the hole`);
     assert.ok(d < 1, `${lid} ${sid}: the ${it} sits in its hole (tip at ${at.map(v => v.toFixed(1))}, hole at ${hole}, ${d.toFixed(1)} apart)`);
     const ua = Scenes.useAt && Scenes.useAt(L, sid); assert.ok(ua && Math.hypot(ua[0] - hole[0], ua[1] - hole[1]) < 1, `${lid} ${sid}: the use lands on the hole, not the middle of the spot`);
   }
@@ -568,6 +578,7 @@ test('a small key flies to its keyhole, and is left hanging in its lock once it 
     assert.ok(i > 0, `${lid} ${sid}: the key is still in its lock`);
     const g = after.slice(after.lastIndexOf('<g transform="', i - 1), i), r = num(g.match(/transform="([^"]*)"/)[1])[2];
     assert.ok(Math.abs(r - hangOf(st.item)) < .01, `${lid} ${sid}: it hangs bow down (turned ${r})`);
+    assert.ok(hidden(after, st.item), `${lid} ${sid}: its bit is out of sight, inside the lock`);
   }
 });
 test('the key that opens the way out lands where the open door draws it, turned the way it then hangs', () => {
@@ -581,8 +592,9 @@ test('the key that opens the way out lands where the open door draws it, turned 
     const body = Art.icon(st.item).replace(/<\/?svg[^>]*>/g, ''), i = svg.indexOf(body);
     assert.ok(i > 0, `${L.id}: the key is drawn in the open door's lock`);
     const g = svg.slice(svg.lastIndexOf('<g transform="', i - 1), i), [, , r, s] = num(g.match(/transform="([^"]*)"/)[1]);
-    const tip = placed(svg, st.item, Art.tip(st.item));
-    assert.ok(Math.hypot(tip[0] - ex[0], tip[1] - ex[1]) < 1, `${L.id}: the flight ends on the key's tip as drawn (${tip.map(v => v.toFixed(1))} vs ${ex.slice(0, 2)})`);
+    const tip = placed(svg, st.item, Art.inset(st.item).at);
+    assert.ok(Math.hypot(tip[0] - ex[0], tip[1] - ex[1]) < 1, `${L.id}: the flight ends where the key meets the hole as drawn (${tip.map(v => v.toFixed(1))} vs ${ex.slice(0, 2)})`);
+    assert.ok(hidden(svg, st.item), `${L.id}: the key's bit is out of sight, inside the lock`);
     assert.ok(Math.abs(r - ex[3]) < .01 && Math.abs(r - hangOf(st.item)) < .01, `${L.id}: it arrives as it hangs, and the turn and back ends there (${ex[3]} vs ${r})`);
     assert.ok(Math.abs(48 * s / .8 - ex[2]) < .5, `${L.id}: and as big (${ex[2]} vs ${(48 * s / .8).toFixed(1)})`);
   }
