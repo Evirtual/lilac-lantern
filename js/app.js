@@ -944,6 +944,7 @@ function openMenu(tab = 'play') {
 function selTab(tab) {
   for (const b of document.querySelectorAll('.tab')) { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
   for (const p of document.querySelectorAll('#menu .dbody')) p.hidden = p.id !== 'tab-' + tab;
+  $('tab-' + tab).append($('verFoot'));   // the name and version at the end of every tab, scrolling with it
 }
 // labelled numbers: a big value with a small label under it
 const tiles = list => list.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('');
