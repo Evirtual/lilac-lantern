@@ -562,7 +562,7 @@ test('a small key flies to its keyhole, and is left hanging in its lock once it 
     assert.ok(ua, `${lid} ${sid}: the use has a place to land`);
     const before = Scenes.view(L, view, { run, pz: null });
     assert.ok(holesIn(before).some(h => Math.hypot(h[0] - ua[0], h[1] - ua[1]) < 3), `${lid} ${sid}: it lands on a keyhole drawn there (a round hole, or the round top of a keyhole slot) (${ua.slice(0, 2)})`);
-    assert.equal(ua[3], hangOf(st.item) + 90, `${lid} ${sid}: it arrives level, a quarter turn from hanging`);
+    assert.equal(ua[3], hangOf(st.item), `${lid} ${sid}: it arrives lined up with the slot, as it will hang`);
     E.apply(L, run, st);
     const after = Scenes.view(L, view, { run, pz: null }), body = Art.icon(st.item).replace(/<\/?svg[^>]*>/g, ''), i = after.indexOf(body);
     assert.ok(i > 0, `${lid} ${sid}: the key is still in its lock`);
@@ -583,7 +583,7 @@ test('the key that opens the way out lands where the open door draws it, turned 
     const g = svg.slice(svg.lastIndexOf('<g transform="', i - 1), i), [, , r, s] = num(g.match(/transform="([^"]*)"/)[1]);
     const tip = placed(svg, st.item, Art.tip(st.item));
     assert.ok(Math.hypot(tip[0] - ex[0], tip[1] - ex[1]) < 1, `${L.id}: the flight ends on the key's tip as drawn (${tip.map(v => v.toFixed(1))} vs ${ex.slice(0, 2)})`);
-    assert.ok(Math.abs(r - (ex[3] - 90)) < .01 && Math.abs(r - hangOf(st.item)) < .01, `${L.id}: the unlocking quarter turn ends as it hangs (${ex[3]} - 90 vs ${r})`);
+    assert.ok(Math.abs(r - ex[3]) < .01 && Math.abs(r - hangOf(st.item)) < .01, `${L.id}: it arrives as it hangs, and the turn and back ends there (${ex[3]} vs ${r})`);
     assert.ok(Math.abs(48 * s / .8 - ex[2]) < .5, `${L.id}: and as big (${ex[2]} vs ${(48 * s / .8).toFixed(1)})`);
   }
   assert.ok(n >= 8, `the exit keys are checked (${n})`);

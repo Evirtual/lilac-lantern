@@ -471,7 +471,7 @@ const anim = (el, kf, o) => Promise.race([el.animate(kf, o).finished.catch(() =>
 // Only then does the room show what changed. With reduced motion (or the tests' fast mode) the room just changes.
 const ACTS = {
   turn: [[0, ''], [.45, ' scale(.8)'], [1, ' scale(.8) rotate(90deg)'], 460],   // a winder or crank: on round, clockwise
-  unlock: [[0, ''], [.45, ' scale(.8)'], [1, ' scale(.8) rotate(-90deg)'], 460],   // a key: a quarter back, and it hangs
+  unlock: [[0, ''], [.3, ' scale(.8)'], [.65, ' scale(.8) rotate(-90deg)'], [1, ' scale(.8)'], 620],   // a key: lined up with the slot it goes in, turns a quarter and back, and hangs
   place: [[0, ' translateY(-10px)'], [.6, ' translateY(3px) scale(.96)'], [1, ''], 260],
   wipe: [[0, ''], [.2, ' translateX(-16px) rotate(-10deg)'], [.45, ' translateX(16px) rotate(10deg)'], [.7, ' translateX(-12px) rotate(-6deg)'], [1, ''], 600],
   cut: [[0, ''], [.3, ' rotate(-16deg)'], [.55, ' rotate(6deg)'], [.8, ' rotate(-16deg)'], [1, ''], 400],
@@ -507,7 +507,7 @@ async function useFx(it, sp, act, keep, to) {
   const sb = spotBox(L, run, sp), w1 = to && to.w ? to.w : drawnSize(sb, how === 'turn' || how === 'unlock' ? 1.35 : 1), b = to ? { x: to.x - w1 / 2, y: to.y - w1 / 2, w: w1, h: w1 } : sb, k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
   const f = flyer(it, x0, y0, w0), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; if (!keep) slot.classList.remove('held');   // the hand is empty as the thing goes
   f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`;
-  const at = `translate(${dx}px,${dy}px) scale(${k})` + ((r => r ? ` rotate(${r}deg)` : '')(to && to.r != null ? to.r : how === 'unlock' ? -Art.tilt(it) : 0));   // a key comes level to its hole   // at the angle the room will draw it at, once turned
+  const at = `translate(${dx}px,${dy}px) scale(${k})` + ((r => r ? ` rotate(${r}deg)` : '')(to && to.r != null ? to.r : how === 'unlock' ? -90 - Art.tilt(it) : 0));   // a key comes lined up with its slot, shaft up   // at the angle the room will draw it at, once turned
   await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
   const a = ACTS[how] || ACTS.place, d = a.at(-1);
   await anim(f, a.slice(0, -1).map(([o, t]) => ({ offset: o, transform: at + t })), { duration: d, easing: 'ease-in-out', fill: 'forwards' });

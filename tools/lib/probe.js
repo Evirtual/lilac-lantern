@@ -28,6 +28,7 @@ window.__probe = (() => {
   // the screen against a fresh drawing of the state: the room picture, the door leaf over it, and the shelf. A stale picture
   // (a thing taken still drawn, a step done but not shown) differs. Compared as the browser parses both, so quoting can't
   function stale() {
+    if (!ll().fresh) return [];   // older builds (main before this check) cannot redraw to compare
     const f = ll().fresh(), out = [], norm = (tag, s) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); e.innerHTML = s || ''; return e.innerHTML; };
     // the light's circle follows the finger by its own cx and cy, not by a redraw: those two are not the state
     const still = h => h.replace(/(<circle id="bIn") cx="[^"]*" cy="[^"]*"/, '$1');

@@ -31,14 +31,15 @@ const Scenes = (() => {
     darkroom: { bulb: { at: [292, 156], s: .85, rot: 180 } },   // the safelight's empty socket: the bulb hangs from it, cap up
   };
   const hole = (L, id) => (HOLE[L.id] || {})[id];
-  // where the app lands a used thing: [x, y, size, angle] in the view's units. A turn ends at 0.8 of the size it lands at and a
-  // quarter turn on, so it lands at the drawn size over 0.8 and a quarter turn back. No angle: the room draws nothing there after
+  // where the app lands a used thing: [x, y, size, angle] in the view's units. A turn ends at 0.8 of the size it lands at, so it
+  // lands at the drawn size over 0.8; a crank's turn ends a quarter on, so it lands a quarter back. A key turns a quarter and
+  // back (unlocked, let go), so it lands as it then hangs. No angle: the room draws nothing there after
   function useAt(L, id) {
     const h = hole(L, id); if (!h) return null;
-    // a key left in its lock: it lands level, a quarter turn up from how it hangs there (the room draws it hanging, where its lock now is)
-    if (h.key) { const it = L.steps.find(s => s.id === id).item; return [h.at[0], h.at[1], 48 * h.s / .8, keyHang(it) + 90]; }
-    const turn = (E => !E.act || E.act === 'turn')(L.steps.find(s => s.id === id));
-    return [h.at[0], h.at[1], h.s ? 48 * h.s / (turn ? .8 : 1) : null, h.rot == null ? null : h.rot - (turn ? 90 : 0)];
+    // a key left in its lock: it lands lined up with the slot, shaft up, as it hangs there (the room draws it hanging, where its lock now is)
+    if (h.key) { const it = L.steps.find(s => s.id === id).item; return [h.at[0], h.at[1], 48 * h.s / .8, keyHang(it)]; }
+    const st = L.steps.find(s => s.id === id), turn = !st.act || st.act === 'turn', crank = turn && !/key/i.test(st.item || '');
+    return [h.at[0], h.at[1], h.s ? 48 * h.s / (turn ? .8 : 1) : null, h.rot == null ? null : h.rot - (crank ? 90 : 0)];
   }
   // A key left turned in its lock: its bit in the hole, hanging straight down from it, bow below, as a key hangs in a door. As big
   // as a key for that lock: about the size the spot gives a thing, less a quarter (it lay across knobs and handles when bigger)
@@ -1306,7 +1307,7 @@ const Scenes = (() => {
       + [[6, 6], [94, 6], [6, 157], [94, 157]].map(([dx, dy]) => C(x + dx, y + dy, 2, 'url(#gSteel)')).join('') + R(x + 17, y + 15, 66, 25, '#0a1410', 'rx="3"');
     // the display, as in the close-up: the digits typed so far (the code, once open), a dash for each still to come
     const code = String(st.L.steps.find(t => t.id === 'safe').pz.answer), typed = done(st, 'safe') ? code : String(st.run.pz.safe?.v || '');
-    s += [0, 1, 2, 3].map(i => typed[i] ? T(x + 30 + i * 13, y + 33, 12, '#4dff88', typed[i], 'font-family="ui-monospace,monospace"') : R(x + 26 + i * 13, y + 27, 8, 2, '#2a6a3a')).join('');
+    s += [0, 1, 2, 3].map(i => typed[i] ? T(x + 30 + i * 13, y + 28, 12, '#4dff88', typed[i], 'font-family="ui-monospace,monospace"') : R(x + 26 + i * 13, y + 27, 8, 2, '#2a6a3a')).join('');
     for (let i = 0; i < 12; i++) s += R(x + 21 + (i % 3) * 20.7, y + 47 + Math.floor(i / 3) * 20.7, 16, 16, 'url(#gSteel)', 'rx="3"') + R(x + 21 + (i % 3) * 20.7, y + 47 + Math.floor(i / 3) * 20.7, 16, 16, 'none', 'rx="3" stroke="#3a3e44"');
     if (!done(st, 'safe')) s += R(x + 7, y + 131, 86, 28, '#2a2e32', 'rx="2"') + R(x + 10, y + 134, 80, 22, 'none', 'stroke="#4a5058" rx="2"') + R(x + 43, y + 143, 14, 4, '#8a929c', 'rx="2"');
     else {
@@ -2260,11 +2261,11 @@ const Scenes = (() => {
   // a thing hooked on rather than turned in a lock: where it hangs, and its scale (the attic's ring, on the hatch's staple)
   const HOOKAT = { attic: [180, 531, .5] };
   // where the thing that lets you out comes to rest, in the view's units: [x, y, size, angle]. A key ends where and as exitKey
-  // draws it: it lands level (a quarter turn up from hanging) at 1/0.8 of the size, and the turn takes it down to hang
+  // draws it: it lands lined up with the slot, as it hangs, at 1/0.8 of the size; it turns a quarter and back
   function exitAt(L) {
     const h = HOOKAT[L.id]; if (h) return [h[0], h[1], 48 * h[2], 0];   // upright, as the open hatch draws it: the room takes it over at once
     const o = L.steps.find(x => x.id === 'out'), p = keyPoint(L); if (!o || !o.item || o.act || !p) return null;
-    return [p[0], p[1], 48 * keyScale(L, Engine.spot(L, o.spot)) / .8, keyHang(o.item) + 90];
+    return [p[0], p[1], 48 * keyScale(L, Engine.spot(L, o.spot)) / .8, keyHang(o.item)];
   }
   function keyPoint(L) {
     if (KEYAT[L.id]) return KEYAT[L.id]; if (L.type !== 'boxes') return null;
