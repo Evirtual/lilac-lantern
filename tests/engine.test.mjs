@@ -563,6 +563,27 @@ test('a thing two steps want is used up only by the last of them, in either orde
   for (const M of E.LEVELS) { const r = E.freshRun(M); for (const s of E.plan(M)) { E.apply(M, r, E.step(M, s)); const was = [...r.items]; E.restore(M, r); assert.deepEqual(r.items, was, `${M.id} after ${s}: restore changes nothing`); } }
 });
 
+// everything turned in a hole goes into it: its end (a key's bit, a winder's socket or square) is out of sight as it turns,
+// or it is one of these, each for its reason
+const TURNED_WHOLE = {
+  coin: 'turns a screw head: its edge in the slot, the coin itself in front',
+  driver: 'its blade turns the screws from outside; the vent is opened, nothing is left in a hole',
+  crank: 'a handle on the end of the wheel shaft, not into a hole',
+  knob: 'a focus knob fitted on its spindle, seen whole',
+};
+test('a thing turned in a hole hides the end that goes in, or is a listed exception', () => {
+  const seen = new Set();
+  for (const L of E.LEVELS) for (const s of L.steps) {
+    if (s.kind !== 'use' || !(s.act === 'turn' || !s.act && /key/i.test(s.item || ''))) continue;
+    seen.add(s.item);
+    if (TURNED_WHOLE[s.item]) continue;
+    const k = Art.inset(s.item);
+    assert.ok(k && k.b > 1, `${L.id} ${s.id}: the ${s.item} is turned in a hole, so the end that goes in must be hidden (Art.inset), or listed with its reason`);
+  }
+  for (const it of Object.keys(TURNED_WHOLE)) assert.ok(seen.has(it), `${it} is listed as turned whole, but nothing turns it`);
+  assert.ok(seen.has('mbWinder') && Art.inset('mbWinder'), 'the music box winding key hides its square end');
+});
+
 // a key in its lock hangs from it, bow down, shaft up through the hole (Scenes' keyHang): -90 degrees less the icon's own tilt
 const hangOf = id => -90 - Art.tilt(id);
 const holesIn = svg => [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].filter(m => +m[3] <= 3).map(m => [+m[1], +m[2]]);

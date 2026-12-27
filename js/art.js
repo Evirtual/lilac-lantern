@@ -313,7 +313,7 @@ const Art = (() => {
   // there to the tip is inside the lock. inset(id): the point where the key meets the hole (its tip less the bit), the unit
   // way along the key towards the tip, and the bit's length, in the 48-unit drawing after its tilt; null for what has none
   const TEETH = { doorKey: 33, shopKey: 33, drawerKey: 33, yardKey: 33, darkKey: 33, moonKey: 34, cupKey: 31, squareKey: 36, chestKey: 33, boardKey: 33,
-    hiveKey: 32, windKey: 36, starKey: 34, sunKey: 34, noteKey: 34, winder: 37 };
+    hiveKey: 32, windKey: 36, starKey: 34, sunKey: 34, noteKey: 34, winder: 37, mbWinder: 39 };   // the music box's winding key: its dark square end
   const inset = id => {
     if (TEETH[id] == null) return null;
     const a = (tilt(id) + (id === 'winder' ? 90 : 0)) * Math.PI / 180, u = [Math.cos(a), Math.sin(a)], [tx, ty] = tip(id);
