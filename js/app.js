@@ -187,6 +187,7 @@ function fitScene() {
   document.body.classList.toggle('bars', s < cover - .001);
   $('app').style.setProperty('--pw', pw.toFixed(1) + 'px');
   poseLeaf(1);
+  backRun();
   if ($('nRect')) { const b = nightBox(); for (const id of ['nRect', 'nMask']) ['x', 'y', 'width', 'height'].forEach((a, i) => $(id).setAttribute(a, b[i])); }
   placeBeam();
 }
@@ -442,7 +443,7 @@ function goPlay(id) {
   S.cur = id; const L = LV();
   if (S.runs[id] && S.runs[id].escaped) S.runs[id] = E.freshRun(L);
   const run = RUN();
-  $('backdrop').innerHTML = thumbSvg(L, 'bd');
+  $('backdrop').innerHTML = thumbSvg(L, 'bd'); $('backdrop')._run = 0;
   show('play');
   beam = { x: 180, y: 300 };
   drawAll();
@@ -456,6 +457,24 @@ const isWall = v => LV().walls.includes(v);
 let tuneAt = null;   // the music box's tune plays as you come to look through its glass, not again while you stay
 // the room's picture now; with a box in 3D, the room under it and what you tap (in #scene), and the light and the glints
 // that go over the box
+// a box's room runs on round the picture on a wide screen: where the blurred backdrop would be, the same wall and
+// table, lined up with the picture and mirrored at its sides (no seam), a little darker
+function backRun() {
+  const bd = $('backdrop'); if (!S || !S.cur || document.body.dataset.screen !== 'play') return;
+  const L = LV(), run = RUN();
+  const on = !!(L.type === 'boxes' && L.walls.includes(run.view) && $('stage').getBoundingClientRect().width < innerWidth - 1);
+  bd.classList.toggle('run', on); document.body.classList.toggle('runon', on);
+  if (!on) { if (bd._run) { bd._run = 0; bd.innerHTML = thumbSvg(L, 'bd'); } return; }
+  const r = $('scene').getBoundingClientRect(), vw = $('view').getBoundingClientRect(); if (!r.width) return;
+  bd.style.setProperty('--vt', vw.top.toFixed(1) + 'px'); bd.style.setProperty('--vb', vw.bottom.toFixed(1) + 'px');   // the view's own fades, top and foot, carry on at the sides
+  const k = r.width / vb[2], x0 = vb[0] - r.left / k, y0 = vb[1] - r.top / k, key = [L.id, run.view, Object.keys(run.done).length].join();
+  const box = [x0, y0, innerWidth / k, innerHeight / k].map(n => +n.toFixed(2)).join(' ');
+  if (bd._run !== key) {
+    bd._run = key;
+    const sp = Scenes.boxSplit(Scenes.view(L, run.view, { run, thumb: true, tid: 'bk' })), under = sp ? sp.under : '', over = sp ? sp.over.replace('<rect x="0" y="0" width="360" height="640" fill="url(#gVig)"', '<rect x="-360" y="0" width="1080" height="640" fill="url(#gVig)"') : '';
+    bd.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true"><use href="#bkRoom" transform="matrix(3 0 0 1 -360 0)"/><g id="bkRoom">${under}</g><use href="#bkRoom" transform="matrix(-1 0 0 1 0 0)"/><use href="#bkRoom" transform="matrix(-1 0 0 1 720 0)"/>${over}</svg>`;
+  } else bd.firstChild.setAttribute('viewBox', box);
+}
 function roomNow(L, run) {
   const live = boxLive(L, run.view), m = sceneMarkup(L, run, run.view, { live }); let over = '';
   if (live) { const sp = Scenes.boxSplit(m.s), hits = []; if (sp) { over = sp.over.replace(/<path class="hit"[^>]*\/>/g, h => { hits.push(h); return ''; }); m.s = sp.under + hits.join(''); } }

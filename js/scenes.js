@@ -313,7 +313,7 @@ const Scenes = (() => {
   function boxScene(st, face, inner) {
     let s = R(0, 0, W, H, '#0c0814') + glow(180, 280, 360, 'Warm', .25)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
-      + P('M10 448h340l10 192H0z', 'url(#gVelvet)', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
+      + P('M-40 448h440v192H-40z', 'url(#gVelvet)', 'filter="url(#fCloth)"') + P('M-40 448h440', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
     s += bxDefs + '<!--box-->' + shadow(196, 500, 160, 22, .75);
     // four ball feet, two seen on each side; the turned one (front right) is the right view's left foot too
     const foot = x => shadow(x + 4, 504, 22, 5, .6) + E(x, 488, 20, 18, 'url(#gBrassRim)') + E(x - 5, 481, 9, 6, '#fff', 'opacity=".25"');
@@ -1222,7 +1222,7 @@ const Scenes = (() => {
   function hiveScene(st, inner) {
     let s = R(0, 0, W, H, '#120c06') + glow(180, 280, 360, 'Warm', .3)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
-      + P('M10 448h340l10 192H0z', '#24442a', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
+      + P('M-40 448h440v192H-40z', '#24442a', 'filter="url(#fCloth)"') + P('M-40 448h440', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
     s += bxDefs + '<!--box-->' + bxRest('L');
     // the lid seen from above, lifted on its hinges once its lock is open
     if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1804', wall: 'url(#gHoney)', lid: 'url(#gHoneyTop)', glowCol: 'Warm' }, st) + (st.L && st.L.walls.includes(st.v) ? '' : P('M66 150L78 92h204l12 58z', 'url(#pHex)', 'opacity=".6"'));
@@ -1645,7 +1645,7 @@ const Scenes = (() => {
   function starScene(st, inner, plain) {
     let s = R(0, 0, W, H, '#0a0a16') + glow(180, 280, 360, 'Warm', .22)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#2a1a10')
-      + P('M10 448h340l10 192H0z', '#3a2244', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
+      + P('M-40 448h440v192H-40z', '#3a2244', 'filter="url(#fCloth)"') + P('M-40 448h440', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
     s += bxDefs + '<!--box-->' + shadow(196, 500, 160, 22, .75);
     s += P('M66 150h228l16 76H50z', 'url(#gStarTop)') + P('M78 158h204l11 60H67z', 'none', 'stroke="#d6a94a" stroke-opacity=".5" stroke-width="2"')
       + [[110, 180], [180, 172], [250, 186], [146, 204], [222, 206]].map(([x, y]) => Art.starPath(x, y, 5, 2.2, 5, 0)).join('');
@@ -2061,7 +2061,7 @@ const Scenes = (() => {
   function mbScene(st, inner) {
     let s = R(0, 0, W, H, '#0e0a10') + glow(180, 280, 360, 'Warm', .22)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#2a1a10')
-      + P('M10 448h340l10 192H0z', '#2a3a2e', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
+      + P('M-40 448h440v192H-40z', '#2a3a2e', 'filter="url(#fCloth)"') + P('M-40 448h440', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
     s += bxDefs + '<!--box-->' + shadow(196, 500, 160, 22, .75);
     const out = done(st, 'out');
     if (out) s += mbOpen();   // the lid up on its back hinge, the figure rising out of the box
@@ -2280,7 +2280,7 @@ const Scenes = (() => {
     if (!fn) return R(0, 0, W, H, '#111');
     let s = fn({ ...st, L, v: id });
     const side = L.walls.indexOf(id), b3 = side >= 0 && box3d(L);
-    if (b3) { const sp = boxSplit(s); if (sp) s = sp.under + '<!--box-->' + (st.live ? '' : Box3D.flat(box3full(L, st), { ...st, L }, Box3D.rest(side), st.thumb ? `bxt${st.tid || ''}_` : 'bxs')) + sp.over; }
+    if (b3) { const sp = boxSplit(s); if (sp) s = runOn(sp.under, st) + '<!--box-->' + (st.live ? '' : Box3D.flat(box3full(L, st), { ...st, L }, Box3D.rest(side), st.thumb ? `bxt${st.tid || ''}_` : 'bxs')) + (st.thumb ? sp.over : sp.over.replace('<rect x="0" y="0" width="360" height="640" fill="url(#gVig)"', '<rect x="-360" y="0" width="1080" height="640" fill="url(#gVig)"')); }
     // a box lets you out through a little door in its face: the piece around the keyhole, cut from the box's own picture,
     // swings open on its left hinge with the key still turned in it, and warm light shows inside
     const o = L.type === 'boxes' && !b3 && L.steps.find(x => x.id === 'out'), sp = o && Engine.spot(L, o.spot);
@@ -2375,6 +2375,10 @@ const Scenes = (() => {
     L.walls.forEach((v, i) => { P3 = { face: Box3D.SIDES[i], parts }; try { const sp = boxSplit(ALL[L.id][v]({ ...st, L, v, as3d: true })); faces[Box3D.SIDES[i]] = () => sp ? sp.box : ''; } finally { P3 = keep; } });
     return { ...spec, faces, parts: () => parts };
   }
+  // the room runs on past the picture's sides on a wide screen: the wall and the table mirrored at each edge (they
+  // meet themselves, so there is no seam), over the room stretched wide (it fills what a slanted edge leaves), darkened
+  // by a vignette as wide as all three
+  const runOn = (under, st) => st.thumb ? under : `<use href="#bxRoom" transform="matrix(3 0 0 1 -360 0)"/><g id="bxRoom">${under}</g><use href="#bxRoom" transform="matrix(-1 0 0 1 0 0)"/><use href="#bxRoom" transform="matrix(-1 0 0 1 ${2 * W} 0)"/>`;
   const boxSplit = s => { const a = s.indexOf('<!--box-->'), b = s.indexOf('<!--/box-->'); return a < 0 || b < a ? null : { under: s.slice(0, a), box: s.slice(a, b), over: s.slice(b) }; };
   return { view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit };
 })();
