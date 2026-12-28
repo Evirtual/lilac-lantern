@@ -380,7 +380,7 @@ const Scenes = (() => {
       // the lens's bore goes into the box: the brass ring, the bore's wall (lit on the right, as we look down into it), its far end
       let s = C(180, 297, 53, '#000', 'opacity=".4"') + C(180, 296, 52, 'url(#gBrassRim)') + C(180, 296, 46, '#3a2608') + C(180, 296, 44, '#1a1006')
         + P('M136 296a44 44 0 0 0 88 0a44 40 0 0 1 -88 0z', '#8a6420', 'opacity=".55"') + C(180, 291, 40, glass ? '#1e3a8a' : '#05040a');
-      if (glass) s += mbLens(180, 291, '<g data-mv="moons">' + st.L.shown.map((k, i) => moon(k, 147 + i * 22, 291, 9, '#f4ecd0', '#0a1034')).join('') + '</g>');
+      if (glass) s += mbLens(180, 291, '<g data-mv="moons">' + st.L.shown.map((k, i) => moon(k, 156.75 + i * 15.5, 291, 7, '#f4ecd0', '#0a1034')).join('') + '</g>');
       else s += C(180, 291, 40, '#000', 'opacity=".5"') + P('M150 274a38 38 0 0 1 30-18', 'none', 'stroke="#fff" stroke-opacity=".1" stroke-width="2"');
       s += R(106, 364, 148, 56, 'url(#gBrassBody)', 'rx="10"') + ['new', 'crescent', 'half', 'full'].map((k, i) => C(128 + i * 35, 392, 13, '#2a1a04') + moon(k, 128 + i * 35, 392, 10, 'url(#mbPearl)', '#1a1208') + C(128 + i * 35, 392, 10, 'none', 'stroke="#5a3e10" stroke-opacity=".6" stroke-width=".8"')).join('') + roomDots(st, 'phases', 180, 373, .42);
       // the turned foot lies on its side by the box, its hollow showing; the crescent it held beside it
