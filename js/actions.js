@@ -145,6 +145,48 @@ const Actions = (() => {
       keys: [{ t: 0, at: [96, 268] }, { t: .18, at: [264, 266], r: 8 }, { t: .34, at: [96, 304], r: -8 }, { t: .52, at: [264, 316], r: 8 }, { t: .7, at: [96, 352], r: -8 }, { t: .88, at: [264, 370], r: 6 }, { t: 1, at: [270, 360], o: 0 }],
       ghost: { soot: { origin: [180, 317], dur: 2000, ease: 'linear', k: [[0, 'none', 1], [.22, 'none', .75], [.45, 'none', .5], [.68, 'none', .28], [.9, 'none', .08], [1, 'none', 0]] } } },
   };
+  // a match taken from the box and struck; its flame flares, settles; the wall lamp's glass is lifted, the match put to the
+  // wick under it, the wick catches; the glass let down again; the match shaken out
+  const MATCH = '<path d="M8 40L35 13" stroke="#d8b878" stroke-width="2.6" stroke-linecap="round"/><circle cx="36" cy="12" r="3.2" fill="#a8301e"/>'
+    + '<g data-tp="flame"><path d="M36 10c-3-4-3-8 0-13 3 5 3 9 0 13z" fill="#ffd070"/><path d="M36 9c-1.4-2-1.4-4 0-7 1.4 3 1.4 5 0 7z" fill="#fff6d0"/><circle cx="36" cy="6" r="9" fill="#ffb040" opacity=".22"/></g>';
+  const light = ([x, y]) => ({
+    draw: MATCH, pivot: [36, 12], size: 1.1, dur: 2600, arrive: .2, contact: .45, then: 'gone',
+    tool: { flame: { origin: [36, 8], k: [[0, 'scale(0)', 0], [.08, 'scale(0)', 0], [.1, 'scale(1.5)', 1], [.16, 'none', 1], [.76, 'none', 1], [.82, 'scale(0)', 0], [1, 'scale(0)', 0]] } },
+    keys: [{ t: 0, at: [x + 30, y + 80], r: -45 }, { t: .08, at: [x + 26, y + 84], r: -45 }, { t: .11, at: [x + 40, y + 74], r: -40 }, { t: .25, at: [x, y + 62], r: -45 }, { t: .4, at: [x, y + 31], r: -45 }, { t: .45, at: [x, y + 28], r: -45 },
+      { t: .56, at: [x, y + 32], r: -45 }, { t: .7, at: [x + 4, y + 70], r: -45 }, { t: .78, at: [x + 12, y + 72], r: -25 }, { t: .84, at: [x - 4, y + 74], r: -60 }, { t: 1, at: [x + 10, y + 92], r: -45, o: 0 }],
+    pre: { wglass: { origin: [x, y + 6], k: [[0, 'none'], [.16, 'none'], [.3, 'translateY(-16px)'], [1, 'translateY(-16px)']] } },
+    parts: { wglass: { origin: [x, y + 6], dur: 1300, k: [[0, 'translateY(-16px)'], [.3, 'translateY(-16px)'], [.55, 'none'], [1, 'none']] } },
+  });
+  A.lighthouse = { stoveLamp: light([66, 160]), doorLamp: light([298, 160]) };
+  A.darkroom = {
+    // the developer's cap twisted off; the bottle tipped at the tray's edge; a stream runs into the tray, which fills
+    pour: {
+      draw: '<path d="M17 11h14v4c4 2 5 5 5 9v18c0 2-1 3-3 3H15c-2 0-3-1-3-3V24c0-4 1-7 5-9z" fill="#5a2e10"/><rect x="13" y="25" width="22" height="12" fill="#fff"/><text x="24" y="33.2" font-size="6.4" text-anchor="middle" fill="#000" font-family="system-ui,sans-serif" font-weight="800">DEV</text><rect x="21" y="8" width="6" height="4" fill="#3a2410"/>'
+        + '<g data-tp="cap"><rect x="20" y="3" width="8" height="7" rx="1.4" fill="#2a2420"/></g><g data-tp="stream"><path d="M24 7L4 -4" stroke="#7a5428" stroke-width="2.6" stroke-linecap="round" opacity=".9"/></g>',
+      pivot: [24, 8], size: 1.3, dur: 2800, arrive: .2, contact: .32,
+      tool: { cap: { origin: [24, 6], k: [[0, 'none'], [.06, 'rotate(-40deg)'], [.14, 'translate(-6px,-14px) rotate(-90deg)', 0], [1, 'translate(-6px,-14px)', 0]] },
+        stream: { origin: [24, 7], k: [[0, 'scale(0)', 0], [.3, 'scale(0)', 0], [.36, 'none', 1], [.78, 'none', 1], [.84, 'scale(0)', 0], [1, 'scale(0)', 0]] } },
+      keys: [{ t: 0, at: [150, 276], r: 0 }, { t: .16, at: [146, 286], r: 0 }, { t: .3, at: [104, 296], r: -120 }, { t: .5, at: [102, 296], r: -126 }, { t: .66, at: [104, 296], r: -116 }, { t: .8, at: [102, 296], r: -122 }, { t: .9, at: [144, 284], r: -20 }, { t: 1, at: [156, 268], r: 0, o: 0 }],
+      parts: { pool: { origin: [82, 340], dur: 1300, ease: 'linear', k: [[0, 'scaleY(.2)', 0], [.15, 'scaleY(.3)', .4], [1, 'none', 1]] } },
+    },
+    // in the red light the sheet comes out of its packet and slides face up into the developer; the tray is rocked
+    develop: {
+      draw: '<rect x="9" y="11" width="30" height="26" rx="1" fill="#f4f0e6"/><rect x="9" y="11" width="30" height="26" rx="1" fill="none" stroke="#c8c0ae"/>',
+      pivot: [24, 24], size: 1.6, dur: 1800, arrive: .3, contact: .8, then: 'gone',
+      keys: [{ t: 0, at: [96, 290], r: -24 }, { t: .4, at: [84, 316], r: -8 }, { t: .7, at: [82, 326], r: 0, k: .9 }, { t: .8, at: [82, 328], r: 0, k: .9, o: 0 }, { t: 1, at: [82, 328], o: 0 }],
+      parts: { sheet: { origin: [82, 328], dur: 600, k: [[0, 'none', .6], [.4, 'rotate(1.5deg)'], [.7, 'rotate(-1.5deg)'], [1, 'none', 1]] } },
+    },
+  };
+  A.lampshop = {
+    // the fuse, upright, lined up with the empty right-hand clips and pushed in until it snaps; then the main lever is thrown
+    // up, and the lights come on
+    power: {
+      draw: '<rect x="20" y="10" width="8" height="28" rx="2" fill="#bfe3ff" opacity=".6"/><path d="M24 11v26" stroke="#c46a3a" stroke-width="1.2"/><rect x="19" y="4" width="10" height="8" rx="1.5" fill="#c0c6cc"/><rect x="19" y="36" width="10" height="8" rx="1.5" fill="#c0c6cc"/>',
+      pivot: [24, 24], size: 1, dur: 2200, arrive: .25, contact: .8, then: 'gone',
+      keys: [{ t: 0, at: [330, 222], r: 20, k: 1.15 }, { t: .3, at: [316, 236], r: 0, k: 1.1 }, { t: .45, at: [315, 238], k: 1.02 }, { t: .5, at: [315, 238], k: .98 }, { t: .55, at: [315, 238], k: 1 }, { t: .8, at: [315, 238] }, { t: .82, at: [315, 238], o: 0 }, { t: 1, at: [315, 238], o: 0 }],
+      pre: { lever: { origin: [288, 282], k: [[0, 'none'], [.6, 'none'], [.74, 'rotate(180deg)'], [1, 'rotate(180deg)']] } },
+    },
+  };
   // scissors drawn open-able: two blades, each with its ring, crossing at the screw (26, 24); the blades point right
   const SCISSORS = '<g data-tp="a"><circle cx="11" cy="17" r="6" fill="none" stroke="#c8402a" stroke-width="3"/><path d="M16 20l26 10" stroke="#9aa4ae" stroke-width="3" stroke-linecap="round"/></g>'
     + '<g data-tp="b"><circle cx="11" cy="31" r="6" fill="none" stroke="#c8402a" stroke-width="3"/><path d="M16 28l26-10" stroke="#c4ccd4" stroke-width="3" stroke-linecap="round"/></g><circle cx="26" cy="24" r="1.8" fill="#3a3e44"/>';

@@ -154,7 +154,8 @@ const Art = (() => {
     // the darkroom
     redBulb: () => '<path d="M24 6c8 0 13 6 13 13 0 5-3 8-5 11v4H16v-4c-2-3-5-6-5-11 0-7 5-13 13-13z" fill="#d8301e"/><path d="M18 12c3-3 7-3 9-2" stroke="#ff9a8a" stroke-width="2.4" fill="none" stroke-linecap="round"/><rect x="16" y="34" width="16" height="9" rx="1.5" fill="url(#gSteel)"/><path d="M16 37h16M16 40h16" stroke="#5a626c" stroke-width="1"/><rect x="21" y="43" width="6" height="3" rx="1" fill="#3a3e44"/>',
     developer: () => '<g transform="rotate(-10 24 24)"><rect x="20" y="4" width="8" height="7" rx="1.4" fill="#2a2420"/><path d="M17 11h14v4c4 2 5 5 5 9v18c0 2-1 3-3 3H15c-2 0-3-1-3-3V24c0-4 1-7 5-9z" fill="#5a2e10" opacity=".95"/><rect x="13" y="25" width="22" height="12" fill="#fff"/><text x="24" y="33.2" font-size="6.4" text-anchor="middle" fill="#000" font-family="system-ui,sans-serif" font-weight="800">DEV</text></g>',
-    print: () => '<g transform="rotate(-12 24 24)"><rect x="9" y="11" width="30" height="26" rx="1" fill="#f4f0e6"/><rect x="9" y="11" width="30" height="26" rx="1" fill="none" stroke="#c8c0ae" stroke-width="1"/></g>',
+    // exposed photo paper sealed in its black light-tight packet (white light would fog it); the sheet's edge just shows
+    print: () => '<g transform="rotate(-12 24 24)"><rect x="9" y="11" width="30" height="26" rx="1.5" fill="#16161c"/><path d="M9 12.5l15 10 15-10" fill="none" stroke="#3a3a44" stroke-width="1.4"/><rect x="9" y="11" width="30" height="26" rx="1.5" fill="none" stroke="#4a4a56" stroke-width="1"/><rect x="13" y="29" width="16" height="4" rx=".6" fill="#c8402a"/></g>',
     darkKey: () => '<g transform="rotate(-25 24 24)">' + keyShape('#9aa0a6', '#2a2e34') + '</g>',
   };
   const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${(ICON[id] || ICON.pin)()}</svg>`;

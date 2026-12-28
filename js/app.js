@@ -603,6 +603,10 @@ async function perform(A, it, change) {
     .concat(A.keys.map(k => ({ offset: arrive + (1 - arrive) * k.t, transform: pose(k), opacity: k.o == null ? 1 : k.o })));
   frames.forEach(fr => { if (fr.opacity == null) fr.opacity = 1; });
   const run = f.animate(frames, { duration: dur, easing: 'linear', fill: 'forwards' });
+  // what the tool works on moves before the touch: a lamp's glass lifted for the match, a lid raised (pre: as parts, in the
+  // work's own time); the new drawing's parts carry on from there
+  for (const e of $('scene').querySelectorAll('[data-mv]')) { const o = A.pre && A.pre[e.dataset.mv]; if (!o) continue; e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
+    e.animate(o.k.map(([t, tr, op]) => ({ offset: t, transform: tr || 'none', opacity: op == null ? 1 : op })), { duration: dur * (1 - arrive), delay: dur * arrive, easing: o.ease || 'ease-in-out', fill: 'both' }); }
   for (const [n, o] of Object.entries(A.tool || {})) for (const e of f.querySelectorAll(`[data-tp="${n}"]`)) { e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
     const kf = o.k.map(([t, tr, op]) => ({ offset: arrive + (1 - arrive) * t, transform: tr || 'none', opacity: op == null ? 1 : op })); kf.unshift({ ...kf[0], offset: 0 });
     e.animate(kf, { duration: dur, fill: 'forwards' }); }
