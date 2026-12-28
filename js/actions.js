@@ -1,0 +1,117 @@
+// Lilac Lantern: how each tool does its work, as data. No DOM. app.js (perform) plays them.
+// An action: the tool's pivot (the point of its drawing, 0..48, that does the work: a blade's tip, a hook's crook) and
+// its size in the view (1: drawn 48 units wide), then its poses, keys: [{ t: 0..1 of the work, at: [x, y] where the pivot
+// is, in the view's units, r: its turn in degrees from how the shelf shows it, k: scale, o: opacity }]. arrive: the share of
+// the time spent coming from the shelf. contact: when, in the work (0..1), it touches and the room changes.
+// hide: a region of the view (points) the tool passes behind (into a gap, a slot, a hole). ghost: the old drawing's
+// [data-mv] parts and how they leave; parts: the new drawing's [data-mv] parts and how they come; each { origin: [x, y],
+// k: [[t, transform, opacity]], dur, delay }. then: 'shelf' (back to the shelf), 'stay' (the room draws it there now),
+// 'gone' (used up); left out: back to the shelf while something still needs it, else gone.
+const Actions = (() => {
+  const A = {
+    inn: {
+      // the poker, held up by its handle, its hook end goes up behind the coat's hanging loop on the peg, catches it, lifts it
+      // off the peg; the coat drops to the floor in a heap, and the poker is laid down beside it
+      coatDown: {
+        pivot: [39, 15], size: 2.3, dur: 2300, arrive: .25, contact: .46, then: 'stay',
+        keys: [{ t: 0, at: [86, 176], r: -50 }, { t: .28, at: [72, 124], r: -52 }, { t: .4, at: [69, 113], r: -50 }, { t: .46, at: [68, 110], r: -50 }, { t: .58, at: [67, 96], r: -46 },
+          { t: .72, at: [96, 190], r: -30 }, { t: .9, at: [190, 470], r: 20 }, { t: 1, at: [204, 518.6], r: 28 }],
+        ghost: { coat: { origin: [70, 334], dur: 760, k: [[0, 'none'], [.22, 'translateY(-12px)'], [.8, 'translateY(168px) scaleY(.26)', .85], [1, 'translateY(186px) scaleY(.16)', 0]] } },
+        parts: { coatHeap: { origin: [84, 520], dur: 760, k: [[0, 'none', 0], [.62, 'scaleY(.6)', 0], [1, 'none', 1]] },
+          pokerDown: { origin: [176, 520], dur: 960, k: [[0, 'none', 0], [.96, 'none', 0], [1, 'none', 1]] } },
+      },
+    },
+    attic: {
+      // the iron ring: lowered over the hasp, its hook slid under the staple the padlock went through, and caught there; the
+      // lid then comes up on its hinges with the ring on it (the open hatch draws the ring where it stopped)
+      out: {
+        pivot: [27.4, 44], size: .5, dur: 1500, arrive: .35, contact: 1, then: 'stay',
+        keys: [{ t: 0, at: [178, 518] }, { t: .35, at: [178.5, 536] }, { t: .6, at: [181, 543] }, { t: .8, at: [181.7, 541.5] }, { t: 1, at: [181.7, 541] }],
+      },
+      // the knife's edge goes under the string beside the knot and saws it, back and forth; the string parts and falls, the
+      // paper it held slips off the canvases and down to the floor
+      string: {
+        pivot: [36, 18], size: 1.5, dur: 2100, arrive: .28, contact: .62,
+        keys: [{ t: 0, at: [140, 430], r: 35 }, { t: .14, at: [134, 438], r: 35 }, { t: .24, at: [126, 440], r: 35 }, { t: .34, at: [136, 440], r: 35 }, { t: .44, at: [125, 440], r: 35 },
+          { t: .54, at: [136, 440], r: 35 }, { t: .62, at: [126, 441], r: 35 }, { t: .8, at: [150, 420], r: 20 }, { t: 1, at: [160, 400], r: 0 }],
+        ghost: { string: { origin: [118, 440], dur: 700, k: [[0, 'none'], [.3, 'translateY(6px) scaleX(1.02)', 1], [1, 'translateY(60px) scaleY(.6)', 0]] },
+          wrap: { origin: [118, 502], dur: 900, delay: 120, k: [[0, 'none'], [.35, 'translateY(4px) skewX(2deg)'], [.8, 'translate(20px,30px) scale(.8,.3)', .9], [1, 'translate(32px,8px) scale(.7,.1)', 0]] } },
+        parts: { paperDown: { origin: [150, 514], dur: 1020, k: [[0, 'none', 0], [.65, 'scaleY(.4)', 0], [1, 'none', 1]] } },
+      },
+      // the palette knife's blade goes into the seam at the near end of the loose board, is pushed in, and levered: its
+      // handle goes down, the board's end comes up off the joist; the board is lifted out and leant in the corner
+      board: {
+        pivot: [41.2, 12], size: 1.1, dur: 1700, arrive: .3, contact: .42,
+        keys: [{ t: 0, at: [262, 506], r: 125 }, { t: .2, at: [264, 516], r: 125 }, { t: .4, at: [265, 528], r: 125 }, { t: .72, at: [265, 528], r: 98 }, { t: .84, at: [265, 528], r: 98 }, { t: 1, at: [262, 504], r: 112 }],
+        hide: [[252, 519], [280, 519], [290, 572], [246, 572]],
+        ghost: { board: { origin: [269, 480], dur: 1100, k: [[0, 'none'], [.28, 'scaleY(.72)'], [.55, 'scaleY(-.55)'], [.8, 'translate(28px,0) scale(.68,-1.45)'], [1, 'translate(46px,4px) scale(.46,-1.86)', 0]] } },
+        parts: { boardLean: { origin: [316, 488], dur: 1100, k: [[0, 'none', 0], [.78, 'none', 0], [1, 'none', 1]] } },
+      },
+    },
+  };
+  // a drop leaving a spout at (x, y) of the tool's drawing along (dx, dy), at each time t of the work
+  const drops = (ts, dx, dy) => { const k = [[0, 'none', 0]]; for (const t of ts) k.push([t - .01, 'none', 0], [t, 'none', 1], [t + .09, `translate(${dx}px,${dy}px) scale(.6)`, 0]); k.push([1, 'none', 0]); return k; };
+  A.clocks = {
+    // the oil can, tipped spout down over each axle in turn, a drop from the spout onto each; at the last the gum gives, the
+    // gears turn, each its own way, the small ones faster; the oil shines on the axles
+    gears: {
+      add: '<g data-tp="drop"><path d="M44 12.5c-1.6 2.4-2.4 3.8-2.4 5a2.4 2.4 0 0 0 4.8 0c0-1.2-.8-2.6-2.4-5z" fill="#c89a3a" stroke="#5a4010" stroke-width=".6"/></g>',
+      pivot: [44, 12], size: 1.3, dur: 2600, arrive: .22, contact: .78,
+      tool: { drop: { origin: [44, 12], k: drops([.2, .45, .7], 9.8, -12.6) } },
+      keys: [{ t: 0, at: [66, 226], r: 120 }, { t: .14, at: [84, 238], r: 142 }, { t: .28, at: [84, 238], r: 142 }, { t: .36, at: [132, 222], r: 130 }, { t: .4, at: [132, 222], r: 142 }, { t: .53, at: [132, 222], r: 142 },
+        { t: .6, at: [146, 276], r: 130 }, { t: .64, at: [146, 276], r: 142 }, { t: .8, at: [146, 276], r: 142 }, { t: 1, at: [196, 210], r: 40 }],
+      parts: { g0: { origin: [84, 252], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(-120deg)'], [1, 'none']] },
+        g1: { origin: [132, 236], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(168deg)'], [1, 'none']] },
+        g2: { origin: [146, 290], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(-140deg)'], [1, 'none']] },
+        g3: { origin: [98, 304], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(210deg)'], [1, 'none']] },
+        oil: { origin: [0, 0], dur: 500, k: [[0, 'none', 0], [1, 'none', 1]] } },
+    },
+    // the case's glass door swings open on its left hinge; the pendulum goes in and its hook drops onto the bracket; it is
+    // given a push and swings; the glass shuts; then, the clock going, the lower door's catch lets go and it swings open
+    hang: {
+      // drawn as the clock draws it hanging: hook, long rod, bob
+      draw: '<rect x="22" y="1" width="4" height="4" rx=".8" fill="#8a6420"/><path d="M24 5V36" stroke="url(#gGold)" stroke-width="2.2"/><circle cx="24" cy="40" r="7" fill="url(#gGold)"/><circle cx="24" cy="40" r="7" fill="none" stroke="#6a4a10" stroke-width="1.2"/><ellipse cx="21.6" cy="37.6" rx="2.2" ry="1.7" fill="#fff" opacity=".45"/>',
+      pivot: [24, 3], size: 1.55, dur: 2100, arrive: .24, contact: .3,
+      keys: [{ t: 0, at: [232, 384], r: 0 }, { t: .3, at: [192, 400], r: 4 }, { t: .44, at: [180, 402], r: 7.6 }, { t: .5, at: [180, 405], r: 7.6 }, { t: .52, at: [180, 405], r: 7.6, o: 0 }, { t: 1, at: [180, 405], r: 7.6, o: 0 }],
+      parts: { glass: { origin: [146, 442], dur: 2000, k: [[0, 'none'], [.08, 'scaleX(.1)'], [.42, 'scaleX(.1)'], [.52, 'none'], [1, 'none']] },
+        pend: { origin: [180, 405], dur: 2000, ease: 'linear', k: [[0, 'none', 0], [.135, 'none', 0], [.14, 'none', 1], [.22, 'rotate(-9deg)'], [.32, 'rotate(7deg)'], [.42, 'rotate(-5deg)'], [.52, 'rotate(4deg)'], [.62, 'rotate(-3deg)'], [.72, 'rotate(2deg)'], [.84, 'rotate(-1deg)'], [1, 'none']] },
+        lowerOpen: { origin: [146, 512], dur: 2000, k: [[0, 'none', 0], [.78, 'none', 0], [.82, 'none', 1], [1, 'none', 1]] } },
+      ghost: { lower: { origin: [146, 512], dur: 2000, k: [[0, 'none'], [.6, 'none'], [.82, 'scaleX(-.35) skewY(-6deg)'], [.83, 'scaleX(-.35) skewY(-6deg)', 0], [1, 'scaleX(-.35)', 0]] } },
+    },
+  };
+  // the screwdriver at each of the vent's four screws in turn, its tip in the slot, twisting; each screw turns out and drops;
+  // with the last out the grille tips forward and falls to the floor, the screws with it; the screwdriver is put down by it
+  const SCREWS = [[32, 110], [76, 110], [32, 132], [76, 132]], AT = [.1, .3, .5, .7];
+  const twist = (t0, [x, y]) => [{ t: t0, at: [x, y], r: -100 }, { t: t0 + .04, at: [x, y], r: -84 }, { t: t0 + .08, at: [x, y], r: -100 }, { t: t0 + .12, at: [x, y], r: -84 }, { t: t0 + .16, at: [x + 1, y + 1], r: -96 }];
+  const u = t => ((t - .08) * 2890) / 2600;   // a time of the work, as a share of the parts' own 2600 ms from the touch
+  A.train = {
+    vent: {
+      pivot: [42, 11.4], size: .9, dur: 3400, arrive: .15, contact: .08, then: 'stay',
+      keys: [{ t: 0, at: [44, 124], r: -100 }].concat(...SCREWS.map((p, i) => twist(AT[i], p)), [{ t: .9, at: [140, 300], r: -40 }, { t: 1, at: [180.4, 503.2], r: -6, k: .833 }]),
+      ghost: Object.assign({ grille: { origin: [54, 121], dur: 2600, ease: 'linear', k: [[0, 'none'], [.86, 'none'], [.89, 'translate(0,4px) rotate(-6deg)'], [.98, 'translateY(384px) scaleY(.5)', 1], [1, 'translateY(386px) scaleY(.5)', 0]] } },
+        ...SCREWS.map(([x, y], i) => ({ [`s${i}`]: { origin: [x, y], dur: 2600, ease: 'linear', k: [[0, 'none'], [Math.max(.001, u(AT[i])), 'none'], [u(AT[i] + .15), 'rotate(720deg) scale(1.15)'], [u(AT[i] + .19), 'translateY(10px) rotate(760deg) scale(1.1)', 0], [1, 'none', 0]] } }))),
+      parts: { grilleDown: { origin: [60, 500], dur: 2600, k: [[0, 'none', 0], [.975, 'none', 0], [1, 'none', 1]] },
+        driverDown: { origin: [168, 514], dur: 2600, k: [[0, 'none', 0], [.99, 'none', 0], [1, 'none', 1]] } },
+    },
+  };
+  // scissors drawn open-able: two blades, each with its ring, crossing at the screw (26, 24); the blades point right
+  const SCISSORS = '<g data-tp="a"><circle cx="11" cy="17" r="6" fill="none" stroke="#c8402a" stroke-width="3"/><path d="M16 20l26 10" stroke="#9aa4ae" stroke-width="3" stroke-linecap="round"/></g>'
+    + '<g data-tp="b"><circle cx="11" cy="31" r="6" fill="none" stroke="#c8402a" stroke-width="3"/><path d="M16 28l26-10" stroke="#c4ccd4" stroke-width="3" stroke-linecap="round"/></g><circle cx="26" cy="24" r="1.8" fill="#3a3e44"/>';
+  const snips = (n, from, to) => { const k = [[0, 'none']], d = (to - from) / n; for (let i = 0; i < n; i++) k.push([from + d * (i + .5), 'rotate(22deg)'], [from + d * (i + 1), 'none']); return k; };
+  A.theatre = {
+    // the scissors come to the bottom of the sack, open, and snip across it twice; at the second snip the cloth parts, the
+    // sand runs out in a stream and heaps on the floor, the key drops with it; the scissors are laid down by the heap
+    sandbag: {
+      draw: SCISSORS, pivot: [36, 24], size: 1.1, dur: 2400, arrive: .25, contact: .55, then: 'stay',
+      tool: { a: { origin: [26, 24], k: snips(2, .05, .55) }, b: { origin: [26, 24], k: snips(2, .05, .55).map(([t, tr]) => [t, tr.replace('22deg', '-22deg')]) } },
+      keys: [{ t: 0, at: [88, 297], r: 180 }, { t: .2, at: [66, 297], r: 180 }, { t: .4, at: [61, 297], r: 180 }, { t: .55, at: [57, 297], r: 180 }, { t: .72, at: [92, 340], r: 200 }, { t: 1, at: [138.4, 464.6], r: 320, k: .636 }],
+      ghost: { bag: { origin: [62, 204], dur: 900, k: [[0, 'none'], [.6, 'scale(.55,.72)', .9], [1, 'scale(.45,.63)', 0]] } },
+      parts: { stream: { origin: [62, 268], dur: 900, k: [[0, 'scaleY(0)'], [.3, 'none'], [1, 'none']] },
+        heap: { origin: [62, 470], dur: 1100, k: [[0, 'scaleY(0)', 0], [.25, 'scaleY(.15)', 1], [1, 'none']] },
+        bkey: { origin: [62, 446], dur: 1100, ease: 'linear', k: [[0, 'translateY(-170px)', 0], [.3, 'translateY(-170px)', 1], [.62, 'none'], [.74, 'translateY(-5px)'], [.84, 'none'], [1, 'none']] },
+        scissorsDown: { origin: [132, 470], dur: 1080, k: [[0, 'none', 0], [.97, 'none', 0], [1, 'none', 1]] } },
+    },
+  };
+  return { of:(level, step) => (A[level] || {})[step] || null, ALL: A };
+})();
+if (typeof module !== 'undefined') module.exports = Actions;

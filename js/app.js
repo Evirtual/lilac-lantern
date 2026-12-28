@@ -489,7 +489,7 @@ function drawTop() {
 function drawAll(pop) { drawScene(); drawShelf(pop); drawTop(); }
 
 // an animation that never holds the game up: a background tab may slow it to a crawl
-const anim = (el, kf, o) => Promise.race([el.animate(kf, o).finished.catch(() => {}), new Promise(r => setTimeout(r, o.duration + 120))]);
+const anim = (el, kf, o) => Promise.race([el.animate(kf, o).finished.catch(() => {}), new Promise(r => setTimeout(r, o.duration + (o.delay || 0) + 120))]);
 
 // ---------- an item seen going where it is used, and coming off the room onto the shelf ----------
 // A copy of the item's own drawing flies between its place on the shelf and the thing in the room, grows or shrinks to
@@ -554,6 +554,66 @@ async function useFx(it, sp, act, keep, to) {
   done.stays = !!keep || !!(to && to.r != null);
   return done;
 }
+// ---------- a tool doing its real work (js/actions.js): it goes to the exact place, turned the right way, and moves as
+// it would; at the moment it touches, the room changes, and the room's own parts answer from there: what was there
+// before lifts, swings or drops away (a copy of the old drawing's [data-mv] part), what is there now comes into place
+// (the new drawing's [data-mv] part, from where it was). Then the tool goes: back to the shelf, or it is left where it
+// is (the room draws it from then on), or it is used up. Points are the view's own units; the tool's pivot is the
+// point of its drawing (0..48) that does the work: a blade's tip, a hook's crook, a key's bit
+const PT = (m, [x, y]) => new DOMPoint(x, y).matrixTransform(m);
+// the room changes, and its parts answer: the old ones leave (copies of them over the new room), the new ones come into place
+function answer(A, change) {
+  const olds = A.ghost ? [...$('scene').querySelectorAll('[data-mv]')].filter(e => A.ghost[e.dataset.mv]).map(e => e.cloneNode(true)) : [];
+  change();
+  if (still()) return Promise.resolve();
+  const sc = $('scene'), all = [], kf = o => o.k.map(([t, tr, op]) => ({ offset: t, transform: tr || 'none', opacity: op == null ? 1 : op }));
+  for (const g of olds) { const o = A.ghost[g.dataset.mv]; g.removeAttribute('data-mv'); sc.append(g); g.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
+    all.push(anim(g, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'forwards' }).then(() => g.remove())); }
+  for (const e of sc.querySelectorAll('[data-mv]')) { const o = A.parts && A.parts[e.dataset.mv]; if (!o) continue; e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
+    all.push(anim(e, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'backwards' }).then(() => { e.style.transformOrigin = ''; if (!e.getAttribute('style')) e.removeAttribute('style'); })); }
+  return Promise.all(all);
+}
+async function perform(A, it, change) {
+  const slot = it && slotOf(it);
+  if (still()) { change(); return; }
+  if (!slot) { await answer(A, change); return; }   // no tool: a hand opens it (a drawer, a slide, a flap)
+  const m = $('scene').getScreenCTM(), s0 = slot.getBoundingClientRect();
+  const [px, py] = (A.pivot || Art.tip(it)).map(v => v / 48), w = 48 * (A.size || 1) * m.a, dur = A.dur || 1200;
+  const pose = (k, extra = '') => { const q = PT(m, k.at); return `translate(${(q.x - px * w).toFixed(1)}px,${(q.y - py * w).toFixed(1)}px) rotate(${k.r || 0}deg) scale(${k.k || 1})${extra}`; };
+  const f = flyer(it, 0, 0, w); f.style.transformOrigin = `${px * 100}% ${py * 100}%`;
+  // a tool with moving parts (blades that open and close, a can that drips) is drawn by the action, its parts named
+  if (A.draw) f.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true" style="overflow:visible">${A.draw}</svg>`;
+  else if (A.add) { const sv = f.querySelector('svg'); sv.style.overflow = 'visible'; sv.insertAdjacentHTML('beforeend', A.add); }   // a drop at a spout, a spark at a match head
+  const icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; slot.classList.remove('held');
+  // where it goes in: a part of the room it passes behind (into a gap, a hole, under a flap), a path with that region cut out
+  let wrap = null;
+  if (A.hide) {
+    wrap = document.createElement('div'); wrap.className = 'actclip'; document.body.append(wrap); wrap.append(f);
+    const pts = A.hide.map(p => PT(m, p)), W = innerWidth, H = innerHeight;
+    wrap.style.clipPath = `path(evenodd, 'M-10 -10H${W + 10}V${H + 10}H-10Z M${pts.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L')}Z')`;
+  }
+  const q0 = { x: s0.left + s0.width / 2, y: s0.top + s0.height / 2 }, k0 = s0.width * .76 / w;
+  const from = `translate(${(q0.x - px * w).toFixed(1)}px,${(q0.y - py * w).toFixed(1)}px) rotate(0deg) scale(${k0.toFixed(3)})`;
+  // the way there: out of the shelf, up and over, coming to the first pose of the work; then the work itself
+  const k1 = A.keys[0], arrive = A.arrive || .3, q1 = PT(m, k1.at);
+  const frames = [{ offset: 0, transform: from }, { offset: arrive * .55, transform: `translate(${((q0.x + q1.x) / 2 - px * w).toFixed(1)}px,${(Math.min(q0.y, q1.y) - 60 - py * w).toFixed(1)}px) rotate(${(k1.r || 0) * .6}deg) scale(${((k0 + (k1.k || 1)) / 2).toFixed(3)})` }]
+    .concat(A.keys.map(k => ({ offset: arrive + (1 - arrive) * k.t, transform: pose(k), opacity: k.o == null ? 1 : k.o })));
+  frames.forEach(fr => { if (fr.opacity == null) fr.opacity = 1; });
+  const run = f.animate(frames, { duration: dur, easing: 'linear', fill: 'forwards' });
+  for (const [n, o] of Object.entries(A.tool || {})) for (const e of f.querySelectorAll(`[data-tp="${n}"]`)) { e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
+    const kf = o.k.map(([t, tr, op]) => ({ offset: arrive + (1 - arrive) * t, transform: tr || 'none', opacity: op == null ? 1 : op })); kf.unshift({ ...kf[0], offset: 0 });
+    e.animate(kf, { duration: dur, fill: 'forwards' }); }
+  // the moment it touches: the room changes, and its parts answer
+  const at = (arrive + (1 - arrive) * (A.contact == null ? 0 : A.contact)) * dur;
+  const touched = wait(at).then(() => answer(A, change));
+  await Promise.all([Promise.race([run.finished.catch(() => {}), new Promise(r => setTimeout(r, dur + 150))]), touched]);
+  // and then it goes: left in place (the room now draws it there), back to the shelf, or used up
+  const then = A.then || (RUN().items.includes(it) ? 'shelf' : 'gone');
+  if (then === 'shelf') { const s2 = (slotOf(it) || slot).getBoundingClientRect(); await anim(f, [{ transform: getComputedStyle(f).transform }, { transform: `translate(${(s2.left + s2.width / 2 - px * w).toFixed(1)}px,${(s2.top + s2.height / 2 - py * w).toFixed(1)}px) scale(${(s2.width * .76 / w).toFixed(3)})` }], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); }
+  else if (then !== 'stay') await anim(f, [{ opacity: getComputedStyle(f).opacity }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+  (wrap || f).remove(); const i2 = slotOf(it)?.querySelector('svg'); if (i2) i2.style.visibility = '';
+}
+
 // from the thing in the room onto the shelf, at the size it was drawn there
 async function takeFx(it, b) {
   const slot = slotOf(it); if (!slot) return;
@@ -639,6 +699,13 @@ async function tapSpot(id) {
     }
     case 'take': { const b = spotBox(L, run, sp); SND.take(); drawAll(); cap(r.text); busy = true; await takeFx(r.step.item, b); busy = false; break; }
     case 'open': case 'use': {
+      // a step with its own movement (js/actions.js): the tool, or the hand, does it, and the room answers at the touch
+      const A = Actions.of(L.id, r.step.id);
+      if (A) {
+        busy = true; await perform(A, r.kind === 'use' ? r.step.item : null, () => { SND.open(); drawAll(); }); busy = false;
+        if (r.step.show) { busy = true; await moveTo(r.step.show, 'in', mid); busy = false; cap(r.text); save(); return; }
+        cap(r.text); break;
+      }
       let fin = null; if (r.kind === 'use' && r.step.item) { busy = true; fin = await useFx(r.step.item, sp, r.step.act, r.step.keep, onScreen(Scenes.useAt(L, r.step.id))); }
       if (fin && !fin.stays) { await fin(); fin = null; }
       SND.open(); drawAll(); busy = false; const gone = fin && fin();
@@ -651,7 +718,10 @@ async function tapSpot(id) {
       // the escape counts the moment the way opens, before it is shown: an app closed while the door swings keeps the win
       const won = recordEscape(L, run);
       // a ring hooked on comes to rest where, and as big as, it then stays on the hatch
-      busy = true; const fin = r.step.item ? await useFx(r.step.item, sp, r.step.act, false, onScreen(Scenes.exitAt(L))) : null;
+      // a way out with its own movement (js/actions.js): the tool does it, and the room takes it over where it stops
+      const A = Actions.of(L.id, r.step.id);
+      busy = true; const fin = A ? null : r.step.item ? await useFx(r.step.item, sp, r.step.act, false, onScreen(Scenes.exitAt(L))) : null;
+      if (A) await perform(A, r.step.item, drawAll);
       SND.open(); $('cap').classList.remove('on');   // the name of the key you held is no longer true; its own words come once it is open
       // you see the way out open: the door (lid, hatch) you unlocked opens, the key still turned in its lock on it,
       // and stays a moment before the celebration (700 ms after escaped()) comes up over it

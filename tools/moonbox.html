@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Moon Box, turning</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#07040b;color:#eee;font:14px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+#view{position:absolute;left:50%;top:0;transform:translateX(-50%)}
+#view>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+#light{pointer-events:none}
+.ui{position:absolute;z-index:5}
+.arrow{top:50%;width:52px;height:52px;border-radius:50%;border:1px solid #c48df066;background:#1a1024cc;color:#e6c9ff;font-size:24px;cursor:pointer}
+#prev{left:10px}#next{right:10px}
+#panel{left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#panel button,#panel label{background:#1a1024e6;border:1px solid #c48df066;color:#e6c9ff;border-radius:10px;padding:7px 10px;font:inherit;cursor:pointer}
+#side{left:0;right:0;top:12px;text-align:center;font:600 15px system-ui;letter-spacing:.08em;color:#e6c9ff;text-shadow:0 1px 4px #000}
+#fps{left:10px;top:40px;font:12px monospace;color:#9f9}
+</style></head><body>
+<div id="view"><svg id="room" viewBox="0 0 360 640" preserveAspectRatio="none"></svg><div id="host"></div><svg id="light" viewBox="0 0 360 640" preserveAspectRatio="none"></svg></div>
+<div id="side" class="ui">FRONT</div>
+<div id="fps" class="ui"></div>
+<button id="prev" class="ui arrow" aria-label="Turn left">&#8249;</button><button id="next" class="ui arrow" aria-label="Turn right">&#8250;</button>
+<div id="panel" class="ui">
+  <button data-t="drawer">Drawer</button><button data-t="slide">Slide panel</button><button data-t="phases">Lid</button><button data-t="foot">Foot</button><button data-t="eye">Lens</button><button data-t="poke">Pin</button>
+  <label><input type="checkbox" id="rm"> Reduced motion</label>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+<script src="../js/art.js"></script>
+<script src="../js/box3d.js"></script>
+<script src="../js/boxart.js"></script>
+<script>
+// A page to look at one box turning, outside the game: swipe it, or use the arrows. The buttons open its parts.
+const A = BoxArt.moonbox, st = { done: {}, shown: ['new', 'crescent', 'half', 'full'] };
+document.getElementById('defs').innerHTML = Art.DEFS.replace(/<\/?defs>/g, '') + A.defs;
+document.head.insertAdjacentHTML('beforeend', `<style>${Box3D.STYLE}</style>`);
+const view = document.getElementById('view'), host = document.getElementById('host');
+const bx = Box3D.create(host, { faces: A, top: A.top, under: A.under, lidEdge: A.lidEdge, plinthEdge: A.plinthEdge, inside: A.inside, innerWall: A.innerWall, feet: A.feet, parts: A.parts, lidOpen: A.lidOpen, lid: { h: 12, over: 5 }, plinth: { h: 14, over: 4 } });
+function paint() { document.getElementById('room').innerHTML = A.room(st); document.getElementById('light').innerHTML = A.light(st); bx.draw(st); }
+function fit() {
+  const k = Math.min(innerWidth / 360, innerHeight / 640);
+  Object.assign(view.style, { width: 360 * k + 'px', height: 640 * k + 'px' });
+  Object.assign(host.style, { left: 0, top: 0, width: 360 * k + 'px', height: 640 * k + 'px' });
+  bx.layout(k);
+}
+const NAMES = ['FRONT', 'RIGHT SIDE', 'BACK', 'LEFT SIDE'];
+let busy = false;
+const still = () => document.getElementById('rm').checked || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sideOf = th => ((Math.round(-th / 90) % 4) + 4) % 4;
+function settle(target) { busy = true; bx.turnTo(target, { still: still() }).then(() => { busy = false; document.getElementById('side').textContent = NAMES[sideOf(bx.theta)]; }); }
+// the arrows: the box turns a quarter, the way the arrow points (the right arrow brings the right side round to you)
+document.getElementById('next').onclick = () => { if (!busy) settle(Math.round(bx.theta / 90) * 90 - 90); };
+document.getElementById('prev').onclick = () => { if (!busy) settle(Math.round(bx.theta / 90) * 90 + 90); };
+// a swipe: the box follows the finger (a finger across 230 of the view turns it a quarter), then settles on the nearest
+// side; a quick flick that has not passed half way carries it on to the next side anyway
+const W_ = 230; let drag = null;
+view.addEventListener('pointerdown', e => { if (busy) return; drag = { x: e.clientX, t0: bx.theta, last: [[e.clientX, performance.now()]] }; view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointermove', e => { if (!drag) return; drag.dx = e.clientX - drag.x; const k = parseFloat(view.style.width) / 360; if (!still()) bx.set(drag.t0 + (e.clientX - drag.x) / (W_ * k) * 90); drag.last.push([e.clientX, performance.now()]); if (drag.last.length > 5) drag.last.shift(); });
+const up = () => { if (!drag) return; const a = drag.last[0], b = drag.last.at(-1), v = (b[0] - a[0]) / Math.max(1, b[1] - a[1]), t0 = drag.t0;
+  // reduced motion: the box does not follow the finger; a swipe of some length cross-fades to the next side
+  if (still()) { if (Math.abs(drag.dx || 0) > 30) settle(Math.round(t0 / 90) * 90 + Math.sign(drag.dx) * 90); drag = null; return; }
+  if (Math.abs(bx.theta - t0) < 2) { bx.set(t0); drag = null; return; }
+  drag = null; let target = Math.round(bx.theta / 90) * 90;
+  if (Math.abs(v) > .4 && target === Math.round(t0 / 90) * 90 && Math.sign(v) === Math.sign(bx.theta - t0)) target += Math.sign(v) * 90;
+  settle(target); };
+view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+for (const b of document.querySelectorAll('#panel button')) b.onclick = () => { const t = b.dataset.t; st.done[t] = !st.done[t]; paint(); };
+addEventListener('resize', fit);
+paint(); fit(); bx.warm();
+// frame times while turning, to see that it stays smooth
+let lastT = 0, worst = 0, n = 0; (function tick(t) { if (lastT) { const d = t - lastT; if (busy || drag) { worst = Math.max(worst, d); n++; } } lastT = t; if (n && !busy && !drag) { document.getElementById('fps').textContent = `last turn: ${n} frames, longest ${worst.toFixed(1)} ms`; n = 0; worst = 0; } requestAnimationFrame(tick); })(0);
+window.__box = bx;
+</script>
+</body></html>
