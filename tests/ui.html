@@ -525,6 +525,42 @@ function checkCard(sel, label) {
     }
   });
 
+  await t('a kind\u2019s list fades out under the header: nothing over the title or its buttons, the first level and your own clear below it, the end clear of the bottom bar', async () => {
+    try { for (const [w, h, bars] of [[412, 915, [66, 36]], [412, 704, [24, 24]], [360, 780, [32, 24]], [320, 568, null], [915, 412, [0, 24, 66, 0]], [780, 360, [0, 20, 32, 0]], [1280, 800, null]]) {
+      BARS = bars; await open(w, h);
+      for (const type of E().TYPE_ORDER) {
+        const where = `${w}x${h} ${type}`, ls = E().levelsOf(type); S().esc = { [ls[0].id]: 1 }; S().best = {};
+        await pickKind(type); await sleep(20);
+        const pw = q('.pathwrap'), vh = W.innerHeight;
+        // the fade, as the phone draws it: hidden down to A, whole from B, whole again down to C, hidden at the very bottom
+        const m = W.getComputedStyle(pw).maskImage.match(/^linear-gradient\(rgba\(0, 0, 0, 0\) ([\d.]+)px, rgb\(0, 0, 0\) ([\d.]+)px, rgb\(0, 0, 0\) (?:calc\(100% - ([\d.]+)px\)|100%), rgba\(0, 0, 0, 0\)\)$/);
+        ok(m, `${where}: the list has a fade under the header (${W.getComputedStyle(pw).maskImage})`); if (!m) continue;
+        const [A, B] = [+m[1], +m[2]], C = vh - (+m[3] || 0);
+        // all of the header's own things are where the list is hidden
+        const head = ['menuBtn', 'backBtn', 'rulesBtn', 'soundBtn'].map($).filter(shown).concat([q('.title h1'), q('.title small')].filter(shown));
+        for (const el of head) ok(rect(el).bottom <= A + .5, `${where}: ${el.id || el.tagName} ends at ${rect(el).bottom.toFixed(1)}, below where the list is hidden (${A})`);
+        ok(B - A >= 10, `${where}: the list fades in over ${B - A}px, not cut off sharp`);
+        ok(B <= rect(q('.top')).bottom + 20, `${where}: whole again ${(B - rect(q('.top')).bottom).toFixed(0)}px below the header (at most 20)`);
+        const top = n => Math.min(...[n, ...n.children].map(rect).filter(r => r.height).map(r => r.top));
+        const bottom = n => Math.max(...[n, ...n.children].map(rect).filter(r => r.height).map(r => r.bottom));
+        // opened at your own level: it, its number and its words are whole
+        const now = q('.path .node.now'); ok(now, `${where}: a level to play next`);
+        ok(top(now) >= B - .5, `${where}: opened at your own level, it starts at ${top(now).toFixed(1)}, below the fade (${B})`);
+        // at the top of the list the first level is whole
+        pw.scrollTop = 0; await sleep(10);
+        ok(top(q('.path .node')) >= B - .5, `${where}: at the top, the first level starts at ${top(q('.path .node')).toFixed(1)}, below the fade (${B})`);
+        // at the end the last stop's words are whole, above the bottom bar's fade
+        pw.scrollTop = 1e6; await sleep(10);
+        const last = qa('.path .node').at(-1); ok(bottom(last) <= C + .5, `${where}: at the end, the last stop ends at ${bottom(last).toFixed(1)}, above the bottom fade (${C})`);
+        // a level gone under the header is not opened by a tap there: every point of the header's strip belongs to the header
+        pw.scrollTop += top(now) - (A - 40); await sleep(10);
+        ok(top(now) < A - 4 && bottom(now) > A, `${where}: your level scrolled to sit under the header's edge (${top(now).toFixed(0)}..${bottom(now).toFixed(0)}, hidden above ${A})`);
+        for (let x = 4; x < W.innerWidth; x += 16) { const el = W.document.elementFromPoint(x, A - 4); ok(!el || !pw.contains(el), `${where}: a tap at ${x},${A - 4} in the header reaches the list under it (${el && el.className})`); }
+        await click($('backBtn'));
+      }
+    } } finally { BARS = null; }
+  });
+
   // the rules a phone set to reduce motion would apply, applied here by hand (this page cannot ask the browser to pretend)
   const reduceMotion = () => {
     const css = [...W.document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } }).filter(r => r.media && /prefers-reduced-motion:\s*reduce/.test(r.media.mediaText)).flatMap(r => [...r.cssRules].map(x => x.cssText)).join('\n');

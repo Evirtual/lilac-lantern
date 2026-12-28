@@ -99,8 +99,14 @@ body[data-screen=home],body[data-screen=levels]{--appw:100vw}   /* the rooms, an
 
 /* ---------- levels: a lantern-lit path ---------- */
 #levels{padding-top:0}
-/* the path scrolls under the see-through top bar, so the glow round the next level is never cut flat */
-.pathwrap{height:100%;overflow-y:auto;overscroll-behavior:contain;padding-top:var(--top)}
+/* the path scrolls under the see-through top bar, so the glow round the next level is never cut flat; it fades out as it
+   goes under the header (gone behind the title and buttons, whole again 14px below them), and into the phone's bottom bar,
+   so the room's own background, still and unfaded, is all that shows there. The first level, 20px below the header,
+   is never faded */
+.pathwrap{height:100%;overflow-y:auto;overscroll-behavior:contain;padding-top:var(--top);
+  -webkit-mask-image:linear-gradient(transparent calc(var(--top) - 8px),#000 calc(var(--top) + 14px),#000 calc(100% - var(--safe-bottom)),transparent);
+  mask-image:linear-gradient(transparent calc(var(--top) - 8px),#000 calc(var(--top) + 14px),#000 calc(100% - var(--safe-bottom)),transparent)}
+body[data-screen=levels] .top{pointer-events:auto}   /* a level gone under the header can't be opened by a tap there */
 .path{position:relative;margin:0 auto;width:100%;max-width:412px}
 /* behind the path, fireflies in each kind's colour. Each is one ready-drawn soft dot, moved by transform and opacity alone,
    so it is painted once and only moved after; the base under them never changes. They keep to the spaces beside the
