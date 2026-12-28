@@ -719,7 +719,7 @@ function boxShow(L, run, over) {
     Object.assign(b.host.style, { left: (-vb[0] * k).toFixed(1) + 'px', top: (-vb[1] * k).toFixed(1) + 'px', width: (VW * k).toFixed(1) + 'px', height: (VH * k).toFixed(1) + 'px' });
     b.over.setAttribute('viewBox', vbs); b.k = k; b.vb = vbs; b.bx.layout(k);
   }
-  const sig = boxSig(L, run); if (sig !== b.sig) { b.sig = sig; b.bx.draw({ L, run }); }
+  const sig = boxSig(L, run); if (sig !== b.sig) { b.sig = sig; b.bx.draw({ L, run }, Scenes.box3full(L, { L, run })); }
   b.over.innerHTML = over;
   if (!bxDrag) b.bx.set(Box3D.rest(L.walls.indexOf(run.view)));
 }
@@ -1291,6 +1291,7 @@ if (TEST) window.__ll = {
   set fast(v) { fast = !!v; document.documentElement.classList.toggle('fast', fast); },
   setBeam, goHome, goLevels, goPlay,
   // what the room would draw now, fresh: the tools check the screen shows it (no stale picture left after a step)
+  redraw: () => drawScene(),   // the room drawn again as it is (after fast is turned off: a box comes up in 3D)
   fresh: () => { const L = LV(), run = RUN(); return { ...roomNow(L, run).m, shelf: run.items.join(',') }; },
 };
 try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already

@@ -59,7 +59,7 @@ async function film(lid, sid, n) {
   if (!t.ok) { await ctx.close(); return { ...base, skip: 'cannot tap: ' + t.why }; }
   const vp = page.viewportSize();
   let box;
-  if (t.rect && t.rect.width) { const r = t.rect, s = Math.max(150, Math.max(r.width, r.height) * 1.8); box = { x: (r.left + r.right) / 2 - s / 2, y: (r.top + r.bottom) / 2 - s / 2, width: s, height: s }; }   // where the spot is drawn (on a box, its outline)
+  if (set.tap.spot && t.rect && t.rect.width) { const r = t.rect, s = Math.max(150, Math.max(r.width, r.height) * 1.8); box = { x: (r.left + r.right) / 2 - s / 2, y: (r.top + r.bottom) / 2 - s / 2, width: s, height: s }; }   // where the spot is drawn (on a box, its outline)
   else if (set.hit) { const [x, y, w, h] = set.hit, c = await page.evaluate(([x, y]) => __probe.toScr(x, y), [x + w / 2, y + h / 2]), k = await page.evaluate(() => document.getElementById('scene').getScreenCTM().a); const s = Math.max(150, Math.max(w, h) * k * 1.8); box = { x: c[0] - s / 2, y: c[1] - s / 2, width: s, height: s }; }
   else box = { x: 0, y: 0, width: vp.width, height: vp.height };
   box.x = Math.max(0, Math.min(vp.width - box.width, box.x)); box.y = Math.max(0, Math.min(vp.height - box.height, box.y));
@@ -68,7 +68,7 @@ async function film(lid, sid, n) {
   const cdp = await ctx.newCDPSession(page); await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / slow });
   // the game's own waits (a timer raced with each animation, pauses between) slowed the same, so the order is as at full speed
   await page.evaluate(k => { const t0 = window.setTimeout; window.setTimeout = (f, ms, ...r) => t0(f, (ms || 0) * k, ...r); }, slow);
-  await page.evaluate(() => { __ll.fast = false; window.__seen = new Set(); const a0 = Element.prototype.animate; Element.prototype.animate = function (k, op) { window.__seen.add((this.id || (this.className?.baseVal ?? this.className) || this.tagName) + ''); return a0.call(this, k, op); }; });
+  await page.evaluate(() => { __ll.fast = false; __ll.redraw?.(); window.__seen = new Set(); const a0 = Element.prototype.animate; Element.prototype.animate = function (k, op) { window.__seen.add((this.id || (this.className?.baseVal ?? this.className) || this.tagName) + ''); return a0.call(this, k, op); }; });
   const frames = [], t0 = Date.now();
   frames.push({ ms: 0, buf: await page.screenshot({ clip: box }) });
   await page.touchscreen.tap(t.x, t.y);

@@ -72,7 +72,7 @@ const Box3D = (() => {
       const F = (lx, ly, lz) => ry([x - RX - W / 2 + lx, y - RY - H / 2 + ly, D / 2 + lz], i * 90), U = d => ry(d, i * 90);
       out.push({ id: 'hole', vb: [0, 0, w, hh], o: F(0, 0, .3), u: U([1, 0, 0]), v: U([0, 1, 0]), on: i, svg: `<rect width="${w}" height="${hh}" fill="#05030a"/><rect width="${w}" height="${hh * .5}" fill="#000"/>` });
       if (!e) continue;
-      const side = p.outer || p.wall;
+      const side = p.outer || p.wall, n0 = out.length, key = p.face + p.rect.join(','), back = U([0, 0, -e]);
       out.push({ id: 'dFloor', vb: [0, 0, w - 2 * wt, dd], o: F(wt, fy, e - dd), u: U([1, 0, 0]), v: U([0, 0, 1]), svg: p.floor, on: i });
       out.push({ id: 'dBack', vb: [0, 0, w - 2 * wt, fy - top], o: F(wt, top, e - dd + .5), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.wall, on: i });
       out.push({ id: 'dLin', vb: [0, 0, dd, fy - top], o: F(wt, top, e), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: p.wall, on: i });
@@ -80,6 +80,7 @@ const Box3D = (() => {
       out.push({ id: 'dLout', vb: [0, 0, dd, hh], o: F(0, 0, e - dd), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: side, shade: i * 90 - 90, on: i });
       out.push({ id: 'dRout', vb: [0, 0, dd, hh], o: F(w, 0, e), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: side, shade: i * 90 + 90, on: i });
       out.push({ id: 'dFront', vb: [0, 0, w, hh], o: F(0, 0, e), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.front, shade: i * 90, on: i });
+      for (const q of out.slice(n0)) { q.drawer = key; q.shut = back; }
     }
     return out;
   }
@@ -149,8 +150,8 @@ const Box3D = (() => {
     .map(([a, b]) => boxPoint(side, [x + a * w, y + b * h], rest(side), lidOpen).map(f2).join(' ')).join('L') + 'Z';
 
   // ---------- the turning box in CSS 3D: the same planes as divs, each set by a matrix
-  function create(host, spec) {
-    let k = 1, theta = 0, st = null, anim = null, lidA = 0, els = [], feet = [];
+  function create(host, spec, { still = false } = {}) {
+    let k = 1, theta = 0, st = null, anim = null, lidA = 0, els = [], feet = [], seen = null;   // seen: the drawers out, as last drawn
     host.classList.add('bx3d');
     const cam = div('bx-cam', host), box = div('bx-box', cam), lidG = div('bx-lid', box);
     const px = v => (v * k).toFixed(2) + 'px';
@@ -162,17 +163,24 @@ const Box3D = (() => {
       css(lidG, { 'transform-origin': `0 ${px(HINGE[1])} ${px(HINGE[2])}` });
       draw(st);
     }
-    function draw(s) {
-      st = s; if (!s) return;
+    function draw(s, sp) {   // sp: the box's drawings for this state, when they change
+      if (sp) spec = sp; st = s; if (!s) return;
       els.forEach(e => e.remove()); feet.forEach(f => f.el.remove());
-      lidA = lidAngle(spec, s);
+      const lid0 = lidA; lidA = lidAngle(spec, s);
       els = [floorPlane(spec, s), ...planes(spec, s)].map(p => {
         const [x0, y0, w, h] = p.vb, e = div('bx-plane' + (p.both ? ' bx-both' : ''), p.lid ? lidG : box);
         css(e, { width: px(w), height: px(h), transform: mat(p) });   // a lid's plane laid out shut: the lid turns them all on the hinge
         e.innerHTML = `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${p.svg}</svg>`;
         if (p.shade != null) { e._sh = div('bx-shade', e); e._shade = p.shade; }
+        e._p = p;
         return e;
       });
+      // what has just opened moves open: a drawer slides out along its rails, the lid swings up on its hinges
+      const out = new Set(els.filter(e => e._p.drawer).map(e => e._p.drawer)), was = seen; seen = out;
+      if (was && !still) {
+        for (const e of els) if (e._p.drawer && !was.has(e._p.drawer)) e.animate([{ transform: mat({ ...e._p, o: add(e._p.o, e._p.shut) }) }, { transform: mat(e._p) }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' });
+        if (!lid0 && lidA) lidG.animate([{ transform: 'none' }, { transform: `rotateX(${lidA.toFixed(1)}deg)` }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' });
+      }
       feet = feetOf(spec, s).map(f => { const el = div('bx-foot', box), r = spec.feet.r; css(el, { width: px(2 * r), height: px(2 * r) }); el.innerHTML = spec.feet.svg(f.i, s); return { el, c: f.c, r }; });
       pose();
     }
