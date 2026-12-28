@@ -53,7 +53,13 @@ const Scenes = (() => {
   // as a key for that lock: about the size the spot gives a thing, less a quarter (it lay across knobs and handles when bigger)
   const KEY_K = .6;
   const keyScale = (L, sp) => Math.max(36, Math.min(104, Math.min(sp.hit[2], sp.hit[3]) * .9 * 1.35)) * KEY_K / 48;
-  const keyHang = id => -90 - Art.tilt(id);   // the turn that sets a key's shaft pointing up from its bow
+  const keyHang = id => -90 - Art.tilt(id);
+  // a real keyhole, cut through the plate and sized to the bit of a key of the size the room draws in it: the round for the
+  // shaft (at x, y, where the key goes in), the slot under it for the bit, its far wall lit, its near wall in shadow
+  const keyhole = (x, y, k = 1) => { const d = `M${x - 3.2 * k} ${y}a${3.2 * k} ${3.2 * k} 0 1 1 ${6.4 * k} 0l${.6 * k} ${8 * k}h${-7.6 * k}z`;
+    return P(d, '#3a2608', `transform="translate(0 ${-.8 * k})"`) + P(d, '#05040a') + P(`M${x - 3.6 * k} ${y + 8.4 * k}h${7.2 * k}`, 'none', `stroke="#fff" stroke-opacity=".35" stroke-width="${.8 * k}"`); };
+  // a motif engraved into brass: a cut line with the light catching its lower edge
+  const engrave = (d, w = 1.4) => P(d, 'none', `stroke="#fff" stroke-opacity=".3" stroke-width="${w + .2}" stroke-linecap="round" stroke-linejoin="round" transform="translate(.5 .7)"`) + P(d, 'none', `stroke="#3a2608" stroke-opacity=".8" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`);   // the turn that sets a key's shaft pointing up from its bow
   const keyIn = (L, x, y) => { const s = L.steps.find(s => s.id === 'out'); return seatIn(s.item, [x, y], +keyScale(L, Engine.spot(L, s.spot)).toFixed(3), keyHang(s.item)); };
   const rug = (y, col = '#5a2228', edge = '#d6a94a') => P(`M50 ${y}h260l40 ${H - y}H10z`, col, 'filter="url(#fCloth)"') + P(`M62 ${y + 10}h236l30 ${H - y - 14}H32z`, 'none', `stroke="${edge}" stroke-opacity=".45" stroke-width="2"`);
 
@@ -340,8 +346,8 @@ const Scenes = (() => {
       const poked = done(st, 'poke');
       let s = C(180, 276, 20, 'url(#gBrassRim)') + [0, 60, 120, 180, 240, 300].map(a => { const x = 180 + 22 * Math.cos(a * Math.PI / 180), y = 276 + 22 * Math.sin(a * Math.PI / 180); return E(x, y, 6, 4, '#d6a94a', `transform="rotate(${a} ${x} ${y})" opacity=".7"`); }).join('')
         + C(180, 276, 3, '#05040a') + (poked ? bxPinIn(180, 276) : '');
-      // the keyhole: a crescent, and the slot for the key's bit under it
-      s += R(156, 372, 48, 64, 'url(#gBrassBody)', 'rx="8"') + P('M191 384A14 14 0 1 0 191 412A17 17 0 0 1 191 384z', '#05040a') + R(174.5, 404, 5, 20, '#05040a', 'rx="1.5"') + P('M191 384A14 14 0 1 0 191 412', 'none', 'stroke="#fff" stroke-opacity=".18" stroke-width="1"');
+      // the lock: a brass escutcheon with a crescent moon engraved round a real keyhole, sized to the moon key's bit
+      s += R(156, 372, 48, 64, 'url(#gBrassBody)', 'rx="8"') + R(156, 372, 48, 64, 'none', 'rx="8" stroke="#5a3e10" stroke-width="1.2"') + engrave('M192 384A20 20 0 1 0 192 424A24 24 0 0 1 192 384z') + keyhole(180, 404);
       s += T(180, 334, 12, '#d6a94a', 'BY MOONLIGHT ONLY', 'letter-spacing="2.5" font-family="Georgia,serif" opacity=".7"');
       return boxScene(st, 'back', s);
     },
@@ -732,9 +738,6 @@ const Scenes = (() => {
     return s + glow(400, 180, 460, 'Candle', .8) + vignette(1.1);
   }
   const rosePts = (cx, cy, r) => [0, 90, 180, 270].map(a => { const t = a * Math.PI / 180, x = Math.sin(t), y = -Math.cos(t); return P(`M${cx} ${cy}L${cx + x * r - y * r * .18} ${cy + y * r + x * r * .18}L${cx + x * r} ${cy + y * r}z`, '#efe2c4') + P(`M${cx} ${cy}L${cx + x * r + y * r * .18} ${cy + y * r - x * r * .18}L${cx + x * r} ${cy + y * r}z`, '#8a3a2a'); }).join('');
-  // the chest's keyhole is an anchor cut through the brass, like the anchor key's bow: ring, stock, shank and arms, with a dark lip round it
-  const anchorHole = (x, y) => { const d = `M${x} ${y + 10}v24M${x - 8} ${y + 15}h16M${x - 12} ${y + 28}c5 8 19 8 24 0`, ring = w => C(x, y + 5, 4.5, 'none', `stroke-width="${w}"`);
-    return '<g stroke="#5a3a0a" fill="none" stroke-linecap="round">' + P(d, 'none', 'stroke-width="8"') + ring(6) + '</g><g stroke="#05040a" fill="none" stroke-linecap="round">' + P(d, 'none', 'stroke-width="5"') + ring(3.4) + '</g>'; };
   const chest = {
     front(st) {
       const open = done(st, 'rose');
@@ -789,7 +792,7 @@ const Scenes = (() => {
         : P('M140 298c0 20 80 20 80 0', 'none', 'stroke="#c8a86a" stroke-width="9" stroke-linecap="round"') + P('M140 298c0 20 80 20 80 0', 'none', 'stroke="#8a6a3a" stroke-width="9" stroke-dasharray="3 5" stroke-linecap="round"');
       if (pulled && !done(st, 'coin')) s += item('coin', 180, 502, .75);
       // and on its shank, where the anchor key's tip goes in, the keyhole itself
-      s += R(156, 360, 48, 64, 'url(#gBrassBody)', 'rx="8"') + anchorHole(180, 366) + C(180, 387, 3.6, '#140a02', 'stroke="#f0c86a" stroke-width=".8"') + P('M178.4 388.5h3.2l1 8.5h-5.2z', '#140a02');
+      s += R(156, 360, 48, 64, 'url(#gBrassBody)', 'rx="8"') + engrave('M180 372v40M170 380h20M164 404c6 10 26 10 32 0') + engrave('M176 367.5a4 4 0 1 0 8 0a4 4 0 1 0-8 0') + keyhole(180, 392);
       return chestScene(st, s);
     },
     rose(st) {
@@ -1227,10 +1230,6 @@ const Scenes = (() => {
   const hex = (x, y, r, fill, ex = '') => P('M' + [0, 60, 120, 180, 240, 300].map(a => `${f(x + r * Math.cos(a * Math.PI / 180))} ${f(y + r * Math.sin(a * Math.PI / 180))}`).join('L') + 'z', fill, ex);
   const ring6 = (x, y, d) => [-90, -30, 30, 90, 150, 210].map(a => [x + d * Math.cos(a * Math.PI / 180), y + d * Math.sin(a * Math.PI / 180)]);
   const { f } = Art;
-  // the hive's keyhole is a bee, like the bee key's bow: wings, head and body, and the slot for the bit under it; a gold lip round it all
-  const beeHole = (x, y) => { const parts = f => E(x - 13, y - 12, 10, 6, f, `transform="rotate(-35 ${x - 13} ${y - 12})"`) + E(x + 13, y - 12, 10, 6, f, `transform="rotate(35 ${x + 13} ${y - 12})"`) + C(x, y - 15, 6, f) + E(x, y, 10, 13, f) + R(x - 3, y + 10, 6, 24, f, 'rx="1.5"');
-    // two bars of brass left across the body, the bee's stripes, so the hole reads as a bee and not a blob
-    return '<g stroke="#d6a94a" stroke-width="3">' + parts('#d6a94a') + '</g>' + parts('#000') + R(x - 10, y - 4, 20, 3, '#d6a94a') + R(x - 9, y + 3, 18, 3, '#d6a94a'); };
   const hive = {
     front(st) {
       const pz = lockOf(st, 'comb').pz, sp = st.run.pz.comb, v = done(st, 'comb') ? pz.answer : sp ? sp.v : pz.answer.map(() => 0);
@@ -1267,7 +1266,9 @@ const Scenes = (() => {
       if (!done(st, 'needle')) s += Ln(242, 428, 302, 414, '#d8dee4', 2.2) + C(300, 414, 2.4, 'none', 'stroke="#5a626c" stroke-width="1"') + P('M301 415c7 5 4 13-3 15', 'none', 'stroke="#d83a2a" stroke-width="1.4"');   // threaded red, as on the shelf
       // the honey plate runs in grooves; it slides away into the box through a slit at its right edge, leaving its end showing
       s += R(126, 264, 108, 5, '#6a4210', 'rx="2"') + R(126, 371, 108, 5, '#6a4210', 'rx="2"');
-      if (slid) s += R(130, 270, 100, 100, '#140a02', 'rx="4"') + R(130, 270, 100, 100, 'url(#bxDeep)', 'opacity=".5"') + beeHole(180, 306)
+      if (slid) s += R(130, 270, 100, 100, '#140a02', 'rx="4"') + R(130, 270, 100, 100, 'url(#bxDeep)', 'opacity=".5"')
+        // the lock behind the plate: a brass escutcheon, a bee engraved on it over a real keyhole
+        + R(158, 294, 44, 60, 'url(#gBrassBody)', 'rx="6"') + engrave('M180 304m-5 0a5 7 0 1 0 10 0a5 7 0 1 0-10 0M175.4 302h9.2M175.4 307h9.2M177.6 294.6a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0M175.5 299c-7-7-14-3-10 2 2 2 6 1 10-2zM184.5 299c7-7 14-3 10 2-2 2-6 1-10-2z', 1.1) + keyhole(180, 328)
         + R(218, 270, 12, 100, 'url(#gHoneyTop)') + R(218, 270, 12, 100, '#000', 'opacity=".3"');
       else s += R(130, 270, 100, 100, 'url(#gHoneyTop)', 'rx="4"') + R(130, 270, 100, 100, 'none', 'rx="4" stroke="#6a4210" stroke-width="3"') + R(132, 272, 96, 3, '#fff', 'opacity=".25"')
         // a drop of honey carved in it, in a cell of the comb (not a bee: the bees on the sides are for counting)
@@ -1688,10 +1689,11 @@ const Scenes = (() => {
       if (clean) s += Ln(124, 270, 236, 270, '#ffe08a', 1, 'stroke-opacity=".35" stroke-dasharray="3 4"') + Ln(124, 362, 180, 270, '#ffe08a', 1, 'stroke-opacity=".3" stroke-dasharray="3 4"') + Ln(236, 362, 180, 270, '#ffe08a', 1, 'stroke-opacity=".3" stroke-dasharray="3 4"');
       if (!clean) s += '<g data-mv="soot">' + R(72, 244, 216, 146, '#1a1410', 'rx="4" filter="url(#fFuzz)" opacity=".96"') + R(72, 244, 216, 146, '#2a2418', 'rx="4" filter="url(#fGrain)"') + '</g>';
       s += R(72, 244, 216, 146, 'url(#gGlass)', 'rx="4"');
-      // the star-shaped keyhole
-      s += C(180, 434, 26, 'url(#gGold)') + C(180, 434, 22, '#2a1a04') + P(Art.starPath(180, 434, 15, 6.4, 5, 0).match(/d="([^"]+)"/)[1], '#05060e');
-      // once turned, the key's star head sits in the hole, seen end-on, and it glows
-      if (done(st, 'out')) s += P(Art.starPath(180, 434, 15, 6.4, 5, 0).match(/d="([^"]+)"/)[1], 'url(#gGold)', 'stroke="#6a4a10" stroke-width="1"') + glow(180, 434, 60, 'Warm', .7);
+      // the star socket: a five-pointed hole the size of the star key's working end, which goes in end first and turns
+      const sock = Art.starPath(180, 434, 7.4, 3.2, 5, 0).match(/d="([^"]+)"/)[1];
+      s += C(180, 434, 18, 'url(#gGold)') + C(180, 434, 18, 'none', 'stroke="#6a4a10" stroke-width="1.2"') + C(180, 434, 12, '#2a1a04', 'opacity=".35"') + P(sock, '#3a2608', 'transform="translate(0 -.8)"') + P(sock, '#05060e');
+      // once turned, the key's star end sits in the socket, seen end-on, and it glows
+      if (done(st, 'out')) s += P(sock, 'url(#gGold)', 'stroke="#6a4a10" stroke-width=".8" transform="rotate(36 180 434)"') + glow(180, 434, 60, 'Warm', .7);
       return starScene(st, s, true);
     },
     left(st) {
@@ -2093,7 +2095,8 @@ const Scenes = (() => {
       let s = R(86, 244, 188, 132, 'url(#gBrassBody)', 'rx="8"') + R(96, 254, 168, 112, '#140c08', 'rx="4"') + mbWorks(st, 104, 250, 152, .78, false)
         + R(96, 254, 168, 112, 'url(#gGlass)', 'rx="4" opacity=".7"') + P('M104 264l30-6M104 276l50-12', 'none', 'stroke="#fff" stroke-opacity=".2" stroke-width="2"');
       s += R(150, 396, 60, 60, 'url(#gBrassBody)', 'rx="10"') + R(150, 396, 60, 60, 'none', 'rx="10" stroke="#5a3e10" stroke-width="1.5"')
-        + E(176, 438, 8, 6, '#05040a', 'transform="rotate(-20 176 438)"') + R(181, 410, 3.6, 28, '#05040a') + P('M183 410c7 3 10 7 9 13', 'none', 'stroke="#05040a" stroke-width="3.4" stroke-linecap="round"');
+        // a note of music engraved round a real keyhole, sized to the note key's bit
+        + engrave('M157 446a5 4 -20 1 1 -0.1 0M162 444V408c6 3 9 6 8 12', 1.5) + keyhole(180, 426);
       return mbScene(st, s);
     },
     right(st) {

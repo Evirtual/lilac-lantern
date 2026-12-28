@@ -149,8 +149,8 @@ const LevelData = [
         hints: ['The foot was hollow.', 'Under the front right foot.', 'Take the crescent.'] },
       { id: 'mend', kind: 'combine', items: ['shaft', 'bow'], make: 'moonKey', say: 'The head screws onto the key',
         hints: ['Two halves of one thing.', 'The headless key and the crescent.', 'Tap the key, then the crescent.'] },
-      { id: 'out', kind: 'use', spot: 'keyhole', item: 'moonKey', escape: true, locked: 'A keyhole shaped like a crescent',
-        hints: ['A crescent key, a crescent keyhole.', 'The back of the box.', 'Hold the moon key and tap the keyhole on the back.'] },
+      { id: 'out', kind: 'use', spot: 'keyhole', item: 'moonKey', escape: true, locked: 'A keyhole, a crescent moon engraved round it',
+        hints: ['A moon key, a moon engraved by its keyhole.', 'The back of the box.', 'Hold the moon key and tap the keyhole on the back.'] },
     ],
   },
 
@@ -344,8 +344,8 @@ const LevelData = [
         hints: ['The lid is open.', 'Inside, under the lid.', 'Take the bottle.'] },
       { id: 'uncork', kind: 'combine', items: ['corkscrew', 'bottle'], make: 'chestKey', say: 'The cork squeaks out. A key slides from the bottle',
         hints: ['A corked bottle and something to open it.', 'The corkscrew and the bottle.', 'Tap the corkscrew, then the bottle.'] },
-      { id: 'out', kind: 'use', spot: 'keyhole', item: 'chestKey', escape: true, locked: 'A keyhole shaped like an anchor',
-        hints: ['An anchor key, an anchor keyhole.', 'The left side of the chest.', 'Hold the anchor key and tap the keyhole on the left.'] },
+      { id: 'out', kind: 'use', spot: 'keyhole', item: 'chestKey', escape: true, locked: 'A keyhole, an anchor engraved over it',
+        hints: ['An anchor key, an anchor over its keyhole.', 'The left side of the chest.', 'Hold the anchor key and tap the keyhole on the left.'] },
     ],
   },
 
@@ -550,8 +550,8 @@ const LevelData = [
         hints: ['The key still needs its head.', 'The half key and the bee head.', 'Tap the half key, then the bee head.'] },
       { id: 'slider', kind: 'open', spot: 'slider', needs: ['comb'], say: 'The honey plate slides away into the box. A keyhole', locked: 'A carved honey plate. It won\u2019t move yet',
         hints: ['Something moved inside when the comb lit.', 'The honey plate on the left side.', 'Slide the honey plate on the left side.'] },
-      { id: 'out', kind: 'use', spot: 'keyhole', item: 'hiveKey', needs: ['slider'], escape: true, locked: 'A keyhole shaped like a bee',
-        hints: ['A bee key, a bee keyhole.', 'Behind the honey plate on the left.', 'Hold the bee key and tap the keyhole.'] },
+      { id: 'out', kind: 'use', spot: 'keyhole', item: 'hiveKey', needs: ['slider'], escape: true, locked: 'A keyhole, a bee engraved over it',
+        hints: ['A bee key, a bee over its keyhole.', 'Behind the honey plate on the left.', 'Hold the bee key and tap the keyhole.'] },
     ],
   },
 
@@ -729,7 +729,7 @@ const LevelData = [
       { id: 'slat', view: 'right', hit: [88, 250, 184, 56], say: 'The slat, slid away into the box', moved: { after: 'slat', hit: [248, 246, 47, 64] } },
       { id: 'clothSpot', view: 'right', hit: [100, 252, 148, 52], showAfter: 'slat', glint: [168, 279] },
       { id: 'feet', view: 'right', hit: [40, 470, 280, 47], say: 'Little curved brass feet' },
-      // the back: painted glass under soot, and a star-shaped keyhole
+      // the back: painted glass under soot, and a star-shaped socket
       { id: 'sky', view: 'back', hit: [70, 242, 220, 150], say: 'Gold stars on black glass, in a pattern' },
       { id: 'starHole', view: 'back', hit: [148, 406, 64, 56] },
       // the left side: four moons, and a drawer that slides out under them
@@ -751,12 +751,12 @@ const LevelData = [
       { id: 'moons', kind: 'solve', view: 'moons', needs: ['stars'], say: 'A drawer slides out of the side',
         pz: { type: 'order', keys: ['m2', 'm4', 'm1', 'm3'], answer: ['m1', 'm2', 'm3', 'm4'] },
         hints: ['The moons want pressing in an order.', 'The card in the front drawer says which first.', 'Smallest first: the third moon, the first, the fourth, then the second.'] },
-      { id: 'body', kind: 'take', spot: 'bodySpot', item: 'body', needs: ['moons'], say: 'A star-shaped key. One point is missing',
-        hints: ['A drawer slid out of the left side.', 'Under the moon buttons.', 'Take the star-shaped key.'] },
+      { id: 'body', kind: 'take', spot: 'bodySpot', item: 'body', needs: ['moons'], say: 'A key with a star for its end. One point is missing',
+        hints: ['A drawer slid out of the left side.', 'Under the moon buttons.', 'Take the star key.'] },
       { id: 'starKey', kind: 'combine', items: ['body', 'tip'], make: 'starKey', say: 'The point clicks in. A five-pointed key',
         hints: ['One thing you carry is missing a piece.', 'The star key and the star point.', 'Tap the star key, then the star point.'] },
-      { id: 'out', kind: 'use', spot: 'starHole', item: 'starKey', escape: true, locked: 'A keyhole shaped like a five-pointed star',
-        hints: ['The key fits a keyhole of its own shape.', 'The star-shaped keyhole on the back.', 'Hold the star key and tap the keyhole on the back.'] },
+      { id: 'out', kind: 'use', spot: 'starHole', item: 'starKey', escape: true, locked: 'A star-shaped socket. A key goes in end first',
+        hints: ['The key\u2019s star end fits a star socket.', 'The star socket on the back.', 'Hold the star key and tap the socket on the back.'] },
     ],
   },
 
@@ -947,8 +947,8 @@ const LevelData = [
         hints: ['The five keys want the tune.', 'Watch which teeth of the comb play, through the front glass.', 'The teeth play 3, 1, 4, 2, 5: press the keys in that order.'] },
       { id: 'noteKey', kind: 'take', spot: 'nkSpot', item: 'noteKey', needs: ['keys'], say: 'A small key with a bow like a note of music',
         hints: ['A panel sprang open.', 'Under the ivory keys, on the left side.', 'Take the note key.'] },
-      { id: 'out', kind: 'use', spot: 'noteHole', item: 'noteKey', escape: true, locked: 'A keyhole shaped like a note of music',
-        hints: ['The key is shaped like its keyhole.', 'The keyhole on the front, under the glass.', 'Hold the note key and tap the keyhole on the front.'] },
+      { id: 'out', kind: 'use', spot: 'noteHole', item: 'noteKey', escape: true, locked: 'A keyhole, a note of music engraved by it',
+        hints: ['A note key, a note by its keyhole.', 'The keyhole on the front, under the glass.', 'Hold the note key and tap the keyhole on the front.'] },
     ],
   },
   // ================================================================== LIGHTS OUT 5
