@@ -479,7 +479,7 @@ const LevelData = [
         hints: ['A dry rag won\u2019t shift old grime.', 'The rag and the turpentine.', 'Tap the rag, then the turpentine.'] },
       { id: 'palette', kind: 'use', act: 'wipe', spot: 'palette', item: 'wetRag', say: 'The grime wipes away. Four old blobs of paint', locked: 'A palette under a crust of brown grime',
         hints: ['Something grimy wants cleaning.', 'The palette hanging on the wall.', 'Hold the wet rag and tap the palette.'] },
-      { id: 'string', kind: 'use', act: 'cut', spot: 'canvases', item: 'knife', say: 'The paper falls away. Colour tests on the back', locked: 'A stack of canvases wrapped in brown paper, tied tight with string',
+      { id: 'string', kind: 'use', act: 'cut', spot: 'canvases', item: 'knife', say: 'The paper falls away. Colour tests on the back', locked: 'Canvases wrapped in brown paper, tied with string',
         hints: ['Something is tied up tight.', 'The canvases leaning by the shelf.', 'Hold the palette knife and tap the canvases.'] },
       { id: 'board', kind: 'use', act: 'hook', spot: 'board', item: 'knife', say: 'You prise the board up. An iron ring below', locked: 'A floorboard that rocks a little',
         hints: ['A thin blade can lift what fingers can\u2019t.', 'A loose board by the trapdoor.', 'Hold the palette knife and tap the loose board.'] },
