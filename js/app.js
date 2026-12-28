@@ -254,12 +254,14 @@ function leafPose(t) {
   const nar = (dw / 2) * (1 - (dy - 250) / (dy + dh - 250)) * k;
   // (the floor in the picture is already seen from above at a slant: turning that picture in 3D only squashes it. The lid
   // instead folds over its far edge and stands up above the hole, its underside, in shadow, towards you)
-  if (how === 'lift') { const s = 1 - t * (1 + far / 33); return { origin: `${(x0 + x1) / 2}px ${y0}px`, clip: `polygon(${x0 + nar}px ${y0}px, ${x1 - nar}px ${y0}px, ${x1}px ${y1}px, ${x0}px ${y1}px)`, transform: `scaleY(${s.toFixed(3)})`, filter: `brightness(${(1 - .5 * Math.min(1, t * 2)).toFixed(2)})` }; }
+  if (how === 'lift') { const s = 1 - t * (1 + far / 33); return { flip: 1 / (1 + far / 33), origin: `${(x0 + x1) / 2}px ${y0}px`, clip: `polygon(${x0 + nar}px ${y0}px, ${x1 - nar}px ${y0}px, ${x1}px ${y1}px, ${x0}px ${y1}px)`, transform: `scaleY(${s.toFixed(3)})`, filter: `brightness(${(1 - .5 * Math.min(1, t * 2)).toFixed(2)})` }; }
   return { origin: `${vx}px ${vy}px`, clip: ins(x0), transform: P + `translateX(${x0 - vx}px) rotateY(${-far * t}deg) translateX(${vx - x0}px)` };
 }
 function poseLeaf(t) {
   const lf = $('leaf'); if (lf.hasAttribute('hidden')) return;
   const p = leafPose(t); lf.style.transformOrigin = p.origin; lf.style.clipPath = p.clip; lf.style.transform = p.transform; lf.style.filter = p.filter || '';
+  // a lifted hatch: past upright you see its underside, plain boards and battens, not the top's hardware
+  const u = lf.querySelector('.under'); if (u) u.style.opacity = p.flip && t > p.flip ? 1 : 0;
 }
 // the darkness with the light in the middle: big enough to cover the whole screen wherever the light is slid to
 const nightBox = () => { const ax = Math.max(VW - vb[0], vb[0] + vb[2]) + 24, ay = Math.max(VH - vb[1], vb[1] + vb[3]) + 24; return [VW / 2 - ax, VH / 2 - ay, 2 * ax, 2 * ay].map(n => +n.toFixed(1)); };
@@ -892,7 +894,7 @@ async function tapSpot(id) {
         // the door you unlocked turns on its hinge as one piece, its lock and key on it, and stays where it stops: the same
         // layer the room keeps while the way stands open
         const p0 = leafPose(0), p1 = leafPose(1);
-        if (!$('leaf').hasAttribute('hidden')) $('leaf').style.transformOrigin = p1.origin; await anim($('leaf'), [{ transform: p0.transform, clipPath: p0.clip, filter: p0.filter || 'none' }, { transform: p1.transform, clipPath: p1.clip, filter: p1.filter || 'none' }], { duration: 620, easing: 'cubic-bezier(.35,.1,.3,1)' });
+        if (!$('leaf').hasAttribute('hidden')) $('leaf').style.transformOrigin = p1.origin; const un = $('leaf').querySelector('.under'); if (un && p1.flip) { un.style.opacity = 1; anim(un, [{ opacity: 0 }, { opacity: 0, offset: p1.flip }, { opacity: 1, offset: p1.flip }, { opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.35,.1,.3,1)' }); } await anim($('leaf'), [{ transform: p0.transform, clipPath: p0.clip, filter: p0.filter || 'none' }, { transform: p1.transform, clipPath: p1.clip, filter: p1.filter || 'none' }], { duration: 620, easing: 'cubic-bezier(.35,.1,.3,1)' });
         await wait(300);
       }
       if (r.text) cap(r.text);   // "Cool night air. You're out": said once the way stands open

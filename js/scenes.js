@@ -2400,7 +2400,12 @@ const Scenes = (() => {
   function leaf(L, id, st) {
     const o = L.steps.find(x => x.id === 'out'), sp = o && st.run.done.out && !st.thumb && !box3d(L) && Engine.spot(L, o.spot);
     if (!sp || sp.view !== id) return '';
-    return view(L, id, { ...st, leaf: true, run: { ...st.run, done: { ...st.run.done, out: false } } }) + exitKey(L);
+    // a hatch that lifts shows its underside once past upright (js/app.js poseLeaf): boards, two battens across them, nail heads
+    const [ex, ey, ew, eh, how] = exitDoor(L), under = how !== 'lift' ? '' : `<g class="under" style="opacity:0">` + R(ex, ey, ew, eh, '#5a3a1e') + R(ex, ey, ew, eh, '#000', 'filter="url(#fGrain)" opacity=".35"')
+      + [1, 2, 3].map(i => Ln(ex + i * ew / 4, ey, ex + i * ew / 4, ey + eh, '#1a0c04', 1.4, 'stroke-opacity=".7"')).join('')
+      + [.22, .68].map(f => R(ex + 4, ey + eh * f, ew - 8, eh * .16, '#6a4626') + R(ex + 4, ey + eh * f + eh * .16 - 1.4, ew - 8, 1.4, '#000', 'opacity=".45"') + [.1, .5, .9].map(g => C(ex + 4 + (ew - 8) * g, ey + eh * (f + .08), 1.3, '#2a2e34')).join('')).join('')
+      + R(ex, ey, ew, eh, '#000', 'opacity=".25"') + '</g>';
+    return view(L, id, { ...st, leaf: true, run: { ...st.run, done: { ...st.run.done, out: false } } }) + exitKey(L) + under;
   }
   // ------------------------------------------------------------------ A BOX IN 3D (js/box3d.js)
   // A puzzle box turns on its table in 3D. Its four faces are the walls' own pictures (the part between <!--box--> and
