@@ -2191,8 +2191,9 @@ const Scenes = (() => {
     },
     back(st) {
       const open = done(st, 'flap');
-      let s = '<g fill="none" stroke="#e8d8b0" stroke-opacity=".7" stroke-width="2.2">' + P('M160 284c-14-10-14-36 2-44M200 284c14-10 14-36-2-44', 'none') + Ln(156, 284, 204, 284, '#e8d8b0', 2.2) + Ln(160, 244, 200, 244, '#e8d8b0', 2.2)
-        + [168, 176, 184, 192].map(x => Ln(x, 246, x, 282, '#e8d8b0', 1)).join('') + '</g>';
+      let s = '<g fill="none" stroke="#e8d8b0" stroke-opacity=".7" stroke-width="2.2">' + // a lyre: a rounded sound box, two horns rising from it and curling out at their tips, a yoke across them, four strings
+        P('M160 280q20 14 40 0', 'none') + P('M163 281c-16-8-18-26-6-34c6-4 2-12-8-9M197 281c16-8 18-26 6-34c6-4-2-12 8-9', 'none') + Ln(153, 251, 207, 251, '#e8d8b0', 2.6)
+        + [172, 177.3, 182.7, 188].map(x => Ln(x, 252, x, 286, '#e8d8b0', 1)).join('') + '</g>';
       if (open) s += R(116, 296, 128, 92, '#05040a', 'rx="4"') + R(122, 300, 116, 84, 'url(#bxDeep)') + (done(st, 'mbWings') ? '' : item('mbWings', 180, 340, 1.5))
         + '<g data-mv="flapOpen">' + P('M116 388h128l6 46H110z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M116 388h128l6 46H110z', '#000', 'opacity=".25"') + C(180, 428, 3.4, 'url(#gGold)') + '</g>';
       else s += '<g data-mv="flap">' + R(116, 296, 128, 92, 'url(#gWoodLt)', 'rx="4" filter="url(#fWoodV)"') + R(116, 296, 128, 92, 'none', 'rx="4" stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + C(180, 304, 4, 'url(#gGold)') + '</g>'
