@@ -790,7 +790,12 @@ const Scenes = (() => {
     if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1208', wall: 'url(#gWoodLt)', lid: 'url(#gWood)', lidFx: 'filter="url(#fWood)"', bands: [118, 242] }, st);
     else s += P('M66 150h228l16 76H50z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + P('M66 150h228l16 76H50z', '#000', 'opacity=".2"') + [118, 242].map(x => P(`M${x - 8} 150h16l3 76h-22z`, 'url(#gGold)')).join('');
     s += R(50, 226, 260, 246, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(50, 226, 260, 246, '#000', 'opacity=".15"') + R(50, 226, 260, 8, 'url(#gGold)') + R(50, 464, 260, 8, 'url(#gGold)');
-    for (const [x, y] of [[50, 226], [278, 226], [50, 440], [278, 440]]) s += R(x, y, 32, 32, 'url(#gGold)', 'rx="3"') + C(x + 16, y + 16, 3, '#6a4a10');
+    // planks, one above another, each its own shade; a nail every hand's width along the brass bands; the edges bevelled
+    [234, 290, 352, 414].forEach((y, i) => { s += R(50, y, 260, [56, 62, 62, 50][i], '#000', `opacity="${[.04, .12, .02, .1][i]}"`); if (i) s += R(50, y - 1.4, 260, 1.8, '#140800', 'opacity=".75"') + R(50, y + .4, 260, 1, '#ffd9a0', 'opacity=".14"'); });
+    for (let x = 64; x < 300; x += 24) s += C(x, 230, 1.5, '#5a3a0a') + C(x - .4, 229.6, .6, '#fff', 'opacity=".5"') + C(x, 468, 1.5, '#5a3a0a') + C(x - .4, 467.6, .6, '#fff', 'opacity=".5"');
+    s += mbBevel(50, 226, 260, 246, 6);
+    for (const [x, y] of [[50, 226], [278, 226], [50, 440], [278, 440]]) s += R(x, y, 32, 32, 'url(#gGold)', 'rx="3"') + R(x + 2, y + 2, 28, 28, 'none', 'rx="2" stroke="#fff" stroke-opacity=".3" stroke-width="1"') + R(x, y + 29, 32, 3, '#000', 'opacity=".3"')
+      + [[8, 8], [24, 8], [8, 24], [24, 24]].map(([dx, dy]) => C(x + dx, y + dy, 2.2, '#6a4a10') + C(x + dx - .6, y + dy - .6, .9, '#fff', 'opacity=".55"')).join('');
     s += bxShade('R') + inner;
     return s + '<!--/box-->' + glow(400, 180, 460, 'Candle', .8) + vignette(1.1);
   }
@@ -1274,6 +1279,9 @@ const Scenes = (() => {
     if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1804', wall: 'url(#gHoney)', lid: 'url(#gHoneyTop)', glowCol: 'Warm' }, st) + (st.L && st.L.walls.includes(st.v) ? '' : P('M66 150L78 92h204l12 58z', 'url(#pHex)', 'opacity=".6"'));
     else s += P('M66 150h228l16 76H50z', 'url(#gHoneyTop)') + P('M66 150h228l16 76H50z', 'url(#pHex)') + P('M78 158h204l11 60H67z', 'none', 'stroke="#5a3a0a" stroke-opacity=".5" stroke-width="2"');
     s += R(50, 226, 260, 246, 'url(#gHoney)') + R(50, 226, 260, 246, 'url(#pHex)') + R(50, 226, 260, 246, '#000', 'filter="url(#fGrain)"') + R(50, 226, 260, 8, '#6a4210') + R(50, 464, 260, 8, '#6a4210');
+    // stacked like a hive's boxes: a joint, its lower lip lit, between each; the edges bevelled
+    for (const y of [300, 386]) s += R(50, y - 2.4, 260, 4, '#2a1602', 'opacity=".85"') + R(50, y + 1.6, 260, 1.6, '#ffe7a0', 'opacity=".4"') + R(50, y + 3.2, 260, 10, '#000', 'opacity=".07"');
+    s += mbBevel(50, 226, 260, 246, 6);
     // wax run down from under the lid's lip
     for (const [x, h] of [[74, 14], [132, 22], [220, 12], [286, 18]]) s += P(`M${x - 5} 234c0 ${h} 10 ${h} 10 0z`, '#c8861a') + C(x - 1.5, 236 + h * .4, 1.6, '#fff', 'opacity=".35"');
     s += bxShade('L') + inner;
@@ -1695,6 +1703,8 @@ const Scenes = (() => {
     s += P('M66 150h228l16 76H50z', 'url(#gStarTop)') + P('M78 158h204l11 60H67z', 'none', 'stroke="#d6a94a" stroke-opacity=".5" stroke-width="2"')
       + [[110, 180], [180, 172], [250, 186], [146, 204], [222, 206]].map(([x, y]) => Art.starPath(x, y, 5, 2.2, 5, 0)).join('');
     s += R(50, 226, 260, 246, 'url(#gStarBox)') + R(50, 226, 260, 246, '#000', 'filter="url(#fGrain)"') + R(50, 226, 260, 6, 'url(#gGold)') + R(50, 466, 260, 6, 'url(#gGold)');
+    for (let i = 0; i < 46; i++) s += C(56 + (i * 61) % 248, 232 + (i * 37) % 236, i % 5 ? .8 : 1.3, '#e8dcff', `opacity="${i % 3 ? .5 : .85}"`);   // star dust
+    s += R(60, 236, 240, 226, 'none', 'stroke="#d6a94a" stroke-opacity=".55" stroke-width="1.4"') + R(64, 240, 232, 218, 'none', 'stroke="#d6a94a" stroke-opacity=".2" stroke-width=".8"') + [[60, 236], [300, 236], [60, 462], [300, 462]].map(([x, y]) => Art.starPath(x, y, 5, 2, 4, 0)).join('') + mbBevel(50, 226, 260, 246, 6);
     if (!plain) s += deco.map(([x, y]) => Art.starPath(x, y, 6, 2.6, 5, 0)).join('');
     // two brass feet on each side, shaped like comets: a round head on the cloth, the tail sweeping up into the box
     s += [70, 290].map(x => shadow(x + 4, 502, 18, 4, .6) + P(`M${x - 14} 472h28c-2 8-4 12-6 15a11 11 0 1 1-16 0c-2-3-4-7-6-15z`, 'url(#gGold)') + C(x - 3, 490, 3, '#fff', 'opacity=".35"')).join('');
@@ -2113,7 +2123,8 @@ const Scenes = (() => {
     if (out) s += mbOpen();   // the lid up on its back hinge, the figure rising out of the box
     else s += P('M66 150h228l16 76H50z', 'url(#gWood)', 'filter="url(#fWood)"') + P('M66 150h228l16 76H50z', '#1a0c04', 'opacity=".35"') + P('M80 160h200l10 56H70z', 'none', 'stroke="#d6a94a" stroke-opacity=".45" stroke-width="2"');
     s += R(50, 226, 260, 246, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(50, 226, 260, 246, '#1a0c04', 'opacity=".3"') + R(50, 226, 260, 6, 'url(#gGold)') + R(50, 466, 260, 6, 'url(#gGold)')
-      + [[50, 226], [290, 226], [50, 452], [290, 452]].map(([x, y]) => R(x, y, 20, 20, 'url(#gGold)', 'rx="2"') + C(x + 10, y + 10, 2, '#6a4a10')).join('');
+      + R(60, 236, 240, 226, 'none', 'stroke="#ecd6a4" stroke-opacity=".75" stroke-width="4.4"') + R(64.5, 240.5, 231, 217, 'none', 'stroke="#1a0a02" stroke-opacity=".55" stroke-width="1"') + R(57.5, 233.5, 245, 231, 'none', 'stroke="#1a0a02" stroke-opacity=".4" stroke-width="1"') + mbBevel(50, 226, 260, 246, 6)
+      + [[50, 226], [290, 226], [50, 452], [290, 452]].map(([x, y]) => R(x, y, 20, 20, 'url(#gGold)', 'rx="2"') + R(x + 1.5, y + 1.5, 17, 17, 'none', 'rx="1.5" stroke="#fff" stroke-opacity=".3" stroke-width=".8"') + C(x + 10, y + 10, 2, '#6a4a10')).join('');
     s += [76, 284].map(x => shadow(x + 4, 502, 20, 4, .6) + E(x, 486, 18, 14, 'url(#gBrassRim)') + E(x - 5, 481, 7, 4, '#fff', 'opacity=".25"')).join('');
     s += bxShade('L') + inner;
     if (out) s += glow(180, 214, 260, 'White', .9);   // the light of the open box comes out at its open top, not through its front
@@ -2419,14 +2430,26 @@ const Scenes = (() => {
           // the turned foot lies on its side by its stub, hollow towards you, the crescent bow in it till you take it
           extra: st => done(st, 'foot') ? [{ c: [134, 139, 120], from: [100, 139, 98], key: 'mbFoot', r: 19, svg: '<svg viewBox="-20 -20 40 40">' + C(0, 0, 18, 'url(#gBrassRim)') + E(-6, -7, 7, 4, '#fff', 'opacity=".3"') + C(3, 2, 9, '#140a02') + C(3, 2, 9, 'none', 'stroke="#3a2508" stroke-width="1.4"')
             + (done(st, 'bow') ? '' : P('M6 -6A10 10 0 1 0 6 12A12 12 0 0 1 6 -6z', 'url(#gGold)', 'stroke="#6a4a10" stroke-width=".8" transform="translate(-1 -2) scale(.8)"')) + C(0, 0, 18, 'none', 'stroke="#3a2508" stroke-width="1"') + '</svg>' }] : [] }, defs: A.defs }; },
-    compass: () => ({ top: () => lid3({ paint: 'url(#gWoodLt)', fx: 'filter="url(#fWood)"', motif: [73, 197].map(x => R(x - 8, 0, 16, LD3, 'url(#gGold)')).join('') }), under: () => R(0, 0, LW3, LD3, '#2a1208'),
+    // the lid: planks across, two brass straps nailed over them, and a compass rose let into the wood between them
+    compass: () => ({ top: () => lid3({ paint: 'url(#gWoodLt)', fx: 'filter="url(#fWood)"', motif: [54, 108, 162, 216].map(y => R(0, y - 1, LW3, 1.8, '#140800', 'opacity=".6"')).join('')
+      + C(135, 135, 40, '#3a2008', 'opacity=".35"') + C(135, 135, 44, 'none', 'stroke="#e8c890" stroke-opacity=".75" stroke-width="2.6"') + C(135, 135, 36, 'none', 'stroke="#e8c890" stroke-opacity=".4" stroke-width="1"') + [0, 45, 90, 135, 180, 225, 270, 315].map(a => P(`M135 ${a % 90 ? 113 : 101}L139 131L135 135L131 131z`, a ? '#f0d8a8' : '#d8402e', `opacity="${a ? .85 : 1}" transform="rotate(${a} 135 135)"`)).join('') + C(135, 135, 3, '#d6a94a')
+      + [73, 197].map(x => R(x - 8, 0, 16, LD3, 'url(#gGold)') + R(x - 8, 0, 1.4, LD3, '#fff', 'opacity=".35"') + R(x + 6.6, 0, 1.4, LD3, '#000', 'opacity=".35"') + [20, 74, 128, 182, 236].map(y => C(x, y, 1.8, '#6a4a10') + C(x - .5, y - .5, .7, '#fff', 'opacity=".5"')).join('')).join('') }), under: () => R(0, 0, LW3, LD3, '#2a1208'),
       lidEdge: () => edge3('url(#gWood)', 'url(#gGold)', 'filter="url(#fWood)"'), ...in3('#2a1208', 'url(#gWoodLt)'), lidOpen: st => done(st, 'lidDial') ? 1 : 0 }),
-    hive: () => ({ top: () => lid3({ paint: 'url(#gHoneyTop)', inlay: '#5a3a0a', motif: R(0, 0, LW3, LD3, 'url(#pHex)') }), under: () => R(0, 0, LW3, LD3, '#2a1804'),
+    // the lid: comb carved all over, one cell in the middle deeper, a bee crawling out of it
+    hive: () => ({ top: () => lid3({ paint: 'url(#gHoneyTop)', inlay: '#5a3a0a', motif: R(0, 0, LW3, LD3, 'url(#pHex)') + hex(135, 135, 42, '#7a4c0e', 'stroke="#5a3a0a" stroke-width="3.4"') + hex(135, 137, 34, '#2a1804')
+      + `<g transform="translate(135 140) scale(1.7)">` + E(0, 0, 8, 11, '#f0b020') + [-6, 0, 6].map(y => R(-8, y - 1.4, 16, 2.8, '#2a1804')).join('') + E(-8, -9, 7.4, 4.6, '#fff8e0', 'opacity=".85" transform="rotate(-30 -8 -9)"') + E(8, -9, 7.4, 4.6, '#fff8e0', 'opacity=".85" transform="rotate(30 8 -9)"') + C(0, -12, 4.6, '#2a1804') + '</g>' }), under: () => R(0, 0, LW3, LD3, '#2a1804'),
       lidEdge: () => edge3('url(#gHoney)', '#6a4210'), ...in3('#2a1804', 'url(#gHoney)'), lidOpen: st => done(st, 'lidDial') ? 1 : 0 }),
-    starbox: () => ({ top: () => lid3({ paint: 'url(#gStarTop)', motif: [[70, 90], [135, 70], [200, 100], [105, 170], [175, 180], [230, 210], [60, 220]].map(([x, y]) => Art.starPath(x, y, 7, 3, 5, 0)).join('') }), under: () => { let s = R(0, 0, LW3, LD3, '#0a0e24'); const cs = [[60, 60], [100, 90], [150, 70], [200, 110], [160, 170], [90, 200], [210, 220]]; s += cs.slice(1).map(([x, y], i) => Ln(cs[i][0], cs[i][1], x, y, '#c8d4ff', 1, 'stroke-opacity=".35"')).join(''); for (let i = 0; i < 30; i++) s += C(12 + (i * 71) % 246, 12 + (i * 113) % 246, (i % 3) * .5 + .6, '#e8eeff', 'opacity=".75"'); return s + cs.map(([x, y]) => C(x, y, 2.6, '#fff')).join(''); },
+    // the lid: a star chart, its stars joined in figures, inside a ring of the twelve months
+    starbox: () => ({ top: () => lid3({ paint: 'url(#gStarTop)', motif: C(135, 135, 92, 'none', 'stroke="#d6a94a" stroke-opacity=".85" stroke-width="2.2"') + C(135, 135, 80, 'none', 'stroke="#d6a94a" stroke-opacity=".5" stroke-width="1.2"')
+      + Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, c = Math.cos(a), sn = Math.sin(a); return Ln(135 + 80 * c, 135 + 80 * sn, 135 + 92 * c, 135 + 92 * sn, '#d6a94a', 1.2, 'stroke-opacity=".5"') + C(135 + 86 * Math.cos(a + Math.PI / 12), 135 + 86 * Math.sin(a + Math.PI / 12), 1.4, '#d6a94a', 'opacity=".7"'); }).join('')
+      + [[[70, 90], [135, 70], [200, 100]], [[105, 170], [175, 180], [230, 210]], [[60, 220], [105, 170]]].map(l => P('M' + l.map(p => p.join(' ')).join('L'), 'none', 'stroke="#e8dcff" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="3 3"')).join('')
+      + [[70, 90], [135, 70], [200, 100], [105, 170], [175, 180], [230, 210], [60, 220]].map(([x, y]) => Art.starPath(x, y, 7, 3, 5, 0)).join('') }), under: () => { let s = R(0, 0, LW3, LD3, '#0a0e24'); const cs = [[60, 60], [100, 90], [150, 70], [200, 110], [160, 170], [90, 200], [210, 220]]; s += cs.slice(1).map(([x, y], i) => Ln(cs[i][0], cs[i][1], x, y, '#c8d4ff', 1, 'stroke-opacity=".35"')).join(''); for (let i = 0; i < 30; i++) s += C(12 + (i * 71) % 246, 12 + (i * 113) % 246, (i % 3) * .5 + .6, '#e8eeff', 'opacity=".75"'); return s + cs.map(([x, y]) => C(x, y, 2.6, '#fff')).join(''); },
       lidEdge: () => edge3('url(#gStarBox)'), ...in3('#0a0e24', 'url(#gStarBox)'), inside: orrery, lidOpen: st => done(st, 'out') ? 1 : 0,
       feet: feet3(14, 258, [20, 240], () => '<svg viewBox="-20 -20 40 40">' + C(0, 4, 14, 'url(#gGold)') + C(-4, 0, 4, '#fff', 'opacity=".35"') + '</svg>') }),
-    musicbox: () => ({ top: () => lid3({ paint: 'url(#gWood)', fx: 'filter="url(#fWood)"' }), under: () => R(0, 0, LW3, LD3, 'url(#gVelvet)'),
+    // the lid: a stave of music let into the wood in pale wood and ebony, notes on it, and a rose of inlay over it
+    musicbox: () => ({ top: () => lid3({ paint: 'url(#gWood)', fx: 'filter="url(#fWood)"', motif: [0, 1, 2, 3, 4].map(i => Ln(40, 176 + i * 7, 230, 176 + i * 7, '#e8cf98', 1.2, 'stroke-opacity=".55"')).join('')
+      + [[70, 197], [98, 190], [126, 183], [154, 190], [182, 204], [210, 197]].map(([x, y]) => E(x, y, 4.6, 3.4, '#140a04', `transform="rotate(-20 ${x} ${y})"`) + Ln(x + 4, y - 1, x + 4, y - 24, '#140a04', 1.4)).join('') + P('M54 168c-10 10-10 28 0 40', 'none', 'stroke="#e8cf98" stroke-opacity=".55" stroke-width="2"')
+      + C(135, 100, 40, 'none', 'stroke="#e8cf98" stroke-opacity=".55" stroke-width="3"') + C(135, 100, 33, 'none', 'stroke="#140a04" stroke-opacity=".5" stroke-width="1.2"') + Array.from({ length: 8 }, (_, i) => E(135, 80, 5, 14, '#e8cf98', `opacity=".5" transform="rotate(${i * 45} 135 100)"`)).join('') + C(135, 100, 6, '#d6a94a') }), under: () => R(0, 0, LW3, LD3, 'url(#gVelvet)'),
       lidEdge: () => edge3('url(#gWood)', 'url(#gGold)', 'filter="url(#fWood)"'), ...in3('#140a06', 'url(#gVelvet)'), inside: mechanism, lidOpen: st => done(st, 'out') ? 1 : 0, feet: feet3(18, 260, [26, 234], ball3) }),
   };
   // the box's 3D parts for a level, or null; and a wall's picture cut in three: the room, the box, the light over both
