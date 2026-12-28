@@ -1160,7 +1160,7 @@ const Scenes = (() => {
       s += P(palettePath, '#000', 'opacity=".35" filter="url(#fSoft2)" transform="translate(4 6)"') + P(palettePath, 'url(#gWoodLt)', 'filter="url(#fWood)"') + P(palettePath, 'none', 'stroke="#3a2010" stroke-opacity=".5"')
         + C(132, 186, 7, '#a89a7e') + C(132, 186, 7, '#000', 'opacity=".25"') + C(132, 181, 2.6, '#3a3e44') + Ln(132, 181, 132, 186, '#2a2e34', 2);
       if (clean) st.L.blobs.forEach((c, i) => { s += E(64 + i * 22, 210, 9, 7, paint[c]) + E(61 + i * 22, 207, 3, 2, '#fff', 'opacity=".4"'); });
-      else s += E(96, 214, 46, 22, '#4a3a26', 'filter="url(#fFuzz)" opacity=".9"') + E(84, 208, 20, 10, '#3a2a1a', 'opacity=".6"');
+      else s += '<g data-mv="grime">' + E(96, 214, 46, 22, '#4a3a26', 'filter="url(#fFuzz)" opacity=".9"') + E(84, 208, 20, 10, '#3a2a1a', 'opacity=".6"') + '</g>';
       // the shelf on two brackets: the lamp, the jars, the little cabinet
       s += R(22, 290, 316, 6, '#a07048') + R(22, 296, 316, 9, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(22, 305, 316, 3, '#0007')
         + [52, 308].map(x => P(`M${x - 3} 305h6l-1 30h-4z`, '#2a2e34') + C(x, 326, 1.4, '#8a929c')).join('');

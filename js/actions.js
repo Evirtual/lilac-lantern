@@ -36,6 +36,11 @@ const Actions = (() => {
         pivot: [27.4, 44], size: .5, dur: 1500, arrive: .35, contact: 1, then: 'stay',
         keys: [{ t: 0, at: [178, 518] }, { t: .35, at: [178.5, 536] }, { t: .6, at: [181, 543] }, { t: .8, at: [181.7, 541.5] }, { t: 1, at: [181.7, 541] }],
       },
+      // the wet rag wiped along the row of blobs in short strokes, left to right; the grime comes away behind it, so the blobs
+      // come up one by one, in the order they are read
+      palette: { pivot: [24, 26], size: 1.1, dur: 2300, arrive: .2, contact: .05,
+        keys: [{ t: 0, at: [56, 214] }, { t: .2, at: [58, 208], r: -6 }, { t: .32, at: [78, 218], r: 6 }, { t: .44, at: [96, 206], r: -6 }, { t: .56, at: [114, 218], r: 6 }, { t: .68, at: [130, 206], r: -6 }, { t: .8, at: [142, 216], r: 4 }, { t: 1, at: [160, 236], o: 0 }],
+        ghost: { grime: { origin: [142, 214], dur: 1500, delay: 340, ease: 'linear', k: [[0, 'none', 1], [.94, 'scaleX(.04)', 1], [1, 'scaleX(0)', 0]] } } },
       // the knife's edge goes under the string beside the knot and saws it, back and forth; the string parts and falls, the
       // paper it held slips off the canvases and down to the floor
       string: {
