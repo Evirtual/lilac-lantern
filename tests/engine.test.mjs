@@ -1,11 +1,11 @@
 // Engine tests. Run with:  npm test
-// js/levels.js, js/engine.js, js/art.js and js/scenes.js are the files the page loads, so what is tested is what players get.
+// js/levels.js, js/engine.js, js/art.js, js/boxart.js and js/scenes.js are the files the page loads, so what is tested is what players get.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const file = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const { E, Scenes, Art } = new Function('module', ['levels', 'engine', 'art', 'scenes'].map(f => file(`js/${f}.js`)).join(';\n') + ';return { E: Engine, Scenes, Art }')(undefined);
+const { E, Scenes, Art } = new Function('module', ['levels', 'engine', 'art', 'boxart', 'scenes'].map(f => file(`js/${f}.js`)).join(';\n') + ';return { E: Engine, Scenes, Art }')(undefined);
 // every view is 360 x 640; what you tap stays in the middle 360 x 480 (y 80 to 560), which every screen shape shows
 const inSafe = ([x, y, w, h]) => x >= 0 && y >= 80 && w > 0 && h > 0 && x + w <= 360 && y + h <= 560;
 
