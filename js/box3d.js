@@ -132,7 +132,8 @@ const Box3D = (() => {
     return { ...p, o, u, v };
   };
   const lidAngle = (spec, st) => (spec.lidOpen ? spec.lidOpen(st) : 0) * LIDA;
-  const feetOf = (spec, st) => { const ft = spec.feet; return !ft ? [] : [0, 1, 2, 3].filter(i => !ft.gone?.(i, st)).map(i => ({ i, c: [ft.x(i) - W / 2, ft.y - H / 2, ft.z(i)] })); };
+  // the feet, and what else stands round the box's foot facing you as a ball does (extra: { c, r, svg }, a turned foot lying by its stub)
+  const feetOf = (spec, st) => { const ft = spec.feet; return !ft ? [] : [0, 1, 2, 3].filter(i => !ft.gone?.(i, st)).map(i => ({ i, c: [ft.x(i) - W / 2, ft.y - H / 2, ft.z(i)], r: ft.r, svg: ft.svg(i, st) })).concat(ft.extra ? ft.extra(st) : []); };
 
   // ---------- the flat picture: every plane set on its projected corners, farthest first; a plane is drawn in a few strips,
   // each its own affine piece, so its perspective holds to a fraction of a unit
@@ -163,8 +164,8 @@ const Box3D = (() => {
     // what lies on a face, or comes out of it, is drawn just after it, nearest last
     for (const t of items) t.key = t.p.z ? t.p.z * 1e4 + t.z : t.p.on != null ? (faceZ[t.p.on] ?? t.z) + .001 + (t.z + 500) * 1e-6 : t.z;
     for (const f of feetOf(spec, st)) {
-      const w = world(f.c, theta), [sx, sy] = screen(w), k = CAM.s * CAM.persp / (CAM.persp - w[2]), r = spec.feet.r * k;
-      items.push({ key: w[2], draw: () => `<svg x="${f2(sx - r)}" y="${f2(sy - r)}" width="${f2(2 * r)}" height="${f2(2 * r)}" overflow="visible">${spec.feet.svg(f.i, st).replace(/^<svg/, '<svg width="100%" height="100%"')}</svg>` });
+      const w = world(f.c, theta), [sx, sy] = screen(w), k = CAM.s * CAM.persp / (CAM.persp - w[2]), r = f.r * k;
+      items.push({ key: w[2], draw: () => `<svg x="${f2(sx - r)}" y="${f2(sy - r)}" width="${f2(2 * r)}" height="${f2(2 * r)}" overflow="visible">${f.svg.replace(/^<svg/, '<svg width="100%" height="100%"')}</svg>` });
     }
     items.sort((a, b) => a.key - b.key);
     return (spec.defs ? `<defs>${spec.defs}</defs>` : '') + items.map(t => t.draw()).join('');
@@ -224,7 +225,7 @@ const Box3D = (() => {
         for (const e of els) if (e._p.drawer && !was.has(e._p.drawer)) e.animate([{ transform: mat({ ...e._p, o: add(e._p.o, e._p.shut) }) }, { transform: mat(e._p) }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' });
         if (!lid0 && lidA) lidG.animate([{ transform: 'none' }, { transform: `rotateX(${lidA.toFixed(1)}deg)` }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' });
       }
-      feet = feetOf(spec, s).map(f => { const el = div('bx-foot', box), r = spec.feet.r; css(el, { width: px(2 * r), height: px(2 * r) }); el.innerHTML = spec.feet.svg(f.i, s); return { el, c: f.c, r }; });
+      feet = feetOf(spec, s).map(f => { const el = div('bx-foot', box), r = f.r; css(el, { width: px(2 * r), height: px(2 * r) }); el.innerHTML = f.svg; return { el, c: f.c, r }; });
       pose();
     }
     function pose() {

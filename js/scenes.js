@@ -2397,7 +2397,10 @@ const Scenes = (() => {
   const BOX3 = {
     moonbox: () => { const A = BoxArt.moonbox, b = st => ({ done: st.run.done, shown: st.L.shown, L: st.L });
       return { top: st => A.top(b(st)), under: st => A.under(b(st)), lidEdge: (i, st) => A.lidEdge(i, b(st)), inside: st => A.inside(b(st)), innerWall: (i, st) => A.innerWall(i, b(st)),
-        lidOpen: st => done(st, 'phases') ? 1 : 0, feet: { ...A.feet, svg: (i, st) => A.feet.svg(i, b(st)), gone: (i, st) => A.feet.gone(i, b(st)) }, defs: A.defs }; },
+        lidOpen: st => done(st, 'phases') ? 1 : 0, feet: { ...A.feet, svg: (i, st) => A.feet.svg(i, b(st)), gone: (i, st) => A.feet.gone(i, b(st)),
+          // the turned foot lies on its side by its stub, hollow towards you, the crescent bow in it till you take it
+          extra: st => done(st, 'foot') ? [{ c: [134, 139, 120], r: 19, svg: '<svg viewBox="-20 -20 40 40">' + C(0, 0, 18, 'url(#gBrassRim)') + E(-6, -7, 7, 4, '#fff', 'opacity=".3"') + C(3, 2, 9, '#140a02') + C(3, 2, 9, 'none', 'stroke="#3a2508" stroke-width="1.4"')
+            + (done(st, 'bow') ? '' : P('M6 -6A10 10 0 1 0 6 12A12 12 0 0 1 6 -6z', 'url(#gGold)', 'stroke="#6a4a10" stroke-width=".8" transform="translate(-1 -2) scale(.8)"')) + C(0, 0, 18, 'none', 'stroke="#3a2508" stroke-width="1"') + '</svg>' }] : [] }, defs: A.defs }; },
     compass: () => ({ top: () => lid3({ paint: 'url(#gWoodLt)', fx: 'filter="url(#fWood)"', motif: [73, 197].map(x => R(x - 8, 0, 16, LD3, 'url(#gGold)')).join('') }), under: () => R(0, 0, LW3, LD3, '#2a1208'),
       lidEdge: () => edge3('url(#gWood)', 'url(#gGold)', 'filter="url(#fWood)"'), ...in3('#2a1208', 'url(#gWoodLt)'), lidOpen: st => done(st, 'lidDial') ? 1 : 0 }),
     hive: () => ({ top: () => lid3({ paint: 'url(#gHoneyTop)', inlay: '#5a3a0a', motif: R(0, 0, LW3, LD3, 'url(#pHex)') }), under: () => R(0, 0, LW3, LD3, '#2a1804'),
