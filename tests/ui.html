@@ -525,6 +525,39 @@ function checkCard(sel, label) {
     }
   });
 
+  // the list's fade as the browser reports it: hidden down to A px, whole from B px, whole again down to `end` px above
+  // the bottom, hidden at the very bottom; null for anything else. Browsers write a length differently: Chrome 131
+  // "calc(114px)" and "calc(100% - 0px)", newer ones "114px" and "100%"; both are read, the colours and order exactly
+  function readFade(text) {
+    const m = /^linear-gradient\((.*)\)$/.exec(text); if (!m) return null;
+    const parts = []; let depth = 0, cur = '';
+    for (const ch of m[1]) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && !depth) { parts.push(cur.trim()); cur = ''; } else cur += ch; }
+    parts.push(cur.trim());
+    const COL = /^(rgba\(0, 0, 0, 0\)|rgb\(0, 0, 0\))(?: (.+))?$/;
+    const len = s => { let x = s; for (let c; (c = /^calc\((.*)\)$/.exec(x)); ) x = c[1].trim();
+      let n; if ((n = /^(\d+(?:\.\d+)?)px$/.exec(x))) return { px: +n[1] };
+      if ((n = /^100%(?: - (\d+(?:\.\d+)?)px)?$/.exec(x))) return { end: +(n[1] || 0) }; return null; };
+    const st = parts.map(p => COL.exec(p)); if (st.length !== 4 || st.some(s => !s)) return null;
+    const [a, b, c, d] = st, [la, lb, lc] = [a[2], b[2], c[2]].map(s => s == null ? null : len(s));
+    if (a[1] !== 'rgba(0, 0, 0, 0)' || b[1] !== 'rgb(0, 0, 0)' || c[1] !== 'rgb(0, 0, 0)' || d[1] !== 'rgba(0, 0, 0, 0)') return null;
+    if (!la || la.px == null || !lb || lb.px == null || !lc || lc.end == null || d[2] != null) return null;
+    return { A: la.px, B: lb.px, end: lc.end };
+  }
+  await t('the fade is read the same however the browser writes its lengths, and anything else is not a fade', async () => {
+    const want = { A: 114, B: 136, end: 36 }, same = (r, w, what) => eq(JSON.stringify(r), JSON.stringify(w), what);
+    same(readFade('linear-gradient(rgba(0, 0, 0, 0) calc(114px), rgb(0, 0, 0) calc(136px), rgb(0, 0, 0) calc(100% - 36px), rgba(0, 0, 0, 0))'), want, 'Chrome 131, as on GitHub');
+    same(readFade('linear-gradient(rgba(0, 0, 0, 0) 114px, rgb(0, 0, 0) 136px, rgb(0, 0, 0) calc(100% - 36px), rgba(0, 0, 0, 0))'), want, 'newer Chrome');
+    for (const end of ['calc(100% - 0px)', 'calc(100%)', '100%']) same(readFade(`linear-gradient(rgba(0, 0, 0, 0) 60px, rgb(0, 0, 0) 82px, rgb(0, 0, 0) ${end}, rgba(0, 0, 0, 0))`), { A: 60, B: 82, end: 0 }, `no bottom bar, ${end}`);
+    for (const bad of ['none', '',
+      'linear-gradient(rgb(0, 0, 0) 114px, rgba(0, 0, 0, 0) 136px, rgb(0, 0, 0) calc(100% - 36px), rgba(0, 0, 0, 0))',   // the wrong way round
+      'linear-gradient(rgba(0, 0, 0, 0) 114px, rgb(0, 0, 0) 136px, rgba(0, 0, 0, 0))',   // no bottom part
+      'linear-gradient(rgba(0, 0, 0, 0) 114px, rgb(0, 0, 0) 136px, rgb(0, 0, 0) calc(100% - 36px), rgba(0, 0, 0, 0) 100%, rgb(0, 0, 0))',
+      'linear-gradient(rgba(0, 0, 0, 0) calc(50% + 4px), rgb(0, 0, 0) 136px, rgb(0, 0, 0) calc(100% - 36px), rgba(0, 0, 0, 0))',   // not a plain length
+      'linear-gradient(rgba(0, 0, 0, 0) 114px, rgb(0, 0, 0) 136px, rgb(0, 0, 0) 800px, rgba(0, 0, 0, 0))',   // the end not from the bottom
+      'radial-gradient(rgba(0, 0, 0, 0) 114px, rgb(0, 0, 0) 136px, rgb(0, 0, 0) calc(100% - 36px), rgba(0, 0, 0, 0))'])
+      eq(readFade(bad), null, `not read as a fade: ${bad}`);
+  });
+
   await t('a kind\u2019s list fades out under the header: nothing over the title or its buttons, the first level and your own clear below it, the end clear of the bottom bar', async () => {
     try { for (const [w, h, bars] of [[412, 915, [66, 36]], [412, 704, [24, 24]], [360, 780, [32, 24]], [320, 568, null], [915, 412, [0, 24, 66, 0]], [780, 360, [0, 20, 32, 0]], [1280, 800, null]]) {
       BARS = bars; await open(w, h);
@@ -533,9 +566,9 @@ function checkCard(sel, label) {
         await pickKind(type); await sleep(20);
         const pw = q('.pathwrap'), vh = W.innerHeight;
         // the fade, as the phone draws it: hidden down to A, whole from B, whole again down to C, hidden at the very bottom
-        const m = W.getComputedStyle(pw).maskImage.match(/^linear-gradient\(rgba\(0, 0, 0, 0\) ([\d.]+)px, rgb\(0, 0, 0\) ([\d.]+)px, rgb\(0, 0, 0\) (?:calc\(100% - ([\d.]+)px\)|100%), rgba\(0, 0, 0, 0\)\)$/);
-        ok(m, `${where}: the list has a fade under the header (${W.getComputedStyle(pw).maskImage})`); if (!m) continue;
-        const [A, B] = [+m[1], +m[2]], C = vh - (+m[3] || 0);
+        const f = readFade(W.getComputedStyle(pw).maskImage);
+        ok(f, `${where}: the list has a fade under the header (${W.getComputedStyle(pw).maskImage})`); if (!f) continue;
+        const { A, B } = f, C = vh - f.end;
         // all of the header's own things are where the list is hidden
         const head = ['menuBtn', 'backBtn', 'rulesBtn', 'soundBtn'].map($).filter(shown).concat([q('.title h1'), q('.title small')].filter(shown));
         for (const el of head) ok(rect(el).bottom <= A + .5, `${where}: ${el.id || el.tagName} ends at ${rect(el).bottom.toFixed(1)}, below where the list is hidden (${A})`);
