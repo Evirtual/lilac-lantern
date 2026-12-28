@@ -865,7 +865,7 @@ const LevelData = [
       // the door
       { id: 'coat', view: 'door', hit: [20, 140, 84, 140], say: 'A thick coat for cold nights on the hill' },
       { id: 'gripSpot', view: 'door', hit: [20, 300, 84, 62], glint: [62, 326] },
-      { id: 'keyhole', view: 'door', hit: [156, 318, 48, 60] },
+      { id: 'keyhole', view: 'door', hit: [186, 318, 48, 60] },
       { id: 'orrerySpot', view: 'door', hit: [250, 240, 100, 130], go: 'orrery' },
       // the orrery, close
       { id: 'sunSpot', view: 'orrery', hit: [140, 150, 80, 80], showAfter: 'orrery', glint: [180, 190] },
@@ -988,7 +988,7 @@ const LevelData = [
       { id: 'noteSpot', view: 'door', hit: [24, 214, 82, 104], go: 'note' },
       { id: 'socket', view: 'door', hit: [258, 122, 70, 70], sayAfter: { bulb: 'The red safelight, glowing' } },
       { id: 'frameSpot', view: 'door', hit: [226, 96, 58, 52] },
-      { id: 'keyhole', view: 'door', hit: [156, 318, 48, 60] },
+      { id: 'keyhole', view: 'door', hit: [186, 318, 48, 60] },
       // the note, close
       { id: 'noteWords', view: 'note', hit: [40, 200, 280, 260], say: 'A note under bright scribble', sayAfter: { bulb: 'In the red light the scribble is gone: 4 6 1 9' } },
     ],

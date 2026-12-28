@@ -56,8 +56,8 @@ const Scenes = (() => {
   const keyHang = id => -90 - Art.tilt(id);
   // a real keyhole, cut through the plate and sized to the bit of a key of the size the room draws in it: the round for the
   // shaft (at x, y, where the key goes in), the slot under it for the bit, its far wall lit, its near wall in shadow
-  const keyhole = (x, y, k = 1) => { const d = `M${x - 3.2 * k} ${y}a${3.2 * k} ${3.2 * k} 0 1 1 ${6.4 * k} 0l${.6 * k} ${8 * k}h${-7.6 * k}z`;
-    return P(d, '#3a2608', `transform="translate(0 ${-.8 * k})"`) + P(d, '#05040a') + P(`M${x - 3.6 * k} ${y + 8.4 * k}h${7.2 * k}`, 'none', `stroke="#fff" stroke-opacity=".35" stroke-width="${.8 * k}"`); };
+  const keyhole = (x, y, k = 1) => { const r = 3.2 * k, d = `M${x - 1.6 * k} ${y}l${-1.6 * k} ${8 * k}h${6.4 * k}l${-1.6 * k} ${-8 * k}z`;
+    return C(x, y - .8 * k, r, '#3a2608') + P(d, '#3a2608', `transform="translate(0 ${-.8 * k})"`) + C(x, y, r, '#05040a') + P(d, '#05040a') + P(`M${x - 3.6 * k} ${y + 8.4 * k}h${7.2 * k}`, 'none', `stroke="#fff" stroke-opacity=".35" stroke-width="${.8 * k}"`); };
   // a motif engraved into brass: a cut line with the light catching its lower edge
   const engrave = (d, w = 1.4) => P(d, 'none', `stroke="#fff" stroke-opacity=".3" stroke-width="${w + .2}" stroke-linecap="round" stroke-linejoin="round" transform="translate(.5 .7)"`) + P(d, 'none', `stroke="#3a2608" stroke-opacity=".8" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`);   // the turn that sets a key's shaft pointing up from its bow
   const keyIn = (L, x, y) => { const s = L.steps.find(s => s.id === 'out'); return seatIn(s.item, [x, y], +keyScale(L, Engine.spot(L, s.spot)).toFixed(3), keyHang(s.item)); };
@@ -696,7 +696,7 @@ const Scenes = (() => {
       }
       else s += '<g>' + R(94, 126, 172, 340, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(120, 144, 120, 116, '#0a0c14') + R(120, 144, 120, 116, 'url(#gGlass)')
         + [...Array(7)].map((_, i) => R(120, 146 + i * 16, 120, 9, '#c8b48a', 'opacity=".85"')).join('') + R(120, 274, 120, 170, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2" rx="3"')
-        + R(218, 286, 44, 62, 'url(#gSteel)', 'rx="5"') + R(231, 308, 18, 18, '#1a1e22', 'rx="2"') + R(236, 313, 8, 8, '#5a626c') + R(224, 330, 32, 8, '#3a4048', 'rx="4"') + '</g>';
+        + R(222, 294, 36, 46, 'url(#gSteel)', 'rx="5"') + R(222, 294, 36, 46, 'none', 'rx="5" stroke="#3a4048"') + R(231, 308, 18, 18, '#1a1e22', 'rx="2"') + R(236, 313, 8, 8, '#5a626c') + R(236, 313, 8, 2, '#fff', 'opacity=".3"') + '</g>';   // a guard's square-arbor lock: the square stands in its recess, for the hollow end of his key
       // the button panel by the door
       const solved = done(st, 'buttons');
       const bpz = lockOf(st, 'buttons').pz, lit = solved ? bpz.answer.length : (st.run.pz.buttons?.v || []).length;   // as close up: four lights over four buttons, two by two
@@ -883,7 +883,7 @@ const Scenes = (() => {
       // the lighting board, fixed to the wall, its cable up to the grid; a locked cover over it until the key opens it
       s += dkConduit(222, 0, 196) + dkHung(116, 196, 118, 90, 6) + R(116, 196, 118, 90, '#1a1c20', 'rx="6"') + R(116, 196, 118, 90, 'none', 'rx="6" stroke="#4a5058" stroke-width="2"');
       if (!done(st, 'cover')) s += R(116, 196, 118, 90, 'url(#gGrey)', 'rx="6"') + R(116, 196, 118, 90, '#000', 'rx="6" filter="url(#fGrain)"') + [204, 278].map(y => R(112, y, 6, 10, '#3a3e44', 'rx="1"')).join('') + T(175, 214, 8, '#2a2e32', 'HOUSE LIGHTS', 'letter-spacing="1.5"')
-        + R(164, 240, 22, 26, 'url(#gGold)', 'rx="3"') + P('M168 240v-8a7 7 0 0 1 14 0v8', 'none', 'stroke="#9aa4ae" stroke-width="3"') + C(HOLE.theatre.cover.at[0], HOLE.theatre.cover.at[1] - 1, 2.4, '#3a2410');
+        + R(164, 240, 22, 26, 'url(#gGold)', 'rx="3"') + P('M168 240v-8a7 7 0 0 1 14 0v8', 'none', 'stroke="#9aa4ae" stroke-width="3"') + keyhole(HOLE.theatre.cover.at[0], HOLE.theatre.cover.at[1], .62);
       else {
         // the panel as in close-up: four coloured buttons, the faders below; the cover hangs open on its hinges
         s += T(175, 252, 5.5, '#9aa4ae', 'HOUSE LIGHTS', 'letter-spacing="1"') + [0, 1, 2, 3].map(i => C(140 + i * 23, 230, 8, '#0a0c0e') + C(140 + i * 23, 230, 6.4, ['#d83a2a', '#3aa84a', '#3a6ad8', '#f0a020'][i], `opacity="${up ? 1 : .7}"`)).join('')
@@ -892,7 +892,7 @@ const Scenes = (() => {
           + dkQuad([[116, 198], [96, 190], [96, 296], [116, 284]], 'url(#gGrey)') + dkQuad([[116, 198], [96, 190], [96, 296], [116, 284]], '#000', 'opacity=".3"')
           // the padlock, opened, left hanging from the staple of the hasp on the cover's edge, its key still in it
           + dkQuad([[96, 232], [104, 234], [104, 252], [96, 251]], '#5a6068') + P('M96 238h-6v9h6', 'none', 'stroke="#3a3e44" stroke-width="2.2"')
-          + P('M86 258v-8a5 5 0 0 1 10 0v2', 'none', 'stroke="#9aa4ae" stroke-width="2.4"') + shadow(88, 279, 8, 1.6, .4) + R(80, 258, 16, 18, 'url(#gGold)', 'rx="3"') + C(88, 266, 1.8, '#3a2410')
+          + P('M86 258v-8a5 5 0 0 1 10 0v2', 'none', 'stroke="#9aa4ae" stroke-width="2.4"') + shadow(88, 279, 8, 1.6, .4) + R(80, 258, 16, 18, 'url(#gGold)', 'rx="3"') + keyhole(88, 266, .55)
           // its small key, still in the keyhole, hanging down by its bow: the key that was carried, as it was on the shelf
           + seatIn(st.L.steps.find(x => x.id === 'cover').item, [88, 266], HOLE.theatre.cover.s, keyHang(st.L.steps.find(x => x.id === 'cover').item));
       }
@@ -1361,9 +1361,9 @@ const Scenes = (() => {
       // the counter and its drawer
       s += shadow(180, 504, 180, 10, .7) + R(14, 336, 332, 16, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(14, 350, 332, 4, '#0008') + R(22, 354, 316, 146, 'url(#gWood)', 'filter="url(#fWoodV)"');
       s += R(196, 368, 128, 116, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + R(22, 470, 316, 30, '#000', 'opacity=".25"');
-      if (!done(st, 'drawer')) s += R(58, 360, 116, 38, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(108, 374, 16, 10, 'url(#gGold)', 'rx="2"') + C(116, 379, 1.6, '#1a0c04');
+      if (!done(st, 'drawer')) s += R(58, 360, 116, 38, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(106, 372, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 379, .62);
       else {
-        s += dkDrawerOut(58, 360, 116, 38, 32) + R(108, 406, 16, 10, 'url(#gGold)', 'rx="2"') + C(116, 411, 1.6, '#1a0c04') + seatIn('drawerKey', [116, 411], HOLE.post.drawer.s, keyHang('drawerKey')) + E(84, 384, 12, 3, '#efe2c4', 'opacity=".6"');   // the key still in its lock, out with the drawer
+        s += dkDrawerOut(58, 360, 116, 38, 32) + R(106, 404, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 411, .62) + seatIn('drawerKey', [116, 411], HOLE.post.drawer.s, keyHang('drawerKey')) + E(84, 384, 12, 3, '#efe2c4', 'opacity=".6"');   // the key still in its lock, out with the drawer
         if (!done(st, 'uv')) s += item('uv', 122, 376, .62, 80);
       }
       return s + postLight(st) + vignette();
@@ -1593,7 +1593,8 @@ const Scenes = (() => {
         + R(132, 138, 96, 84, '#0e1a30') + (st.leaf ? '' : C(204, 162, 6, '#ffe8a8') + glow(204, 162, 40, 'Warm', .8)) + R(132, 138, 96, 84, 'url(#gGlass)') + R(178, 138, 4, 84, '#1a1008') + R(132, 178, 96, 4, '#1a1008')
         + R(132, 396, 96, 92, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"');
       // the clock lock on the door, and the winding hole under it
-      if (!out) s += shadow(180, 304, 30, 4) + clockLock() + '</g>';
+      // and the knob to pull it by, by its latch edge (it hinges on the left)
+      if (!out) s += shadow(180, 304, 30, 4) + clockLock() + shadow(232, 336, 9, 2.2, .5) + R(226, 316, 12, 30, 'url(#gBrassBody)', 'rx="5"') + C(232, 330, 7, 'url(#gGold)', 'stroke="#5a3e10" stroke-width="1.2"') + C(230, 328, 2.4, '#fff', 'opacity=".4"') + '</g>';
       // the umbrella stand
       s += shadow(300, 500, 36, 5) + R(270, 410, 60, 90, '#3a4a5a', 'rx="4"') + R(270, 410, 60, 8, '#5a6a7a', 'rx="3"') + Ln(284, 410, 278, 360, '#1a1a1a', 4) + P('M270 360c4-10 14-10 16 0', 'none', 'stroke="#1a1a1a" stroke-width="4"') + Ln(312, 410, 320, 380, '#7a1a1a', 4) + C(320, 378, 4, '#c99a3e');
       return s + clockLight(204, 162) + vignette();
@@ -1921,7 +1922,9 @@ const Scenes = (() => {
     + P('M170 504l10-104h4l22 104z', '#2a3040') + '</g>' + R(110, 496, 140, 10, '#5a5650')
     + P('M116 504H244L272 600H88z', '#9fc0ff', 'opacity=".06" style="mix-blend-mode:screen" pointer-events="none"');
   // the keyhole plate: a brass sun with rays, the keyhole in it
-  const obsLock = () => { let s = shadow(182, 352, 26, 4, .4);
+  // the door's lock by its latch edge (it hinges on the left): the brass sun round the keyhole, and the knob above it
+  const obsLock = () => '<g transform="translate(30 0)">' + obsSunLock() + '</g>' + shadow(212, 306, 10, 2.4, .5) + C(210, 300, 8.5, 'url(#gBrassBody)') + C(210, 300, 8.5, 'none', 'stroke="#5a3e10" stroke-width="1.2"') + C(207.5, 297.5, 3, '#fff', 'opacity=".35"');
+  const obsSunLock = () => { let s = shadow(182, 352, 26, 4, .4);
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; s += Ln(180 + 18 * Math.cos(a), 348 + 18 * Math.sin(a), 180 + 28 * Math.cos(a), 348 + 28 * Math.sin(a), 'url(#gGold)', 3); }
     return s + C(180, 348, 19, 'url(#gBrassBody)') + C(180, 348, 19, 'none', 'stroke="#5a3e10" stroke-width="1.5"') + C(180, 343, 4.2, '#1a0c04') + P('M177.6 344h4.8l1.6 11h-8z', '#1a0c04'); };
 
@@ -2244,7 +2247,9 @@ const Scenes = (() => {
       s += R(104, 104, 152, 18, '#2a2622') + R(104, 104, 152, 3, '#4a4640') + R(108, 116, 144, 388, '#14100c');
       if (out) s += drOutside();
       else s += '<g>' + R(116, 124, 128, 380, '#2e2a26') + R(116, 124, 128, 380, '#000', 'filter="url(#fGrain)" opacity=".5"') + R(136, 194, 88, 32, '#fff', 'rx="2"') + T(180, 210.5, 12, '#000', 'KEEP SHUT', 'font-weight="800" letter-spacing="1"')
-        + R(132, 396, 96, 92, 'none', 'stroke="#000" stroke-opacity=".5" stroke-width="2"') + shadow(182, 352, 24, 4, .4) + R(160, 322, 40, 52, '#8a9098', 'rx="5"') + C(180, 340, 4.4, '#1a1c20') + P('M177.6 341h4.8l1.6 12h-8z', '#1a1c20') + '</g>';
+        + R(132, 396, 96, 92, 'none', 'stroke="#000" stroke-opacity=".5" stroke-width="2"') + shadow(212, 372, 22, 4, .4) + R(190, 300, 40, 74, '#8a9098', 'rx="5"') + R(190, 300, 40, 74, 'none', 'rx="5" stroke="#4a5058"') + C(210, 340, 4.4, '#1a1c20') + P('M207.6 341h4.8l1.6 12h-8z', '#1a1c20')
+          // the lever handle, by the latch edge, above its keyhole
+          + shadow(200, 320, 14, 2, .5) + P('M210 312l-24 3.4v5.2l24-1.6z', '#b8bec6') + P('M210 312l-24 3.4', 'none', 'stroke="#fff" stroke-opacity=".5"') + C(210, 316, 6, '#c8ced6', 'stroke="#4a5058" stroke-width="1"') + '</g>';
       return s + drRed(st) + vignette();
     },
     note(st) {
@@ -2292,7 +2297,7 @@ const Scenes = (() => {
     return [h[0] - 14, h[1] - 12, h[2] + 28, h[3] + 24, 'swing', 66];
   }
   // the key turned in the shut lock, the moment before the way opens (where the open drawings put it on the leaf)
-  const KEYAT = { inn: [226, 335], lampshop: [187.5, 350], train: [239.5, 318], post: [223.5, 328], clocks: [179.5, 358], observatory: [180, 348], darkroom: [180, 348] };
+  const KEYAT = { inn: [226, 335], lampshop: [187.5, 350], train: [239.5, 318], post: [223.5, 328], clocks: [179.5, 358], observatory: [210, 348], darkroom: [210, 348] };
   // a thing hooked on rather than turned in a lock: where it hangs, and its scale (the attic's ring, on the hatch's staple)
   const HOOKAT = { attic: [180, 531, .5] };
   // where the thing that lets you out comes to rest, in the view's units: [x, y, size, angle]. A key ends where and as exitKey
