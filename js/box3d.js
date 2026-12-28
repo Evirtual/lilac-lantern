@@ -1,144 +1,211 @@
-// Lilac Lantern: a puzzle box as a real box that turns in place on its table. No game rules here.
-// The box is built once from ready-drawn faces (SVG) in CSS 3D: four sides, a lid that is a slab with its own edges and
-// hinges at the back, a plinth, four feet, and parts that move out of it (a drawer, a sliding panel). Turning it changes
-// one transform, and the light on each face one opacity, so a phone's compositor does the work: nothing is drawn again.
-//
-// Units are the view's own (360 x 640). The front face, at rest, lies exactly where the flat view drew it
-// (RECT: x 50..310, y 226..472), and the lid's far edge where its trapezoid's top was (66..294 at y 150): the eye is
-// far above the box (EYE), so the top shows and the sides do not. So every spot of a face is where it always was.
+// Lilac Lantern: a puzzle box as a real box on its table, seen by one camera. No game rules here.
+// The box is a set of flat drawings (SVG), each laid on a plane of the box: four faces, the lid as a slab (top, underside,
+// four edges) on hinges at the back with a stay, the rim and the inside under it, drawers that come out of a face, feet,
+// and its shadow on the table. The same planes are drawn two ways, through the same camera:
+//   flat(): one SVG picture, each plane set on its projected corners. The room shows this at rest, so all that is tapped
+//           and all that moves (a tool, a drawer) is where the eye sees it on the box.
+//   create(): CSS 3D, for turning. Turning changes one transform, and the shade on each face one opacity, so a phone's
+//           compositor does the work. At the angle it rests at, it is the flat picture exactly.
+// Units are the view's own (360 x 640). Box coordinates: from the box's middle, x to the right, y down, z towards you
+// (its front at z = D/2) before it is turned. A face's drawing is in the view's units, its rectangle RECT.
 const Box3D = (() => {
-  const RECT = [50, 226, 260, 246], D = 260, EYE = [180, -392], PERSP = 1857;
+  const RECT = [50, 226, 260, 246], D = 260, [RX, RY, W, H] = RECT;
   const SIDES = ['front', 'right', 'back', 'left'];
-  // the light: from the candle, front left. A face turned towards it is lit, away from it shaded
-  const LIGHT = -50, REST = Math.cos(LIGHT * Math.PI / 180);   // how lit a face is, face on
-  const css = (el, o) => { for (const k in o) el.style.setProperty(k, o[k]); return el; };
-  const div = (cls, parent) => { const d = document.createElement('div'); d.className = cls; if (parent) parent.append(d); return d; };
-  const svg = (vb, inner) => `<svg viewBox="${vb.join(' ')}" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
+  // the camera: a little above the box, looking down at it (pitch), from far enough that it does not bend (persp); the box
+  // at rest is turned a little (turn), so a strip of the next side shows and you can tell there is more to it
+  const CAM = { pitch: 17, persp: 3600, s: .72, cx: 180, cy: 395, turn: -13 };
+  const LIDA = 108;   // how far an open lid leans back, on its stay
+  const LIGHT = -50;  // the candle, front left: a face turned to it is lit, away from it shaded
+  const rad = a => a * Math.PI / 180, f2 = n => +n.toFixed(2), f5 = n => +n.toFixed(5);   // f5: a matrix's factors (two places bend a plane by units)
+  const ry = ([x, y, z], a) => { const c = Math.cos(rad(a)), s = Math.sin(rad(a)); return [x * c + z * s, y, -x * s + z * c]; };
+  const rx = ([x, y, z], a) => { const c = Math.cos(rad(a)), s = Math.sin(rad(a)); return [x, y * c - z * s, y * s + z * c]; };
+  const add = (p, q) => [p[0] + q[0], p[1] + q[1], p[2] + q[2]], sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], mul = (p, k) => [p[0] * k, p[1] * k, p[2] * k];
+  const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const unit = v => { const n = Math.hypot(...v) || 1; return mul(v, 1 / n); };
+  // the lid turned on its hinge (the back of the top), by a degrees
+  const HINGE = [0, -H / 2, -D / 2];
+  const lidT = (p, a) => a ? add(rx(sub(p, HINGE), a), HINGE) : p;
+  // box coordinates to the camera's: turned (theta), tipped towards you, scaled and set in the view
+  const world = (p, theta) => { const q = rx(ry(p, theta), -CAM.pitch); return [CAM.cx + q[0] * CAM.s, CAM.cy + q[1] * CAM.s, q[2] * CAM.s]; };
+  const screen = w => { const k = CAM.persp / (CAM.persp - w[2]); return [CAM.cx + (w[0] - CAM.cx) * k, CAM.cy + (w[1] - CAM.cy) * k]; };
+  const proj = (p, theta) => screen(world(p, theta));
+  const rest = side => -side * 90 + CAM.turn;
+  // how much shade a face gets, turned to angle a (0: facing you)
+  const shadeAt = a => { const lit = Math.max(0, Math.cos(rad(a - LIGHT))), r = Math.cos(rad(LIGHT)); return Math.max(0, (r - lit) / r * .55); };
 
-  // host: an element laid exactly over the view (360 x 640 units, at k px a unit, from left/top). spec: the box's drawings
-  //   faces: { front, right, back, left } (st) => svg inside RECT;  top(st), under(st): the lid's top and underside (0 0 W D+2o),
-  //   inside(st): looking into the open box (0 0 W D), lid: { h, over, edge }, plinth: { h, over, edge }, feet: { inset, r, y, svg(i) },
-  //   parts(st): [{ face, rect: [x, y, w, h] in RECT units, out: 0..1, depth, front: svg (0 0 w h), floor, wall, slide: px across }]
-  function create(host, spec) {
-    let k = 1, theta = 0, lidOpen = 0, st = null, anim = null;
-    const [X, Y, W, H] = RECT, lid = spec.lid || { h: 12, over: 5 }, pl = spec.plinth || { h: 10, over: 4 };
-    host.classList.add('bx3d');
-    const cam = div('bx-cam', host), box = div('bx-box', cam);
-    const faces = SIDES.map((s, i) => { const f = div('bx-face bx-' + s, box); f.dataset.side = i; const sh = div('bx-shade', f); return { f, sh, i, s }; });
-    const lidG = div('bx-lid', box);
-    const lidTop = div('bx-plane', lidG), lidUnder = div('bx-plane', lidG), lidBands = SIDES.map(() => div('bx-plane', lidG));
-    const inside = div('bx-plane bx-in', box), walls = [0, 1, 2].map(() => div('bx-plane', box));   // the floor inside, and the three inside walls you see over the front
-    const plBands = SIDES.map(() => div('bx-plane', box));
-    const feet = [0, 1, 2, 3].map(() => div('bx-foot', box));
-    let parts = [];
-
-    // everything in px from k: the box is laid out again only when the screen changes size
-    function layout(kk) {
-      k = kk; const px = v => (v * k).toFixed(2) + 'px';
-      css(cam, { width: px(360), height: px(640), perspective: px(PERSP), 'perspective-origin': `${px(EYE[0])} ${px(EYE[1])}` });
-      css(box, { left: px(X), top: px(Y), width: px(W), height: px(H), 'transform-origin': `50% 50% 0` });
-      for (const o of faces) css(o.f, { width: px(W), height: px(H), transform: `rotateY(${o.i * 90}deg) translateZ(${px(D / 2)})` });
-      const o = lid.over, LW = W + 2 * o, LD = D + 2 * o;
-      css(lidG, { width: px(W), height: '0px', 'transform-origin': `50% 0 ${px(-D / 2)}` });
-      css(lidTop, { left: px(-o), top: px(-LD / 2), width: px(LW), height: px(LD), transform: `translateY(${px(-lid.h)}) rotateX(90deg)` });
-      css(lidUnder, { left: px(-o), top: px(-LD / 2), width: px(LW), height: px(LD), transform: `rotateX(-90deg)` });
-      lidBands.forEach((b, i) => css(b, { left: px((W - LW) / 2), top: px(-lid.h), width: px(LW), height: px(lid.h), transform: `rotateY(${i * 90}deg) translateZ(${px(LD / 2)})` }));
-      const dep = spec.depth || 40;
-      css(inside, { left: '0px', top: px(-D / 2), width: px(W), height: px(D), transform: `translateY(${px(dep)}) rotateX(90deg)` });
-      css(walls[0], { left: '0px', top: '0px', width: px(W), height: px(dep), transform: `translateZ(${px(-D / 2 + 1)})` });
-      css(walls[1], { left: px(-D / 2 + 1), top: '0px', width: px(D), height: px(dep), transform: 'rotateY(90deg)' });
-      css(walls[2], { left: px(W - D / 2 - 1), top: '0px', width: px(D), height: px(dep), transform: 'rotateY(-90deg)' });
-      const p2 = pl.over, PW = W + 2 * p2;
-      plBands.forEach((b, i) => css(b, { left: px((W - PW) / 2), top: px(H - pl.h), width: px(PW), height: px(pl.h), transform: `rotateY(${i * 90}deg) translateZ(${px(D / 2 + p2)})` }));
-      const ft = spec.feet; if (ft) feet.forEach((e, i) => css(e, { left: px(ft.x(i) - ft.r), top: px(ft.y - ft.r), width: px(2 * ft.r), height: px(2 * ft.r) }));
-      draw(st); pose();
+  // ---------- the planes. Each: vb: its drawing's box [x, y, w, h]; o: where the drawing's (x, y) is (box coordinates);
+  // u, v: the drawing's x and y directions (unit); svg; lid: moves with the lid; both: seen from behind too; shade: its
+  // angle, for the light; on: the face (0..3) it lies on or comes out of, drawn after it; z: drawn before (-) the rest
+  function planes(spec, st) {
+    const out = [], lid = spec.lid || { h: 12, over: 5 }, o = lid.over, LW = W + 2 * o, LD = D + 2 * o, h = lid.h;
+    const open = (spec.lidOpen ? spec.lidOpen(st) : 0) > 0, th = spec.wall || 7, dep = spec.depth || 40;
+    SIDES.forEach((s, i) => out.push({ id: 'face' + i, vb: RECT, o: ry([-W / 2, -H / 2, D / 2], i * 90), u: ry([1, 0, 0], i * 90), v: [0, 1, 0], svg: spec.faces[s](st), shade: i * 90 }));
+    // the lid: its top, its underside and its four edges, all on the hinge
+    out.push({ id: 'lidTop', vb: [0, 0, LW, LD], o: [-W / 2 - o, -H / 2 - h, -D / 2 - o], u: [1, 0, 0], v: [0, 0, 1], svg: spec.top(st), lid: true });
+    out.push({ id: 'lidUnder', vb: [0, 0, LW, LD], o: [-W / 2 - o, -H / 2, D / 2 + o], u: [1, 0, 0], v: [0, 0, -1], svg: spec.under(st), lid: true });
+    for (let i = 0; i < 4; i++) out.push({ id: 'lidEdge' + i, vb: [0, 0, LW, h], o: ry([-W / 2 - o, -H / 2 - h, D / 2 + o], i * 90), u: ry([1, 0, 0], i * 90), v: [0, 1, 0], svg: spec.lidEdge(i, st), lid: true, shade: i * 90 });
+    // two hinges at the back: their knuckles on the box, a leaf on the lid's back edge
+    const hg = `<rect width="30" height="16" rx="2" fill="url(#gGold)"/><rect y="5" width="30" height="6" fill="#ffe9a8" opacity=".35"/><rect width="30" height="16" rx="2" fill="none" stroke="#3a2508" stroke-width="1"/><circle cx="7" cy="12.5" r="1.6" fill="#3a2508"/><circle cx="23" cy="12.5" r="1.6" fill="#3a2508"/><rect x="9" width="12" height="16" fill="#000" opacity=".15"/>`;
+    for (const hx of [-W / 2 + 40, W / 2 - 70]) {
+      out.push({ id: 'hinge', vb: [0, 0, 30, 16], o: [hx + 30, -H / 2 - 2, -D / 2 - .6], u: [-1, 0, 0], v: [0, 1, 0], svg: hg, shade: 180, on: 2 });
+      out.push({ id: 'hingeLeaf', vb: [0, 0, 30, h], o: [hx + 30, -H / 2 - h, -D / 2 - o - .6], u: [-1, 0, 0], v: [0, 1, 0], lid: true, shade: 180,
+        svg: `<rect width="30" height="${h}" rx="1.5" fill="url(#gGold)"/><rect width="30" height="2" fill="#fff" opacity=".3"/><circle cx="7" cy="${h / 2}" r="1.4" fill="#3a2508"/><circle cx="23" cy="${h / 2}" r="1.4" fill="#3a2508"/>` });
     }
-    // the drawings, for the state the level is in: drawn again only when that changes, never while turning
+    if (open) {
+      // the rim, the walls' thickness seen from above; the inside: its floor deep down and its four walls; the stay
+      out.push({ id: 'rim', vb: [0, 0, W, D], o: [-W / 2, -H / 2, -D / 2], u: [1, 0, 0], v: [0, 0, 1],
+        svg: `<path d="M0 0H${W}V${D}H0Z M${th} ${th}V${D - th}H${W - th}V${th}Z" fill-rule="evenodd" fill="${spec.rimPaint || '#2a1a10'}"/><path d="M${th} ${th}V${D - th}H${W - th}V${th}Z" fill="none" stroke="url(#gGold)" stroke-width="1.6"/><rect width="${W}" height="${D}" fill="none" stroke="#000" stroke-opacity=".5"/>` });
+      out.push({ id: 'floor', vb: [0, 0, W, D], o: [-W / 2, -H / 2 + dep, -D / 2], u: [1, 0, 0], v: [0, 0, 1], svg: spec.inside(st), z: -2 });
+      const iw = (i, o3, u3, n) => out.push({ id: 'wall' + i, vb: [0, 0, n, dep], o: o3, u: u3, v: [0, 1, 0], svg: spec.innerWall(i, st), z: -1 });
+      iw(0, [-W / 2 + th, -H / 2, -D / 2 + th], [1, 0, 0], W);       // back, seen from the front
+      iw(1, [-W / 2 + th, -H / 2, D / 2 - th], [0, 0, -1], D);       // left, seen from the right
+      iw(2, [W / 2 - th, -H / 2, -D / 2 + th], [0, 0, 1], D);        // right, seen from the left
+      iw(0, [W / 2 - th, -H / 2, D / 2 - th], [-1, 0, 0], W);        // front, seen from the back
+      const a = [-W / 2 + th + 3, -H / 2 + 24, -D / 2 + 100], b = lidT([-W / 2 + th + 3, -H / 2 - .5, -D / 2 + 72], LIDA), len = Math.hypot(...sub(b, a));
+      out.push({ id: 'stay', vb: [0, 0, 5, len], o: [a[0] - 2.5, a[1], a[2]], u: [1, 0, 0], v: unit(sub(b, a)), both: true,
+        svg: `<rect width="5" height="${f2(len)}" rx="2.5" fill="url(#gGold)"/><rect x="1" width="1.4" height="${f2(len)}" fill="#fff" opacity=".45"/><circle cx="2.5" cy="2.5" r="2.6" fill="#5a3e10"/><circle cx="2.5" cy="${f2(len - 2.5)}" r="2.6" fill="#5a3e10"/>` });
+    }
+    // drawers, straight out of their faces along their rails: a front, two sides (outside and in), a back and a floor
+    for (const p of (spec.parts ? spec.parts(st) : [])) {
+      if (p.kind !== 'drawer') continue;
+      const i = SIDES.indexOf(p.face), [x, y, w, hh] = p.rect, dd = p.depth, e = (p.out || 0) * dd, wt = p.wallTh || 4, top = p.top || 4, fy = p.floorY || hh - 6;
+      const F = (lx, ly, lz) => ry([x - RX - W / 2 + lx, y - RY - H / 2 + ly, D / 2 + lz], i * 90), U = d => ry(d, i * 90);
+      out.push({ id: 'hole', vb: [0, 0, w, hh], o: F(0, 0, .3), u: U([1, 0, 0]), v: U([0, 1, 0]), on: i, svg: `<rect width="${w}" height="${hh}" fill="#05030a"/><rect width="${w}" height="${hh * .5}" fill="#000"/>` });
+      if (!e) continue;
+      const side = p.outer || p.wall;
+      out.push({ id: 'dFloor', vb: [0, 0, w - 2 * wt, dd], o: F(wt, fy, e - dd), u: U([1, 0, 0]), v: U([0, 0, 1]), svg: p.floor, on: i });
+      out.push({ id: 'dBack', vb: [0, 0, w - 2 * wt, fy - top], o: F(wt, top, e - dd + .5), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.wall, on: i });
+      out.push({ id: 'dLin', vb: [0, 0, dd, fy - top], o: F(wt, top, e), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: p.wall, on: i });
+      out.push({ id: 'dRin', vb: [0, 0, dd, fy - top], o: F(w - wt, top, e - dd), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: p.wall, on: i });
+      out.push({ id: 'dLout', vb: [0, 0, dd, hh], o: F(0, 0, e - dd), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: side, shade: i * 90 - 90, on: i });
+      out.push({ id: 'dRout', vb: [0, 0, dd, hh], o: F(w, 0, e), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: side, shade: i * 90 + 90, on: i });
+      out.push({ id: 'dFront', vb: [0, 0, w, hh], o: F(0, 0, e), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.front, shade: i * 90, on: i });
+    }
+    return out;
+  }
+  // the box's shadow on the table, a dark contact under each foot, and what lies there: on the table, turning with the box
+  function floorPlane(spec, st) {
+    const ft = spec.feet, fy = ft ? ft.y + ft.r - H / 2 : H / 2, m = 46, w = W + 2 * m, d = D + 2 * m;
+    let s = `<defs><radialGradient id="bxFoot"><stop offset="0" stop-color="#000" stop-opacity=".9"/><stop offset=".55" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`;
+    for (let i = 0; i < 6; i++) s += `<rect x="${m - 26 + i * 8}" y="${m - 22 + i * 7}" width="${W + 52 - i * 16}" height="${D + 44 - i * 14}" rx="${40 - i * 5}" fill="#000" opacity=".11"/>`;
+    if (ft) for (let i = 0; i < 4; i++) if (!ft.gone?.(i, st)) s += `<ellipse cx="${m + ft.x(i)}" cy="${m + D / 2 + ft.z(i)}" rx="${ft.r * 1.25}" ry="${ft.r * 1.25}" fill="url(#bxFoot)"/>`;
+    if (spec.floorArt) s += `<g transform="translate(${m + W / 2} ${m + D / 2})">${spec.floorArt(st)}</g>`;
+    return { id: 'shadow', vb: [0, 0, w, d], o: [-W / 2 - m, fy, -D / 2 - m], u: [1, 0, 0], v: [0, 0, 1], svg: s, z: -9 };
+  }
+  const placed = (p, lidA) => {
+    if (!p.lid || !lidA) return p;
+    const o = lidT(p.o, lidA), u = sub(lidT(add(p.o, p.u), lidA), o), v = sub(lidT(add(p.o, p.v), lidA), o);
+    return { ...p, o, u, v };
+  };
+  const lidAngle = (spec, st) => (spec.lidOpen ? spec.lidOpen(st) : 0) * LIDA;
+  const feetOf = (spec, st) => { const ft = spec.feet; return !ft ? [] : [0, 1, 2, 3].filter(i => !ft.gone?.(i, st)).map(i => ({ i, c: [ft.x(i) - W / 2, ft.y - H / 2, ft.z(i)] })); };
+
+  // ---------- the flat picture: every plane set on its projected corners, farthest first; a plane is drawn in a few strips,
+  // each its own affine piece, so its perspective holds to a fraction of a unit
+  let N = 0;
+  function flat(spec, st, theta, idp = 'bxs') {   // idp: its clip ids' own prefix (a page may hold several pictures)
+    const lidA = lidAngle(spec, st), eye = [CAM.cx, CAM.cy, CAM.persp], items = [], faceZ = {}; N = 0;   // the same picture, the same markup
+    const all = [floorPlane(spec, st), ...planes(spec, st)].map(p => placed(p, lidA));
+    for (const p of all) {
+      const [x0, y0, w, h] = p.vb, c = [p.o, add(p.o, mul(p.u, w)), add(add(p.o, mul(p.u, w)), mul(p.v, h)), add(p.o, mul(p.v, h))].map(q => world(q, theta));
+      const n = cross(sub(c[1], c[0]), sub(c[3], c[0])), toEye = sub(eye, c[0]), z = (c[0][2] + c[1][2] + c[2][2] + c[3][2]) / 4;
+      if (/^face/.test(p.id)) faceZ[p.id.slice(4)] = z;
+      if (!p.both && n[0] * toEye[0] + n[1] * toEye[1] + n[2] * toEye[2] <= 0) continue;   // turned away
+      items.push({ p, z, draw: () => {
+        const strips = Math.max(1, Math.min(6, Math.round(h / 45))); let s = '';
+        const S = (a, b) => screen(world(add(add(p.o, mul(p.u, a)), mul(p.v, b)), theta));
+        for (let k = 0; k < strips; k++) {
+          const b0 = h * k / strips, b1 = h * (k + 1) / strips, A = S(0, b0), B = S(w, b0), C = S(0, b1), Dd = S(w, b1), id = `${idp}${++N}`;
+          const m = [(B[0] - A[0]) / w, (B[1] - A[1]) / w, (C[0] - A[0]) / (b1 - b0), (C[1] - A[1]) / (b1 - b0)];
+          m.push(A[0] - m[0] * x0 - m[2] * (y0 + b0), A[1] - m[1] * x0 - m[3] * (y0 + b0));
+          const g = k > 0 ? .9 : 0, g2 = k < strips - 1 ? .9 : 0;   // strips overlap a hair, so no seam shows
+          s += `<clipPath id="${id}"><path d="M${f2(A[0])} ${f2(A[1] - g)}L${f2(B[0])} ${f2(B[1] - g)}L${f2(Dd[0])} ${f2(Dd[1] + g2)}L${f2(C[0])} ${f2(C[1] + g2)}Z"/></clipPath>`
+            + `<g clip-path="url(#${id})"><g transform="matrix(${m.map(f5).join(' ')})">${p.svg}</g></g>`;
+        }
+        if (p.shade != null) { const sh = shadeAt(theta + p.shade); if (sh > .005) { const q = [S(0, 0), S(w, 0), S(w, h), S(0, h)]; s += `<path d="M${q.map(r => r.map(f2).join(' ')).join('L')}Z" fill="#000" opacity="${sh.toFixed(3)}" pointer-events="none"/>`; } }
+        return s;
+      } });
+    }
+    // what lies on a face, or comes out of it, is drawn just after it, nearest last
+    for (const t of items) t.key = t.p.z ? t.p.z * 1e4 + t.z : t.p.on != null ? (faceZ[t.p.on] ?? t.z) + .001 + (t.z + 500) * 1e-6 : t.z;
+    for (const f of feetOf(spec, st)) {
+      const w = world(f.c, theta), [sx, sy] = screen(w), k = CAM.s * CAM.persp / (CAM.persp - w[2]), r = spec.feet.r * k;
+      items.push({ key: w[2], draw: () => `<svg x="${f2(sx - r)}" y="${f2(sy - r)}" width="${f2(2 * r)}" height="${f2(2 * r)}" overflow="visible">${spec.feet.svg(f.i, st).replace(/^<svg/, '<svg width="100%" height="100%"')}</svg>` });
+    }
+    items.sort((a, b) => a.key - b.key);
+    return (spec.defs ? `<defs>${spec.defs}</defs>` : '') + items.map(t => t.draw()).join('');
+  }
+  // a point of a face's drawing (side i), or of the shut lid's top as the old flat view drew it (the trapezoid 66..294 at
+  // y 150 to 50..310 at y 226), where the box at rest shows it
+  function boxPoint(side, [x, y], theta = rest(side), lidOpen = 0) {
+    if (y < RY && !lidOpen) {
+      const t = Math.max(0, Math.min(1, (y - 150) / 76)), u = (x - (66 - 16 * t)) / (228 + 32 * t), o = 5, LW = W + 2 * o, LD = D + 2 * o;
+      return proj(ry([-W / 2 - o + u * LW, -H / 2 - 12, -D / 2 - o + t * LD], side * 90), theta);
+    }
+    return proj(ry([x - RX - W / 2, y - RY - H / 2, D / 2], side * 90), theta);
+  }
+  // a rectangle tapped on a face, as the outline it has on the box at rest (a path's d)
+  const hitPath = (side, [x, y, w, h], lidOpen) => 'M' + [[0, 0], [.5, 0], [1, 0], [1, .5], [1, 1], [.5, 1], [0, 1], [0, .5]]
+    .map(([a, b]) => boxPoint(side, [x + a * w, y + b * h], rest(side), lidOpen).map(f2).join(' ')).join('L') + 'Z';
+
+  // ---------- the turning box in CSS 3D: the same planes as divs, each set by a matrix
+  function create(host, spec) {
+    let k = 1, theta = 0, st = null, anim = null, lidA = 0, els = [], feet = [];
+    host.classList.add('bx3d');
+    const cam = div('bx-cam', host), box = div('bx-box', cam), lidG = div('bx-lid', box);
+    const px = v => (v * k).toFixed(2) + 'px';
+    const mat = p => { const n = unit(cross(p.u, p.v)); return `matrix3d(${[...p.u, 0, ...p.v, 0, ...n, 0].map(f5).join(',')},${f2(p.o[0] * k)},${f2(p.o[1] * k)},${f2(p.o[2] * k)},1)`; };   // matrix3d takes plain numbers (px)
+    function layout(kk) {
+      k = kk;
+      css(cam, { width: px(360), height: px(640), perspective: px(CAM.persp), 'perspective-origin': `${px(CAM.cx)} ${px(CAM.cy)}` });
+      css(box, { left: px(CAM.cx), top: px(CAM.cy) });
+      css(lidG, { 'transform-origin': `0 ${px(HINGE[1])} ${px(HINGE[2])}` });
+      draw(st);
+    }
     function draw(s) {
       st = s; if (!s) return;
-      for (const o of faces) { o.f.querySelector('svg')?.remove(); o.f.insertAdjacentHTML('afterbegin', svg(RECT, spec.faces[o.s](s))); }
-      const o = lid.over, LW = W + 2 * o, LD = D + 2 * o;
-      lidTop.innerHTML = svg([0, 0, LW, LD], spec.top(s)); lidUnder.innerHTML = svg([0, 0, LW, LD], spec.under(s));
-      lidBands.forEach((b, i) => { b.innerHTML = svg([0, 0, LW, lid.h], spec.lidEdge(i, s)); });
-      plBands.forEach((b, i) => { b.innerHTML = svg([0, 0, W + 2 * pl.over, pl.h], spec.plinthEdge(i, s)); });
-      inside.innerHTML = svg([0, 0, W, D], spec.inside(s));
-      walls.forEach((w, i) => { w.innerHTML = svg([0, 0, i ? D : W, spec.depth || 40], spec.innerWall(i, s)); });
-      if (spec.feet) feet.forEach((e, i) => { e.innerHTML = spec.feet.svg(i, s); e.hidden = !!spec.feet.gone?.(i, s); });
-      // parts: built again when their set changes; how far out each is, is a transform
-      parts.forEach(p => p.g.remove());
-      parts = (spec.parts ? spec.parts(s) : []).map(p => makePart(p));
-      lidOpen = spec.lidOpen ? spec.lidOpen(s) : 0;
+      els.forEach(e => e.remove()); feet.forEach(f => f.el.remove());
+      lidA = lidAngle(spec, s);
+      els = [floorPlane(spec, s), ...planes(spec, s)].map(p => {
+        const [x0, y0, w, h] = p.vb, e = div('bx-plane' + (p.both ? ' bx-both' : ''), p.lid ? lidG : box);
+        css(e, { width: px(w), height: px(h), transform: mat(p) });   // a lid's plane laid out shut: the lid turns them all on the hinge
+        e.innerHTML = `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${p.svg}</svg>`;
+        if (p.shade != null) { e._sh = div('bx-shade', e); e._shade = p.shade; }
+        return e;
+      });
+      feet = feetOf(spec, s).map(f => { const el = div('bx-foot', box), r = spec.feet.r; css(el, { width: px(2 * r), height: px(2 * r) }); el.innerHTML = spec.feet.svg(f.i, s); return { el, c: f.c, r }; });
       pose();
     }
-    // a drawer: a real tray with a front, two sides and a floor, that comes out of its face along the face's normal
-    function makePart(p) {
-      const px = v => (v * k).toFixed(2) + 'px', [x, y, w, h] = p.rect, side = SIDES.indexOf(p.face);
-      // a frame in the face's own place (as the face, but holding 3D things), and the part at its rect in it
-      const fr0 = div('bx-part', box); css(fr0, { left: '0px', top: '0px', width: px(W), height: px(H), transform: `rotateY(${side * 90}deg) translateZ(${px(D / 2)})`, 'transform-origin': '50% 50% 0' });
-      const g = div('bx-part', fr0); css(g, { left: px(x - X), top: px(y - Y), width: px(w), height: px(h) });
-      const t = div('bx-tray', g); css(t, { left: '0px', top: '0px', width: px(w), height: px(h) });
-      if (p.kind === 'drawer') {
-        const dd = p.depth, th = p.wallTh || 5, fy = p.floorY || h - th, tp = p.top || 4, sh = fy - tp;   // fy: the tray's floor under the front's top edge (a shallow tray behind a deep front shows what lies in it)
-        const fr = div('bx-plane', t), fl = div('bx-plane bx-both', t), sl = div('bx-plane bx-both', t), sr = div('bx-plane bx-both', t), bk = div('bx-plane', t);
-        css(fr, { width: px(w), height: px(h) }); fr.innerHTML = svg([0, 0, w, h], p.front);
-        // the floor: flat, from the front back into the box, its near edge just inside the front's bottom
-        css(fl, { left: px(th), top: px(fy - dd / 2), width: px(w - 2 * th), height: px(dd), transform: `translateZ(${px(-dd / 2)}) rotateX(90deg)` }); fl.innerHTML = svg([0, 0, w - 2 * th, dd], p.floor);
-        // the two sides and the back, standing on the floor, seen from inside
-        css(sl, { left: px(th - dd / 2), top: px(tp), width: px(dd), height: px(sh), transform: `translateZ(${px(-dd / 2)}) rotateY(90deg)` }); sl.innerHTML = svg([0, 0, dd, sh], p.wall);
-        css(sr, { left: px(w - th - dd / 2), top: px(tp), width: px(dd), height: px(sh), transform: `translateZ(${px(-dd / 2)}) rotateY(-90deg)` }); sr.innerHTML = svg([0, 0, dd, sh], p.wall);
-        css(bk, { left: px(th), top: px(tp), width: px(w - 2 * th), height: px(sh), transform: `translateZ(${px(-dd)})` }); bk.innerHTML = svg([0, 0, w - 2 * th, sh], p.wall);
-        p.place = v => css(t, { transform: `translateZ(${px(v * p.depth)})` });
-      } else if (p.kind === 'slide') {
-        css(t, { width: px(w), height: px(h), overflow: 'hidden' });
-        const inner = div('bx-slider', t); css(inner, { width: px(w), height: px(h) }); inner.innerHTML = svg([0, 0, w, h], p.front);
-        p.place = v => css(inner, { transform: `translateX(${px(v * w)})` });
-      }
-      p.g = fr0; p.place(p.out || 0); return p;
-    }
-    // turning: theta in degrees (0: the front faces you; -90: the right side does). Each face's light from its angle
     function pose() {
-      const px = v => (v * k).toFixed(2) + 'px';
-      box.style.transform = `translateZ(${px(-D / 2)}) rotateY(${theta.toFixed(2)}deg)`;
-      lidG.style.transform = `rotateX(${(lidOpen * 104).toFixed(1)}deg)`;
-      for (const o of faces) {
-        const a = (theta + o.i * 90) * Math.PI / 180, lit = Math.max(0, Math.cos(a - LIGHT * Math.PI / 180));
-        // rel: the faces are pictures already lit as they are seen at rest; turned, a face only darkens from there as it turns from the light
-        o.sh.style.opacity = (spec.rel ? Math.max(0, (REST - lit) / REST * .55) : 0.62 - 0.62 * lit).toFixed(3);
-        o.sh.style.setProperty('--sheen', (Math.max(0, Math.cos(a - LIGHT * Math.PI / 180)) ** 8 * .35).toFixed(3));
-      }
-      const ft = spec.feet;
-      if (ft) feet.forEach((e, i) => { e.style.transform = `translateZ(${px(ft.z(i))}) rotateY(${(-theta).toFixed(2)}deg)`; });
+      box.style.transform = `scale3d(${CAM.s},${CAM.s},${CAM.s}) rotateX(${-CAM.pitch}deg) rotateY(${theta.toFixed(2)}deg)`;
+      lidG.style.transform = lidA ? `rotateX(${lidA.toFixed(1)}deg)` : '';
+      for (const e of els) if (e._sh) e._sh.style.opacity = shadeAt(theta + e._shade).toFixed(3);
+      for (const f of feet) f.el.style.transform = `translate3d(${px(f.c[0])},${px(f.c[1])},${px(f.c[2])}) rotateY(${(-theta).toFixed(2)}deg) rotateX(${CAM.pitch}deg) translate(${px(-f.r)},${px(-f.r)})`;
     }
     function set(t) { theta = t; pose(); }
-    // a turn to the face i (0 front, 1 right, 2 back, 3 left), the short way round; resolves when it has settled
-    function turnTo(target, { ms = 420, still = false } = {}) {
+    function turnTo(target, { ms = 420 } = {}) {
       if (anim) cancelAnimationFrame(anim.id);
-      if (still) return new Promise(r => { host.classList.add('bx-fade'); setTimeout(() => { set(target); host.classList.remove('bx-fade'); setTimeout(r, 160); }, 110); });
       const from = theta, t0 = performance.now(), dur = Math.max(160, ms * Math.min(1, Math.abs(target - from) / 90));
       return new Promise(r => { const step = now => { const u = Math.min(1, (now - t0) / dur), e = 1 - (1 - u) ** 3; set(from + (target - from) * e); if (u < 1) anim = { id: requestAnimationFrame(step) }; else { anim = null; r(); } }; anim = { id: requestAnimationFrame(step) }; });
     }
-    // before the first turn: every side drawn once, all but invisibly, so the first turn does not stall while they are
-    // rasterised (one 50 ms frame at a slowed CPU without it)
+    // before the first turn: every side drawn once, all but invisibly, so the first turn does not stall
     function warm() {
       const t = theta, o = host.style.opacity, next = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       host.style.opacity = '.002';
       return [45, -45, 135, -135].reduce((p, a) => p.then(() => { set(t + a); return next(); }), Promise.resolve()).then(() => { set(t); host.style.opacity = o; });
     }
-    function setPart(i, v) { const p = parts[i]; if (p) p.place(v); }
-    function setLid(v) { lidOpen = v; pose(); }
-    return { layout, draw, set, warm, turnTo, setPart, setLid, get theta() { return theta; }, get parts() { return parts; }, el: host, RECT };
+    return { layout, draw, set, warm, turnTo, get theta() { return theta; }, el: host, RECT };
   }
-  // the CSS the box needs, once
-  const STYLE = `.bx3d{position:absolute;pointer-events:none;transition:opacity .11s}.bx3d.bx-fade{opacity:0}
+  const css = (el, o) => { for (const n in o) el.style.setProperty(n, o[n]); return el; };
+  const div = (cls, parent) => { const d = document.createElement('div'); d.className = cls; if (parent) parent.append(d); return d; };
+  const STYLE = `.bx3d{position:absolute;pointer-events:none}
 .bx-cam{position:absolute;left:0;top:0;transform-style:preserve-3d}
-.bx-box,.bx-lid,.bx-part,.bx-tray{position:absolute;transform-style:preserve-3d}
+.bx-box,.bx-lid{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
 .bx-box{will-change:transform}
-.bx-face,.bx-plane,.bx-foot{position:absolute;left:0;top:0;backface-visibility:hidden}
+.bx-plane,.bx-foot{position:absolute;left:0;top:0;transform-origin:0 0;backface-visibility:hidden}
 .bx-plane.bx-both{backface-visibility:visible}
-.bx-face svg,.bx-plane svg,.bx-slider svg{display:block}
-.bx-shade{position:absolute;inset:0;background:linear-gradient(90deg,#000 0,#000 100%);opacity:0;will-change:opacity}
-.bx-slider{position:absolute;left:0;top:0;will-change:transform}
-.bx-foot svg{display:block;width:100%;height:100%}`;
-  return { create, RECT, D, EYE, PERSP, SIDES, STYLE };
+.bx-plane svg,.bx-foot svg{display:block;width:100%;height:100%}
+.bx-shade{position:absolute;inset:0;background:#000;opacity:0;will-change:opacity}`;
+  return { create, flat, boxPoint, hitPath, rest, RECT, D, CAM, SIDES, STYLE };
 })();
 if (typeof module !== 'undefined') module.exports = Box3D;

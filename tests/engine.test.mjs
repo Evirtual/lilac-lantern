@@ -1,11 +1,11 @@
 // Engine tests. Run with:  npm test
-// js/levels.js, js/engine.js, js/art.js, js/boxart.js and js/scenes.js are the files the page loads, so what is tested is what players get.
+// js/levels.js, js/engine.js, js/art.js, js/box3d.js, js/boxart.js and js/scenes.js are the files the page loads, so what is tested is what players get.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const file = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const { E, Scenes, Art } = new Function('module', ['levels', 'engine', 'art', 'boxart', 'scenes'].map(f => file(`js/${f}.js`)).join(';\n') + ';return { E: Engine, Scenes, Art }')(undefined);
+const { E, Scenes, Art } = new Function('module', ['levels', 'engine', 'art', 'box3d', 'boxart', 'scenes'].map(f => file(`js/${f}.js`)).join(';\n') + ';return { E: Engine, Scenes, Art }')(undefined);
 // every view is 360 x 640; what you tap stays in the middle 360 x 480 (y 80 to 560), which every screen shape shows
 const inSafe = ([x, y, w, h]) => x >= 0 && y >= 80 && w > 0 && h > 0 && x + w <= 360 && y + h <= 560;
 
@@ -177,7 +177,8 @@ test('the clues add up: what you find is the answer to its lock', () => {
   assert.equal(new Set(Object.values(at.colours)).size, 4, 'every colour has its own number');
   const hv = E.level('hive'), lidH = E.step(hv, 'lidDial').pz;
   assert.deepEqual(lidH.answer.map(i => +lidH.syms[i]), ['right', 'back', 'left'].map(k => hv.bees[k]), 'the bees counted from the right open the lid');
-  for (const side of hv.walls) assert.equal((Scenes.view(hv, side, { run: E.freshRun(hv), pz: null }).match(/class="bee"/g) || []).length, hv.bees[side], `the ${side} side shows ${hv.bees[side]} bees`);
+  // each side's own face, as its wall draws it (the box at rest also shows a strip of the next side)
+  for (const side of hv.walls) assert.equal((Scenes.ALL[hv.id][side]({ run: E.freshRun(hv), pz: null, L: hv, v: side }).match(/class="bee"/g) || []).length, hv.bees[side], `the ${side} side shows ${hv.bees[side]} bees`);
   assert.deepEqual(E.step(hv, 'comb').pz.answer, hv.petals, 'the gold petals light the honeycomb');
   const po = E.level('post');
   assert.equal(E.step(po, 'safe').pz.answer, po.glow.map(i => po.stamps[i]).join(''), 'the stamps that glow, read in order, open the safe');

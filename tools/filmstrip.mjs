@@ -59,7 +59,8 @@ async function film(lid, sid, n) {
   if (!t.ok) { await ctx.close(); return { ...base, skip: 'cannot tap: ' + t.why }; }
   const vp = page.viewportSize();
   let box;
-  if (set.hit) { const [x, y, w, h] = set.hit, c = await page.evaluate(([x, y]) => __probe.toScr(x, y), [x + w / 2, y + h / 2]), k = await page.evaluate(() => document.getElementById('scene').getScreenCTM().a); const s = Math.max(150, Math.max(w, h) * k * 1.8); box = { x: c[0] - s / 2, y: c[1] - s / 2, width: s, height: s }; }
+  if (t.rect && t.rect.width) { const r = t.rect, s = Math.max(150, Math.max(r.width, r.height) * 1.8); box = { x: (r.left + r.right) / 2 - s / 2, y: (r.top + r.bottom) / 2 - s / 2, width: s, height: s }; }   // where the spot is drawn (on a box, its outline)
+  else if (set.hit) { const [x, y, w, h] = set.hit, c = await page.evaluate(([x, y]) => __probe.toScr(x, y), [x + w / 2, y + h / 2]), k = await page.evaluate(() => document.getElementById('scene').getScreenCTM().a); const s = Math.max(150, Math.max(w, h) * k * 1.8); box = { x: c[0] - s / 2, y: c[1] - s / 2, width: s, height: s }; }
   else box = { x: 0, y: 0, width: vp.width, height: vp.height };
   box.x = Math.max(0, Math.min(vp.width - box.width, box.x)); box.y = Math.max(0, Math.min(vp.height - box.height, box.y));
   box.width = Math.min(box.width, vp.width); box.height = Math.min(box.height, vp.height);

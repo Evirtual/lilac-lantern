@@ -251,12 +251,12 @@ function placeBeam() {
   const on = $('scene').classList.contains('beam'), k = $('stage').clientWidth / vb[2], t = on ? `translate(${((beam.x - VW / 2) * k).toFixed(2)}px,${((beam.y - VH / 2) * k).toFixed(2)}px)` : '';
   for (const id of ['night', 'warm', 'tint']) $(id).style.transform = t;
 }
-function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
+function sceneMarkup(L, run, view, { thumb = false, tid = '', live = false } = {}) {
   const dark = E.isDark(L, run, view), r = lightR(L, run);
   const beamOn = !thumb && dark && r > 0;
   const step = L.steps.find(s => s.kind === 'solve' && s.view === view);
   const pz = step ? E.pzState(L, run, step) : null;
-  let s = Scenes.view(L, view, { run, beam: beamOn, thumb, pz }); const leaf = Scenes.leaf(L, view, { run, beam: beamOn, thumb, pz });
+  let s = Scenes.view(L, view, { run, beam: beamOn, thumb, tid, pz, live }); const leaf = Scenes.leaf(L, view, { run, beam: beamOn, thumb, pz });
   // flame light turns what it falls on amber, pale plaster too: a tint multiplied into the room under the light
   const tint = beamOn && lightTint(L, run) === 'Fire' ? `<circle id="bTint" cx="${VW / 2}" cy="${VH / 2}" r="${r * 1.15}" fill="url(#gTintFire)" pointer-events="none"/>` : '';
   if (beamOn) s = `<defs><mask id="mReveal"><rect width="${VW}" height="${VH}" fill="#000"/><circle id="bIn" cx="${beam.x}" cy="${beam.y}" r="${r}" fill="url(#gBeamIn)"/></mask></defs>` + s;
@@ -276,12 +276,13 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '' } = {}) {
     if (!sp.glint) continue;
     const st = L.steps.find(x => x.spot === sp.id && x.kind === 'take');
     if (!st || run.done[st.id] || (st.needs || []).some(n => !run.done[n])) continue;
-    const [gx, gy] = sp.glint, delay = ((gx * 7 + gy * 3) % 40) / 10;
+    const [gx, gy] = boxAt(L, view, sp.glint), delay = ((gx * 7 + gy * 3) % 40) / 10;
     s += `<path class="glint" style="animation-delay:${delay}s" d="M${gx} ${gy - 8}l1.8 6.2 6.2 1.8-6.2 1.8-1.8 6.2-1.8-6.2-6.2-1.8 6.2-1.8z" fill="#fff8e0"/>`;
   }
   // the spots: biggest first, so a small thing on a big one stays tappable
   const spots = E.spotsIn(L, run, view).map(sp => [sp, E.spotHit(L, run, sp)]).sort((a, b) => b[1][2] * b[1][3] - a[1][2] * a[1][3]);
-  for (const [sp, [x, y, w, h]] of spots) s += `<rect class="hit" data-spot="${sp.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
+  const side = boxSide(L, view);
+  for (const [sp, [x, y, w, h]] of spots) s += side >= 0 ? `<path class="hit" data-spot="${sp.id}" d="${Box3D.hitPath(side, [x, y, w, h], lidUp(L, run))}"/>` : `<rect class="hit" data-spot="${sp.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
   return { s, night, glow, leaf, tint };
 }
 const thumbSvg = (L, tid) => `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneMarkup(L, E.freshRun(L), L.walls[0], { thumb: true, tid })}</svg>`;
@@ -453,10 +454,17 @@ function goPlay(id) {
 let beam = { x: 180, y: 300 };
 const isWall = v => LV().walls.includes(v);
 let tuneAt = null;   // the music box's tune plays as you come to look through its glass, not again while you stay
+// the room's picture now; with a box in 3D, the room under it and what you tap (in #scene), and the light and the glints
+// that go over the box
+function roomNow(L, run) {
+  const live = boxLive(L, run.view), m = sceneMarkup(L, run, run.view, { live }); let over = '';
+  if (live) { const sp = Scenes.boxSplit(m.s), hits = []; if (sp) { over = sp.over.replace(/<path class="hit"[^>]*\/>/g, h => { hits.push(h); return ''; }); m.s = sp.under + hits.join(''); } }
+  return { m, over };
+}
 function drawScene() {
   const L = LV(), run = RUN();
   const here = L.id + ':' + run.view; if (L.tune && run.view === 'comb' && tuneAt !== here) SND.tune(L.tune); tuneAt = here;
-  const m = sceneMarkup(L, run, run.view);
+  const { m, over } = roomNow(L, run);
   $('scene').innerHTML = m.s; $('leaf').innerHTML = m.leaf || ''; $('leaf').toggleAttribute('hidden', !m.leaf); $('night').innerHTML = m.night; $('warm').innerHTML = m.glow; $('tint').innerHTML = m.tint || ''; $('tint').toggleAttribute('hidden', !m.tint);
   $('night').toggleAttribute('hidden', !m.night); $('warm').toggleAttribute('hidden', !m.glow);   // no layers, and no blending, in a lit room (an svg has no .hidden)
   $('scene').setAttribute('aria-label', L.views[run.view].name);
@@ -469,7 +477,7 @@ function drawScene() {
   $('turnL').disabled = $('turnR').disabled = wi < 0;
   $('viewName').textContent = L.views[run.view].name;
   $('dots').innerHTML = L.walls.map(w => `<i class="${w === wall ? 'on' : ''}"></i>`).join('');
-  boxKeep();   // a box: its 3D layers kept ready for the next turn
+  boxShow(L, run, over);   // a box: the 3D box at rest on this side, or put away
 }
 const SLOTS = 4;
 function drawShelf(pop) {
@@ -565,15 +573,25 @@ async function useFx(it, sp, act, keep, to) {
 // is (the room draws it from then on), or it is used up. Points are the view's own units; the tool's pivot is the
 // point of its drawing (0..48) that does the work: a blade's tip, a hook's crook, a key's bit
 const PT = (m, [x, y]) => new DOMPoint(x, y).matrixTransform(m);
+// the parts that move: in the room's picture, and on the 3D box
+const mvAll = () => [...$('scene').querySelectorAll('[data-mv]'), ...(B3 && B3.host.style.display !== 'none' ? B3.host.querySelectorAll('[data-mv]') : [])];
+// a box's wall: the side of the box it is (or -1), and a point drawn on that side where the box at rest shows it
+function boxSide(L, view) { return L.type === 'boxes' && Scenes.box3d(L) ? L.walls.indexOf(view) : -1; }
+function lidUp(L, run) { const sp = Scenes.box3d(L); return sp && sp.lidOpen ? sp.lidOpen({ L, run }) : 0; }
+function boxAt(L, view, p) { const i = boxSide(L, view); return i < 0 ? p : Box3D.boxPoint(i, p, undefined, lidUp(L, RUN())); }
 // the room changes, and its parts answer: the old ones leave (copies of them over the new room), the new ones come into place
 function answer(A, change) {
-  const olds = A.ghost ? [...$('scene').querySelectorAll('[data-mv]')].filter(e => A.ghost[e.dataset.mv]).map(e => e.cloneNode(true)) : [];
+  const sc0 = $('scene'), seen = new Set(), olds = !A.ghost ? [] : mvAll().filter(e => A.ghost[e.dataset.mv] && !seen.has(e.dataset.mv) && seen.add(e.dataset.mv)).map(e => {
+    const g = e.cloneNode(true); g.dataset.mv = e.dataset.mv;
+    const pl = B3 && e.closest('.bx-plane'); if (pl) { g._pl = [...B3.host.querySelectorAll('.bx-plane')].indexOf(pl); g._w = g; return g; }   // on the box: put back in its face, once it is drawn anew
+    const m = sc0.getScreenCTM().inverse().multiply(e.parentNode.getScreenCTM());
+    const w = document.createElementNS('http://www.w3.org/2000/svg', 'g'); w.setAttribute('transform', `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map(n => +n.toFixed(4)).join(' ')})`); w.append(g); g._w = w; return g; });
   change();
   if (still()) return Promise.resolve();
   const sc = $('scene'), all = [], kf = o => o.k.map(([t, tr, op]) => ({ offset: t, transform: tr || 'none', opacity: op == null ? 1 : op }));
-  for (const g of olds) { const o = A.ghost[g.dataset.mv]; g.removeAttribute('data-mv'); sc.append(g); g.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
-    all.push(anim(g, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'forwards' }).then(() => g.remove())); }
-  for (const e of sc.querySelectorAll('[data-mv]')) { const o = A.parts && A.parts[e.dataset.mv]; if (!o) continue; e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
+  for (const g of olds) { const o = A.ghost[g.dataset.mv]; g.removeAttribute('data-mv'); if (g._pl != null) { const pl = B3 && B3.host.querySelectorAll('.bx-plane')[g._pl]; if (!pl) continue; pl.querySelector('svg').append(g); } else sc.append(g._w); g.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
+    all.push(anim(g, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'forwards' }).then(() => g._w.remove())); }
+  for (const e of mvAll()) { const o = A.parts && A.parts[e.dataset.mv]; if (!o) continue; e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
     all.push(anim(e, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'backwards' }).then(() => { e.style.transformOrigin = ''; if (!e.getAttribute('style')) e.removeAttribute('style'); })); }
   return Promise.all(all);
 }
@@ -581,9 +599,9 @@ async function perform(A, it, change) {
   const slot = it && slotOf(it);
   if (still()) { change(); return; }
   if (!slot) { await answer(A, change); return; }   // no tool: a hand opens it (a drawer, a slide, a flap)
-  const m = $('scene').getScreenCTM(), s0 = slot.getBoundingClientRect();
+  const m = $('scene').getScreenCTM(), s0 = slot.getBoundingClientRect(), Lb = LV(), vw = RUN().view, on = p => boxAt(Lb, vw, p);
   const [px, py] = (A.pivot || Art.tip(it)).map(v => v / 48), w = 48 * (A.size || 1) * m.a, dur = A.dur || 1200;
-  const pose = (k, extra = '') => { const q = PT(m, k.at); return `translate(${(q.x - px * w).toFixed(1)}px,${(q.y - py * w).toFixed(1)}px) rotate(${k.r || 0}deg) scale(${k.k || 1})${extra}`; };
+  const pose = (k, extra = '') => { const q = PT(m, on(k.at)); return `translate(${(q.x - px * w).toFixed(1)}px,${(q.y - py * w).toFixed(1)}px) rotate(${k.r || 0}deg) scale(${k.k || 1})${extra}`; };
   const f = flyer(it, 0, 0, w); f.style.transformOrigin = `${px * 100}% ${py * 100}%`;
   // a tool with moving parts (blades that open and close, a can that drips) is drawn by the action, its parts named
   if (A.draw) f.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true" style="overflow:visible">${A.draw}</svg>`;
@@ -594,20 +612,20 @@ async function perform(A, it, change) {
   let wrap = null;
   if (A.hide) {
     wrap = document.createElement('div'); wrap.className = 'actclip'; document.body.append(wrap); wrap.append(f);
-    const pts = A.hide.map(p => PT(m, p)), W = innerWidth, H = innerHeight;
+    const pts = A.hide.map(p => PT(m, on(p))), W = innerWidth, H = innerHeight;
     wrap.style.clipPath = `path(evenodd, 'M-10 -10H${W + 10}V${H + 10}H-10Z M${pts.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L')}Z')`;
   }
   const q0 = { x: s0.left + s0.width / 2, y: s0.top + s0.height / 2 }, k0 = s0.width * .76 / w;
   const from = `translate(${(q0.x - px * w).toFixed(1)}px,${(q0.y - py * w).toFixed(1)}px) rotate(0deg) scale(${k0.toFixed(3)})`;
   // the way there: out of the shelf, up and over, coming to the first pose of the work; then the work itself
-  const k1 = A.keys[0], arrive = A.arrive || .3, q1 = PT(m, k1.at);
+  const k1 = A.keys[0], arrive = A.arrive || .3, q1 = PT(m, on(k1.at));
   const frames = [{ offset: 0, transform: from }, { offset: arrive * .55, transform: `translate(${((q0.x + q1.x) / 2 - px * w).toFixed(1)}px,${(Math.min(q0.y, q1.y) - 60 - py * w).toFixed(1)}px) rotate(${(k1.r || 0) * .6}deg) scale(${((k0 + (k1.k || 1)) / 2).toFixed(3)})` }]
     .concat(A.keys.map(k => ({ offset: arrive + (1 - arrive) * k.t, transform: pose(k), opacity: k.o == null ? 1 : k.o })));
   frames.forEach(fr => { if (fr.opacity == null) fr.opacity = 1; });
   const run = f.animate(frames, { duration: dur, easing: 'linear', fill: 'forwards' });
   // what the tool works on moves before the touch: a lamp's glass lifted for the match, a lid raised (pre: as parts, in the
   // work's own time); the new drawing's parts carry on from there
-  for (const e of $('scene').querySelectorAll('[data-mv]')) { const o = A.pre && A.pre[e.dataset.mv]; if (!o) continue; e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
+  for (const e of mvAll()) { const o = A.pre && A.pre[e.dataset.mv]; if (!o) continue; e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
     e.animate(o.k.map(([t, tr, op]) => ({ offset: t, transform: tr || 'none', opacity: op == null ? 1 : op })), { duration: dur * (1 - arrive), delay: dur * arrive, easing: o.ease || 'ease-in-out', fill: 'both' }); }
   for (const [n, o] of Object.entries(A.tool || {})) for (const e of f.querySelectorAll(`[data-tp="${n}"]`)) { e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
     const kf = o.k.map(([t, tr, op]) => ({ offset: arrive + (1 - arrive) * t, transform: tr || 'none', opacity: op == null ? 1 : op })); kf.unshift({ ...kf[0], offset: 0 });
@@ -673,73 +691,50 @@ async function turn(d) {
   if (L.type === 'boxes') await boxTurn(d); else await moveTo(L.walls[(i + d + L.walls.length) % L.walls.length], d > 0 ? 'right' : 'left');
   busy = false;
 }
-// ---------- a puzzle box turns in place on its table (js/box3d.js). At rest the room's own picture shows it, with every
-// spot where it always was. For a turn three layers come up over it: the room without the box, a box built from the four
-// walls' own pictures (each cut to its face), and the light. The room, the table and the light stand still; the box turns
-// about its upright and the light and shade move over its faces. The layers are built and drawn while nothing moves
-// (after each change, in a quiet moment) and kept, all but unseen, so a turn only changes one transform and some
-// opacities: nothing is drawn while it turns
-let B3 = null, b3T = 0, bxStyled = false;
+// ---------- a puzzle box on its table (js/box3d.js). While things may move, the box is a real box in CSS 3D, standing in
+// the room: the room's picture (#scene) under it, the box, then the light over it. What you tap is in #scene, where the
+// box shows it (the box lets a finger through). A turn changes one transform; the room, the table and the light stand
+// still. With reduced motion the room's picture draws the box itself, seen by the same camera (Scenes.view)
+let B3 = null, bxStyled = false;
 const stageK = () => $('stage').clientWidth / vb[2];
-// what the box's pictures show: what is done, carried and set (the room you stand at does not change them)
-const boxSig = (L, run) => [L.id, Object.keys(run.done).sort(), run.items, JSON.stringify(run.pz || {}), vb.map(n => n.toFixed(1)), $('stage').clientWidth].join('|');
-// at rest the layers are over the room's picture, all but unseen; for a turn they come up to full. Once built they are
-// shown at full for two frames at rest, where the box is the picture it covers, so the first turn finds them drawn
-const LAYER = '.002';
-function boxBuild(L, run) {
-  const spec = Scenes.box3d(L); if (!spec) return null;
-  const parts = {}; for (const v of L.walls) { parts[v] = Scenes.boxSplit(sceneMarkup(L, run, v).s); if (!parts[v]) return null; }
+const boxLive = (L, view) => !still() && boxSide(L, view) >= 0;
+// what the box's drawings show: what is done, carried and set
+const boxSig = (L, run) => [L.id, Object.keys(run.done).filter(k => run.done[k]).sort(), run.items, JSON.stringify(run.pz || {})].join('|');
+function boxMake(L) {
   if (!bxStyled) { const st = document.createElement('style'); st.textContent = Box3D.STYLE; document.head.append(st); bxStyled = true; }
-  const k = stageK(), mk = cls => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', vb.join(' ')); s.setAttribute('preserveAspectRatio', 'xMidYMid meet'); s.setAttribute('class', 'over ' + cls); s.setAttribute('aria-hidden', 'true'); return s; };
-  const strip = s => s.replace(/<rect[^>]*data-spot[^>]*\/>/g, '');
-  const under = mk('b3under'), host = document.createElement('div'), over = mk('b3over'), v0 = L.walls[0];
-  under.innerHTML = strip(parts[v0].under); over.innerHTML = (spec.defs ? `<defs>${spec.defs}</defs>` : '') + strip(parts[v0].over);
-  Object.assign(host.style, { left: (-vb[0] * k).toFixed(1) + 'px', top: (-vb[1] * k).toFixed(1) + 'px', width: (VW * k).toFixed(1) + 'px', height: (VH * k).toFixed(1) + 'px' });
-  const layers = [under, host, over]; layers.forEach((e, i) => { e.style.opacity = LAYER; e.style.zIndex = 1 + i; });
-  $('scene').after(under); under.after(host); host.after(over);
-  const bx = Box3D.create(host, { faces: Object.fromEntries(L.walls.map(v => [v, () => parts[v].box])), top: spec.top, under: spec.under, lidEdge: spec.lidEdge, plinthEdge: () => '',
-    inside: spec.inside, innerWall: spec.innerWall, feet: spec.feet, lidOpen: spec.lidOpen, lid: { h: 12, over: 5 }, plinth: { h: .01, over: 0 }, rel: true });
-  bx.layout(k); bx.draw({ L, run }); bx.set(-L.walls.indexOf(run.view) * 90);
-  host.style.opacity = '';   // warm() keeps it all but unseen while it draws every side once
-  const two = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const b = { sig: boxSig(L, run), bx, ready: bx.warm().then(async () => { if (bxDrag || busy) { host.style.opacity = LAYER; return; } layers.forEach(e => { e.style.opacity = '1'; }); await two(); if (!b.on) layers.forEach(e => { e.style.opacity = LAYER; }); }),
-    show(on) { b.on = on; layers.forEach(e => { e.style.opacity = on ? '1' : LAYER; }); $('scene').style.visibility = on ? 'hidden' : ''; },   // covered all over while it turns: not drawn under it
-    drop() { layers.forEach(e => e.remove()); } };
-  return b;
+  const host = document.createElement('div'), over = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  over.setAttribute('preserveAspectRatio', 'xMidYMid meet'); over.setAttribute('class', 'over b3over'); over.setAttribute('aria-hidden', 'true');
+  host.style.zIndex = 1; over.style.zIndex = 2; over.style.pointerEvents = 'none';
+  $('scene').after(host); host.after(over);
+  return { level: L.id, host, over, bx: Box3D.create(host, Scenes.box3full(L, { L, run: RUN() })), sig: '', k: 0, vb: '' };
 }
-function boxDrop() { clearTimeout(b3T); if (B3) { B3.drop(); B3 = null; } }
-// after each picture of a box level: the box built again for what it now shows, once things are quiet
-function boxKeep() {
-  const L = LV(), run = RUN();
-  if (S.screen !== 'play' || L.type !== 'boxes' || still() || run.escaped) { boxDrop(); return; }
-  if (B3 && B3.sig === boxSig(L, run)) return;
-  clearTimeout(b3T); b3T = setTimeout(() => { if (busy || paused || bxDrag) { boxKeep(); return; } boxDrop(); B3 = boxBuild(LV(), RUN()); }, 300);
+function boxDrop() { if (B3) { B3.host.remove(); B3.over.remove(); B3 = null; } }
+// after each picture: on a box's wall, the box set up for what it now shows, at rest on that side; elsewhere, put away
+function boxShow(L, run, over) {
+  if (S.screen !== 'play' || !boxLive(L, run.view)) { if (B3) { if (S.screen !== 'play' || B3.level !== L.id) boxDrop(); else B3.host.style.display = B3.over.style.display = 'none'; } return; }
+  if (!B3 || B3.level !== L.id) { boxDrop(); B3 = boxMake(L); }
+  const b = B3, k = stageK(), vbs = vb.join(' ');
+  b.host.style.display = ''; b.over.style.display = '';
+  if (b.k !== k || b.vb !== vbs) {
+    Object.assign(b.host.style, { left: (-vb[0] * k).toFixed(1) + 'px', top: (-vb[1] * k).toFixed(1) + 'px', width: (VW * k).toFixed(1) + 'px', height: (VH * k).toFixed(1) + 'px' });
+    b.over.setAttribute('viewBox', vbs); b.k = k; b.vb = vbs; b.bx.layout(k);
+  }
+  const sig = boxSig(L, run); if (sig !== b.sig) { b.sig = sig; b.bx.draw({ L, run }); }
+  b.over.innerHTML = over;
+  if (!bxDrag) b.bx.set(Box3D.rest(L.walls.indexOf(run.view)));
 }
-// the box ready for a turn from where you stand: built now if it was not yet
-async function boxReady() {
-  const L = LV(), run = RUN();
-  if (!B3 || B3.sig !== boxSig(L, run)) { boxDrop(); B3 = boxBuild(L, run); }
-  if (!B3) return null;
-  await B3.ready; B3.bx.set(-L.walls.indexOf(run.view) * 90); B3.show(true); return B3;
-}
-// come to rest on a side: that wall drawn as ever under the layers, then they go back to all but unseen
-async function boxRest(b, view) {
-  const run = RUN(); if (view !== run.view) { run.view = view; save(); }
-  drawScene(); $('scene').style.visibility = '';
-  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // the wall is drawn while the box still covers it
-  b.show(false);
-}
-const wallAt = (L, theta) => L.walls[((Math.round(-theta / 90) % 4) + 4) % 4];
+const wallAt = (L, theta) => L.walls[((Math.round(-(theta - Box3D.CAM.turn) / 90) % 4) + 4) % 4];
+// come to rest on a side: that wall's room and light drawn, the box where it stopped
+function boxRest(view) { const run = RUN(); if (view !== run.view) { run.view = view; save(); } drawScene(); }
 async function boxTurn(d) {
-  const L = LV(), run = RUN(), next = L.walls[(L.walls.indexOf(run.view) + d + 4) % 4];
-  if (still()) {   // reduced motion: no turning, a short cross-fade to the next side (none at all for the tests' fast play)
+  const L = LV(), run = RUN(), i = L.walls.indexOf(run.view), next = L.walls[(i + d + 4) % 4];
+  if (!B3 || !boxLive(L, run.view)) {   // reduced motion: no turning, a short cross-fade to the next side (none at all for the tests' fast play)
     if (fast) { run.view = next; drawScene(); save(); return; }
     const ghost = overOld(); run.view = next; drawScene(); save();
     try { await anim(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); } finally { ghost.remove(); }
     return;
   }
-  const b = await boxReady(); if (!b) return moveTo(next, d > 0 ? 'right' : 'left');
-  await b.bx.turnTo(-(L.walls.indexOf(run.view) + d) * 90); await boxRest(b, wallAt(L, b.bx.theta));
+  await B3.bx.turnTo(Box3D.rest(i + d)); boxRest(next);
 }
 // a swipe across a box turns it with the finger (a finger across 230 of the picture turns it a quarter), and it settles on
 // the nearest side; a quick flick that has not passed half way carries it on to the next side. A swipe never taps
@@ -751,22 +746,22 @@ $('scene').addEventListener('pointermove', e => {
   const dx = e.clientX - g.x;
   if (!g.on) { if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(e.clientY - g.y) * 1.2) return;
     g.on = true; bxSwiped = true; busy = true; try { $('scene').setPointerCapture(e.pointerId); } catch {}
-    if (!still()) g.b = boxReady().then(b => { if (b) g.t0 = b.bx.theta; return b; }); }
+    if (B3 && boxLive(LV(), RUN().view)) { g.b = B3; g.t0 = B3.bx.theta; } }
   g.dx = dx; g.last.push([e.clientX, performance.now()]); if (g.last.length > 5) g.last.shift();
-  if (g.b) g.b.then(b => { if (b && bxDrag === g) b.bx.set(g.t0 + g.dx / (230 * stageK()) * 90); });
+  if (g.b) g.b.bx.set(g.t0 + g.dx / (230 * stageK()) * 90);
 });
 async function boxLetGo(e) {
   const g = bxDrag; if (!g || (e && e.pointerId !== g.id)) return; bxDrag = null;
   if (!g.on) return;
-  const L = LV(), dir = Math.sign(g.dx || 0), b = g.b && await g.b;
-  if (!b) {   // reduced motion: a swipe of some length is a turn, as the arrows' cross-fade
+  const L = LV(), dir = Math.sign(g.dx || 0);
+  if (!g.b) {   // reduced motion: a swipe of some length is a turn, as the arrows' cross-fade
     if (Math.abs(g.dx || 0) > 30) { SND.tap(); await boxTurn(-dir); } busy = false; return; }
-  const bx = b.bx, a = g.last[0], z = g.last.at(-1), v = (z[0] - a[0]) / Math.max(1, z[1] - a[1]);
-  let target = Math.round(bx.theta / 90) * 90;
+  const bx = g.b.bx, a = g.last[0], z = g.last.at(-1), v = (z[0] - a[0]) / Math.max(1, z[1] - a[1]), T0 = Box3D.CAM.turn;
+  let target = Math.round((bx.theta - T0) / 90) * 90 + T0;
   if (Math.abs(v) > .4 && target === g.t0 && Math.sign(v) === Math.sign(bx.theta - g.t0)) target += Math.sign(v) * 90;
   target = Math.max(g.t0 - 90, Math.min(g.t0 + 90, target));   // one side at a time
   if (target !== g.t0) SND.tap();
-  await bx.turnTo(target); await boxRest(b, wallAt(L, target));
+  await bx.turnTo(target); boxRest(wallAt(L, target));
   busy = false;
 }
 $('scene').addEventListener('pointerup', boxLetGo); $('scene').addEventListener('pointercancel', boxLetGo);
@@ -1296,7 +1291,7 @@ if (TEST) window.__ll = {
   set fast(v) { fast = !!v; document.documentElement.classList.toggle('fast', fast); },
   setBeam, goHome, goLevels, goPlay,
   // what the room would draw now, fresh: the tools check the screen shows it (no stale picture left after a step)
-  fresh: () => { const L = LV(), run = RUN(); return { ...sceneMarkup(L, run, run.view), shelf: run.items.join(',') }; },
+  fresh: () => { const L = LV(), run = RUN(); return { ...roomNow(L, run).m, shelf: run.items.join(',') }; },
 };
 try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already
     (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}

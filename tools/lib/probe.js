@@ -54,7 +54,7 @@ window.__probe = (() => {
   function spotTap(id) {
     const Lv = L(), sp = E().spot(Lv, id), el = scene().querySelector(`[data-spot="${id}"]`);
     if (!el) return { ok: false, why: 'not on screen' };
-    const r = scrRect(E().spotHit(Lv, run(), sp)), pts = points(r);
+    const b = el.getBoundingClientRect(), r = { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height }, pts = points(r);   // where it is drawn: a rectangle, or its outline on a box
     const mid = what(...pts[0]);
     for (const p of pts) { const w = what(...p); if (w.kind === 'spot' && w.id === id) return { ok: true, x: p[0], y: p[1], mid: p === pts[0], midHits: mid, rect: r }; }
     return { ok: false, why: 'no point of it can be tapped', midHits: mid, rect: r };

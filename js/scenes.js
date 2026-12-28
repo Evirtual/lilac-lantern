@@ -231,10 +231,21 @@ const Scenes = (() => {
   const bxShade = (side = 'L') => P('M66 150h228l16 76H50z', `url(#bxShade${side})`, 'opacity=".7" pointer-events="none"') + R(50, 226, 260, 246, `url(#bxShade${side})`, 'pointer-events="none"')
     + R(side === 'L' ? 50 : 307, 226, 3, 246, '#fff', 'opacity=".12" pointer-events="none"') + R(side === 'L' ? 307 : 50, 226, 3, 246, '#000', 'opacity=".3" pointer-events="none"');
   // a box with a flat bottom sits on its cloth: a tight dark line where it touches, a soft shadow away from the light
+  // while a face is drawn for the 3D box: what comes out of it (drawers), collected here
+  let P3 = null;
   const bxRest = (side = 'L') => shadow(side === 'L' ? 196 : 164, 490, 176, 20, .55) + shadow(180, 474, 136, 6, .85);
   // a drawer pulled out towards you, from its hole [x, y, w, h]: the hole's edges run down to the drawer's front, which is
   // the hole's size again a little nearer; what lies in it (inside) is drawn before the front, so it sits in the drawer
   function bxDrawer(x, y, w, h, { deep = 60, front = '#3a2010', fx = '', wall = '#1a0c06', floor = '#3a1a2a', knob = 'url(#gBrassRim)', bar = false, inside = '' } = {}) {
+    if (P3) {   // for the 3D box: a real tray, out about 60 % of its depth; what lies in it on its floor
+      const dd = Math.max(64, deep * 1.5), wt = 4;
+      P3.parts.push({ kind: 'drawer', face: P3.face, rect: [x, y, w, h], depth: dd, out: .6, wallTh: wt, top: 3, floorY: h - 5,
+        front: R(0, 0, w, h, front, `rx="2" ${fx}`) + R(0, 0, w, 2.4, '#fff', 'opacity=".18"') + R(0, h - 2.4, w, 2.4, '#000', 'opacity=".4"') + R(1, 1, w - 2, h - 2, 'none', 'rx="2" stroke="#000" stroke-opacity=".35" stroke-width="1.4"')
+          + (knob ? (bar ? R(w / 2 - 12, h / 2 - 4, 24, 8, knob, 'rx="3"') : C(w / 2, h / 2 + 1.4, 7, '#000', 'opacity=".4"') + C(w / 2, h / 2, 6, knob) + C(w / 2 - 2, h / 2 - 2, 1.8, '#fff', 'opacity=".55"')) : ''),
+        floor: R(0, 0, w - 2 * wt, dd, floor, 'filter="url(#fCloth)"') + R(0, 0, w - 2 * wt, dd * .3, '#000', 'opacity=".5"') + `<g transform="translate(${-x - wt} ${dd * .62 - (y + h / 2)})">${inside}</g>`,
+        wall: R(0, 0, 400, 100, wall) + R(0, 0, 400, 1.6, '#fff', 'opacity=".25"'), outer: R(0, 0, 400, 100, front, fx) + R(0, 0, 400, 100, '#000', 'opacity=".25"') + R(0, 0, 400, 1.6, '#fff', 'opacity=".2"') });
+      return R(x, y, w, h, '#05030a');
+    }
     // pulled out a short way, toward you: its front a little lower and a touch wider, the same height, the hole it came from above it
     deep = Math.min(deep, 30); const fy = y + deep, fh = h;
     return R(x - 2, y - 2, w + 4, 6, '#05040a', 'opacity=".8"')
@@ -284,58 +295,10 @@ const Scenes = (() => {
   }
   // a pin or needle pushed into a hole, seen end on: only its head shows
   const bxPinIn = (x, y, col = '#e8c86a') => C(x, y, 4.4, col) + C(x - 1.2, y - 1.2, 1.4, '#fff', 'opacity=".7"');
-  // The lid as the 3D box draws it, for the flat picture of side i (0 front, 1 right, 2 back, 3 left), shut or open on
-  // its back hinge: the same projection as js/box3d.js (its PERSP, EYE, RECT and D), so a turn ends on the picture it
-  // started from. Each face of the slab is its own drawing set on its projected corners, in strips so the perspective
-  // holds; the faces turned away are left out, the far ones drawn first
-  const LID = { persp: 1857, eye: [180, -392], D: 260, X: 50, Y: 226, W: 260, h: 12, o: 5, open: 104 };
-  let lidN = 0;
-  function lidFlat(L, st, side, open) {
-    const spec = box3d(L); if (!spec) return '';
-    const { persp, eye, D, X, Y, W, h, o } = LID, LW = W + 2 * o, LD = D + 2 * o;
-    const a = -side * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), t = (open ? LID.open : 0) * Math.PI / 180, ct = Math.cos(t), stt = Math.sin(t);
-    // a point of the lid (the box's units: x across from its left, y down from its top, z out of its front from its middle)
-    // turned on the hinge, then the box turned to face side i, in the camera's space; and then on the picture
-    const T = ([x, y, z, box]) => { const zr0 = z + D / 2, y1 = box ? y : y * ct - zr0 * stt, z1 = box ? z : y * stt + zr0 * ct - D / 2, x1 = x - W / 2;
-      return [X + W / 2 + x1 * ca + z1 * sa, Y + y1, -x1 * sa + z1 * ca - D / 2]; };
-    const S = q => { const s = persp / (persp - q[2]); return [eye[0] + (q[0] - eye[0]) * s, eye[1] + (q[1] - eye[1]) * s]; };
-    const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    const cam = [eye[0], eye[1], persp], f = n => +n.toFixed(2);
-    // a face: its drawing (dw x dh) and where a point of it lies on the lid; strips across its height
-    const face = (svg, dw, dh, at, strips) => {
-      if (!svg) return null;
-      const c3 = [at(0, 0), at(dw, 0), at(dw, dh), at(0, dh)].map(T), n = cross(sub(c3[1], c3[0]), sub(c3[3], c3[0]));
-      if ((n[0] * (cam[0] - c3[0][0]) + n[1] * (cam[1] - c3[0][1]) + n[2] * (cam[2] - c3[0][2])) <= 0) return null;   // turned away
-      let s = '';
-      for (let k = 0; k < strips; k++) {
-        const y0 = dh * k / strips, y1 = dh * (k + 1) / strips, A = S(T(at(0, y0))), B = S(T(at(dw, y0))), C = S(T(at(0, y1))), Dd = S(T(at(dw, y1))), id = `lid${++lidN}`;
-        const m = [(B[0] - A[0]) / dw, (B[1] - A[1]) / dw, (C[0] - A[0]) / (y1 - y0), (C[1] - A[1]) / (y1 - y0), A[0] - (C[0] - A[0]) / (y1 - y0) * y0, A[1] - (C[1] - A[1]) / (y1 - y0) * y0].map(f);
-        // each strip a hair taller than its share, so no seam shows between them
-        s += `<clipPath id="${id}"><path d="M${f(A[0])} ${f(A[1] - .4)}L${f(B[0])} ${f(B[1] - .4)}L${f(Dd[0])} ${f(Dd[1] + .4)}L${f(C[0])} ${f(C[1] + .4)}z"/></clipPath><g clip-path="url(#${id})"><g transform="matrix(${m.join(' ')})">${svg}</g></g>`;
-      }
-      return { s, z: (c3[0][2] + c3[1][2] + c3[2][2] + c3[3][2]) / 4 };
-    };
-    // the inside of the open box: its floor, deep down, and the inside of its walls, the far ones showing
-    const dep = spec.depth || 40, well = !open ? [] : [
-      face(spec.inside(st), W, D, (dx, dy) => [dx, dep, dy - D / 2, 1], 8),
-      face(spec.innerWall(0, st), W, dep, (dx, dy) => [dx, dy, -D / 2 + 1, 1], 1),
-      face(spec.innerWall(0, st), W, dep, (dx, dy) => [W - dx, dy, D / 2 - 1, 1], 1),
-      face(spec.innerWall(1, st), D, dep, (dx, dy) => [1, dy, D / 2 - dx, 1], 1),
-      face(spec.innerWall(2, st), D, dep, (dx, dy) => [W - 1, dy, dx - D / 2, 1], 1),
-    ].filter(Boolean);
-    const fs = [
-      face(spec.top(st), LW, LD, (dx, dy) => [dx - o, -h, dy - LD / 2], 8),   // its top, the front edge at the drawing's foot
-      face(spec.under(st), LW, LD, (dx, dy) => [dx - o, 0, LD / 2 - dy], 8),   // its underside
-      ...[0, 1, 2, 3].map(i => { const ci = Math.cos(i * Math.PI / 2), si = Math.sin(i * Math.PI / 2);   // its four edges
-        return face(spec.lidEdge(i, st), LW, h, (dx, dy) => { const x = dx - LW / 2, z = LD / 2; return [W / 2 + x * ci + z * si, -h + dy, -x * si + z * ci]; }, 1); }),
-    ].filter(Boolean).sort((p, q) => p.z - q.z);
-    return (spec.defs ? `<defs>${spec.defs}</defs>` : '') + well.map(x => x.s).join('') + fs.map(x => x.s).join('');
-  }
-  // a lid lifted on its hinges at the back: the inside of the box below, the lid's own inside leaning back above it. Seen
-  // from one of the box's four sides it is the lid the turning box shows, open as far as it goes (lidFlat)
+  // a lid lifted on its hinges at the back: the inside of the box below, the lid's own inside leaning back above it (in a
+  // close-up; on the box's four sides the 3D box draws its lid)
   function bxOpenLid({ inner = '#1a0c06', wall = 'url(#gWood)', lid = 'url(#gWoodLt)', lidFx = '', bands = [], glowCol = 'Warm' } = {}, st) {
-    const side = st && st.L ? st.L.walls.indexOf(st.v) : -1;
-    if (side >= 0 && !st.thumb && box3d(st.L)) return lidFlat(st.L, { L: st.L, run: st.run }, side, true) + glow(180, 196, 90, glowCol, .25);
+    if (P3) return '';   // for the 3D box: its own lid and inside
     return P('M66 150h228l16 76H50z', inner) + P('M66 150h228l-4 22H70z', wall, 'opacity=".9"') + P('M66 150h228l16 76H50z', 'url(#bxDeep)', 'opacity=".5"')
       + P('M66 150h228l16 76H50z', 'none', 'stroke="#000" stroke-opacity=".5" stroke-width="3"') + glow(180, 196, 90, glowCol, .35)
       + P('M66 150L78 92h204l12 58z', lid, lidFx) + P('M66 150L78 92h204l12 58z', '#000', 'opacity=".35"') + P('M66 150L78 92h204l12 58z', 'none', 'stroke="#000" stroke-opacity=".45" stroke-width="2"')
@@ -351,7 +314,7 @@ const Scenes = (() => {
     let s = R(0, 0, W, H, '#0c0814') + glow(180, 280, 360, 'Warm', .25)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
       + P('M10 448h340l10 192H0z', 'url(#gVelvet)', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
-    s += bxDefs + shadow(196, 500, 160, 22, .75) + '<!--box-->';
+    s += bxDefs + '<!--box-->' + shadow(196, 500, 160, 22, .75);
     // four ball feet, two seen on each side; the turned one (front right) is the right view's left foot too
     const foot = x => shadow(x + 4, 504, 22, 5, .6) + E(x, 488, 20, 18, 'url(#gBrassRim)') + E(x - 5, 481, 9, 6, '#fff', 'opacity=".25"');
     const gone = done(st, 'foot') && { front: 278, right: 82 }[face];
@@ -777,7 +740,7 @@ const Scenes = (() => {
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
       + P('M14 452h332l14 188H0z', '#d8c8a0') + P('M14 452h332l14 188H0z', '#000', 'filter="url(#fGrain)" opacity=".7"')
       + P('M40 500c40-20 80 10 120-6s70-14 110 4 40 30 60 20', 'none', 'stroke="#6a5a40" stroke-opacity=".5" stroke-width="2"') + P('M60 560c50-10 90 8 150-2s90 4 130-6', 'none', 'stroke="#6a5a40" stroke-opacity=".4" stroke-width="2" stroke-dasharray="4 4"');
-    s += bxDefs + bxRest('R') + '<!--box-->';
+    s += bxDefs + '<!--box-->' + bxRest('R');
     // the chest: lid seen from above (lifted once its lock is open), then the face; brass corners and bands
     if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1208', wall: 'url(#gWoodLt)', lid: 'url(#gWood)', lidFx: 'filter="url(#fWood)"', bands: [118, 242] }, st);
     else s += P('M66 150h228l16 76H50z', 'url(#gWoodLt)', 'filter="url(#fWood)"') + P('M66 150h228l16 76H50z', '#000', 'opacity=".2"') + [118, 242].map(x => P(`M${x - 8} 150h16l3 76h-22z`, 'url(#gGold)')).join('');
@@ -1260,7 +1223,7 @@ const Scenes = (() => {
     let s = R(0, 0, W, H, '#120c06') + glow(180, 280, 360, 'Warm', .3)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
       + P('M10 448h340l10 192H0z', '#24442a', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
-    s += bxDefs + bxRest('L') + '<!--box-->';
+    s += bxDefs + '<!--box-->' + bxRest('L');
     // the lid seen from above, lifted on its hinges once its lock is open
     if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1804', wall: 'url(#gHoney)', lid: 'url(#gHoneyTop)', glowCol: 'Warm' }, st) + (st.L && st.L.walls.includes(st.v) ? '' : P('M66 150L78 92h204l12 58z', 'url(#pHex)', 'opacity=".6"'));
     else s += P('M66 150h228l16 76H50z', 'url(#gHoneyTop)') + P('M66 150h228l16 76H50z', 'url(#pHex)') + P('M78 158h204l11 60H67z', 'none', 'stroke="#5a3a0a" stroke-opacity=".5" stroke-width="2"');
@@ -1683,7 +1646,7 @@ const Scenes = (() => {
     let s = R(0, 0, W, H, '#0a0a16') + glow(180, 280, 360, 'Warm', .22)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#2a1a10')
       + P('M10 448h340l10 192H0z', '#3a2244', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
-    s += bxDefs + shadow(196, 500, 160, 22, .75) + '<!--box-->';
+    s += bxDefs + '<!--box-->' + shadow(196, 500, 160, 22, .75);
     s += P('M66 150h228l16 76H50z', 'url(#gStarTop)') + P('M78 158h204l11 60H67z', 'none', 'stroke="#d6a94a" stroke-opacity=".5" stroke-width="2"')
       + [[110, 180], [180, 172], [250, 186], [146, 204], [222, 206]].map(([x, y]) => Art.starPath(x, y, 5, 2.2, 5, 0)).join('');
     s += R(50, 226, 260, 246, 'url(#gStarBox)') + R(50, 226, 260, 246, '#000', 'filter="url(#fGrain)"') + R(50, 226, 260, 6, 'url(#gGold)') + R(50, 466, 260, 6, 'url(#gGold)');
@@ -2099,7 +2062,7 @@ const Scenes = (() => {
     let s = R(0, 0, W, H, '#0e0a10') + glow(180, 280, 360, 'Warm', .22)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#2a1a10')
       + P('M10 448h340l10 192H0z', '#2a3a2e', 'filter="url(#fCloth)"') + P('M10 448h340', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
-    s += bxDefs + shadow(196, 500, 160, 22, .75) + '<!--box-->';
+    s += bxDefs + '<!--box-->' + shadow(196, 500, 160, 22, .75);
     const out = done(st, 'out');
     if (out) s += mbOpen();   // the lid up on its back hinge, the figure rising out of the box
     else s += P('M66 150h228l16 76H50z', 'url(#gWood)', 'filter="url(#fWood)"') + P('M66 150h228l16 76H50z', '#1a0c04', 'opacity=".35"') + P('M80 160h200l10 56H70z', 'none', 'stroke="#d6a94a" stroke-opacity=".45" stroke-width="2"');
@@ -2316,9 +2279,11 @@ const Scenes = (() => {
     const fn = ALL[L.id] && ALL[L.id][id];
     if (!fn) return R(0, 0, W, H, '#111');
     let s = fn({ ...st, L, v: id });
+    const side = L.walls.indexOf(id), b3 = side >= 0 && box3d(L);
+    if (b3) { const sp = boxSplit(s); if (sp) s = sp.under + '<!--box-->' + (st.live ? '' : Box3D.flat(box3full(L, st), { ...st, L }, Box3D.rest(side), st.thumb ? `bxt${st.tid || ''}_` : 'bxs')) + sp.over; }
     // a box lets you out through a little door in its face: the piece around the keyhole, cut from the box's own picture,
     // swings open on its left hinge with the key still turned in it, and warm light shows inside
-    const o = L.type === 'boxes' && L.steps.find(x => x.id === 'out'), sp = o && Engine.spot(L, o.spot);
+    const o = L.type === 'boxes' && !b3 && L.steps.find(x => x.id === 'out'), sp = o && Engine.spot(L, o.spot);
     if (sp && sp.view === id && !st.run.done.out && !st.thumb && (o.needs || []).every(n => st.run.done[n])) {
       // the seam of the little door, faint, so it is there before it opens
       const [dx, dy, dw, dh] = exitDoor(L);
@@ -2403,7 +2368,14 @@ const Scenes = (() => {
   };
   // the box's 3D parts for a level, or null; and a wall's picture cut in three: the room, the box, the light over both
   const box3d = L => BOX3[L.id] ? BOX3[L.id]() : null;
+  // all of a box for js/box3d.js, in the state st: its parts above, and each face as its wall draws it (the part between
+  // the markers), with the drawers that come out of it
+  function box3full(L, st) {
+    const spec = box3d(L), faces = {}, parts = [], keep = P3;
+    L.walls.forEach((v, i) => { P3 = { face: Box3D.SIDES[i], parts }; try { const sp = boxSplit(ALL[L.id][v]({ ...st, L, v, as3d: true })); faces[Box3D.SIDES[i]] = () => sp ? sp.box : ''; } finally { P3 = keep; } });
+    return { ...spec, faces, parts: () => parts };
+  }
   const boxSplit = s => { const a = s.indexOf('<!--box-->'), b = s.indexOf('<!--/box-->'); return a < 0 || b < a ? null : { under: s.slice(0, a), box: s.slice(a, b), over: s.slice(b) }; };
-  return { view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, boxSplit };
+  return { view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit };
 })();
 globalThis.Scenes = Scenes;
