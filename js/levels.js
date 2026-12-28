@@ -565,7 +565,8 @@ const LevelData = [
       safe: { up: 'counter', name: 'The stamp safe' }, holes: { up: 'sorting', name: 'The pigeonholes' }, board: { up: 'door', name: 'The switches' },
     },
     start: { items: ['lighter'] },
-    dark: run => !run.done.power,
+    // dark till the power is on; the sorting room (and its pigeonholes) stays dark after, its switch left off at night
+    dark: (run, view) => !run.done.power || view === 'sorting' || view === 'holes',
     light: { lighter: 50, bikeLamp: 100, uv: 70 },
     thumbBeam: [180, 300, 120],
     // the sheet of stamps by the counter: their values, three rows of four; and the ones that glow under the stamp lamp

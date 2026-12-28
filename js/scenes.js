@@ -980,8 +980,8 @@ const Scenes = (() => {
       const up = houseUp(st), out = done(st, 'out'), free = done(st, 'door');
       const pushBar = () => R(124, 304, 8, 14, '#3a4048') + R(228, 304, 8, 14, '#3a4048') + R(120, 292, 120, 14, 'url(#gSteel)', 'rx="5"') + R(126, 318, 112, 3, '#000', 'opacity=".25"');
       let s = brickWall();
-      // the EXIT sign beside the door, pointing to it
-      s += dkHung(264, 186, 72, 24, 3) + R(264, 186, 72, 24, '#0e1a12', 'rx="3"') + R(264, 186, 72, 24, 'none', 'rx="3" stroke="#3a4a3e" stroke-width="1.5"') + T(300, 198, 14, up ? '#7dffa0' : '#2a5a3a', 'EXIT', 'letter-spacing="3"') + P('M270 198l8-5v10z', up ? '#7dffa0' : '#2a5a3a') + (up ? glow(300, 198, 56, 'Green', .9) : '');
+      // the EXIT sign beside the door, pointing to it: on its own battery, it glows dimly even with the power off
+      s += dkHung(264, 186, 72, 24, 3) + R(264, 186, 72, 24, '#0e1a12', 'rx="3"') + R(264, 186, 72, 24, 'none', 'rx="3" stroke="#3a4a3e" stroke-width="1.5"') + (up ? '' : glow(300, 198, 34, 'Green', .35)) + T(300, 198, 14, up ? '#7dffa0' : '#4f9f68', 'EXIT', 'letter-spacing="3"') + P('M270 198l8-5v10z', up ? '#7dffa0' : '#2a5a3a') + (up ? glow(300, 198, 56, 'Green', .9) : '');
       // the stage door: steel, a push bar; it swings out into the alley
       s += R(104, 126, 152, 344, '#1a1e1c');
       if (out) {
@@ -1436,7 +1436,7 @@ const Scenes = (() => {
       return s + postLight(st) + vignette();
     },
     sorting(st) {
-      const on = postOn(st);
+      const on = false;   // its switch is left off at night (the card in the safe): its lamp stays dark when the power comes on
       let s = postRoom() + pendant(120, on);
       // the sorting table, the pigeonhole case standing on it, parcels on the shelf below
       s += shadow(120, 502, 104, 8, .6) + R(20, 312, 200, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(20, 322, 200, 3, '#0008') + [26, 206].map(x => R(x, 322, 8, 178, 'url(#gWoodDk)')).join('') + R(26, 440, 188, 6, 'url(#gWoodDk)')
@@ -1463,7 +1463,7 @@ const Scenes = (() => {
         for (const [x, y, a] of [[140, 506, -10], [166, 516, 14], [192, 508, -24], [150, 530, 30], [200, 530, 8], [128, 518, -4]]) s += R(x - 14, y - 9, 28, 18, '#efe2c4', `transform="rotate(${a} ${x} ${y})"`) + R(x - 10, y - 5, 10, 2, '#6a5a40', `transform="rotate(${a} ${x} ${y})"`) + R(x + 5, y - 7, 7, 8, '#c8402a', `opacity=".8" transform="rotate(${a} ${x} ${y})"`);
         if (!done(st, 'drawerKey')) s += item('drawerKey', 172, 528, .6, 20);
       }
-      return s + postLight(st) + vignette();
+      return s + postLight({ ...st, run: { ...st.run, done: {} } }) + vignette();
     },
     door(st) {
       const on = postOn(st), out = done(st, 'out');
@@ -1521,7 +1521,7 @@ const Scenes = (() => {
       s += shadow(180, 520, 160, 18, .7) + R(20, 170, 320, 330, 'url(#gGrey)', 'rx="14"') + R(20, 170, 320, 330, '#000', 'rx="14" filter="url(#fGrain)"') + R(20, 170, 320, 330, 'none', 'rx="14" stroke="#2a2e32" stroke-width="3"');
       s += T(180, 202, 12, '#1a1e22', 'MAIN SWITCHES', 'letter-spacing="3"') + C(300, 202, 5, solved ? '#4dff88' : '#5a1a1a') + (solved ? glow(300, 202, 26, 'Green', .9) : '');
       // left on at night: the lamps, the yard (its gate runs on power) and the sign; the sorting room and the heater off
-      ['LAMPS', 'YARD', 'SIGN', 'SORTING', 'HEATER'].forEach((lab, i) => {
+      ['LAMPS', 'YARD', 'SORTING', 'SIGN', 'HEATER'].forEach((lab, i) => {
         const x = 60 + i * 60, ky = v[i] ? 286 : 356;
         s += `<g data-pz="${i}" class="pzk" role="button" aria-label="Switch ${i + 1}: ${v[i] ? 'up' : 'down'}">` + T(x, 238, 10, '#1a1e22', 'ON', 'font-weight="700"') + T(x, 404, 10, '#1a1e22', 'OFF', 'font-weight="700"')
           + R(x - 9, 252, 18, 138, '#1a1c20', 'rx="9"') + shadow(x, ky + 18, 18, 5, .5) + R(x - 17, ky - 16, 34, 32, v[i] ? '#c8302a' : '#7a2a24', 'rx="7"') + R(x - 13, ky - 13, 26, 8, '#fff', 'rx="4" opacity=".2"')
