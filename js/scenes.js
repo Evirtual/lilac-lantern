@@ -2152,9 +2152,12 @@ const Scenes = (() => {
     const tx = i => x0 + w * (.14 + i * .18), tw = w * .11;
     let s = R(x0, y0 + 12 * k, w, 34 * k, 'url(#gGold)', 'rx="' + f(16 * k) + '"') + R(x0, y0 + 14 * k, w, 6 * k, '#fff', 'opacity=".25"');
     for (let i = 0; i < 28; i++) s += C(x0 + w * (.06 + (i * .37) % .88), y0 + 16 * k + ((i * 7) % 26) * k, 1.5 * k, '#5a3e10');
-    s += R(x0 + 4 * k, y0 + 96 * k, w - 8 * k, 12 * k, 'url(#gSteel)') + R(x0 + 4 * k, y0 + 96 * k, w - 8 * k, 2 * k, '#fff', 'opacity=".4"');
+    s += R(x0 + 4 * k, y0 + 96 * k, w - 8 * k, 14 * k, 'url(#gSteel)') + R(x0 + 4 * k, y0 + 96 * k, w - 8 * k, 2 * k, '#fff', 'opacity=".4"') + R(x0 + 4 * k, y0 + 108 * k, w - 8 * k, 2 * k, '#000', 'opacity=".35"') + [.06, .94].map(p => C(x0 + w * p, y0 + 103 * k, 2.6 * k, '#5a626c') + Ln(x0 + w * p - 1.8 * k, y0 + 103 * k, x0 + w * p + 1.8 * k, y0 + 103 * k, '#2a3038', .8 * k)).join('');   // the comb's plate, screwed down at its ends
     for (let i = 0; i < 5; i++) {
-      s += R(tx(i) - tw / 2, y0 + 44 * k, tw, 54 * k, 'url(#gSteel)', 'rx="' + f(2 * k) + '"') + R(tx(i) - tw / 2, y0 + 44 * k, tw * .3, 54 * k, '#fff', 'opacity=".25"');
+      // a tooth cut from the one steel plate: wide at its root, tapering to a thin tip that touches the cylinder's pins
+      const tip = tw * .32, root = tw * .78, y1 = y0 + 46 * k, y2 = y0 + 98 * k;
+      s += P(`M${f(tx(i) - root / 2)} ${f(y2)}L${f(tx(i) - tip / 2)} ${f(y1)}h${f(tip)}L${f(tx(i) + root / 2)} ${f(y2)}z`, 'url(#gSteel)') + P(`M${f(tx(i) - root / 2)} ${f(y2)}L${f(tx(i) - tip / 2)} ${f(y1)}h${f(tip * .4)}L${f(tx(i) - root * .1)} ${f(y2)}z`, '#fff', 'opacity=".35"')
+        + P(`M${f(tx(i) - root / 2)} ${f(y2)}L${f(tx(i) - tip / 2)} ${f(y1)}h${f(tip)}L${f(tx(i) + root / 2)} ${f(y2)}z`, 'none', `stroke="#2a3038" stroke-width="${f(.8 * k)}"`);
       s += R(tx(i) - tw * .8, y0 + 112 * k, tw * 1.6, 20 * k, 'url(#gBrassBody)', 'rx="' + f(3 * k) + '"') + T(tx(i), y0 + 122.5 * k, 13 * k, '#3a2410', i + 1, 'font-family="Georgia,serif" font-weight="700"');
     }
     if (play) {

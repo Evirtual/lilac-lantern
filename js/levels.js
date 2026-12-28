@@ -44,14 +44,14 @@ const LevelData = [
       { id: 'cushion', view: 'window', hit: [56, 336, 186, 47], say: 'The seat cushion, tossed on the floor', moved: { after: 'cushion', hit: [28, 481, 164, 47] } },
       { id: 'matchSpot', view: 'window', hit: [128, 375, 70, 47], showAfter: 'cushion', glint: [160, 396] },
       { id: 'caddySpot', view: 'window', hit: [262, 222, 76, 96], go: 'caddy' },
-      { id: 'desk', view: 'window', hit: [256, 320, 92, 148], say: 'A writing desk. Only dust in it' },
+      { id: 'desk', view: 'window', hit: [256, 320, 92, 148], say: 'A little side table. Only dust in it' },
       { id: 'winderSpot', view: 'caddy', hit: [130, 158, 100, 62], showAfter: 'caddy', glint: [178, 186] },
       // the fireplace wall
       { id: 'clock', view: 'hearth', hit: [142, 150, 76, 92], sayAfter: { wind: 'The clock stands at a quarter past nine' } },
       { id: 'stubSpot', view: 'hearth', hit: [81, 196, 47, 52], glint: [106, 206] },
       { id: 'pokerSpot', view: 'hearth', hit: [285, 300, 47, 200], glint: [306, 312] },
       { id: 'ashes', view: 'hearth', hit: [120, 384, 120, 76], say: 'Cold ashes. Nothing in them' },
-      { id: 'lantern', view: 'hearth', hit: [22, 120, 56, 104], say: 'A hanging lantern. No oil in it' },
+      { id: 'lantern', view: 'hearth', hit: [22, 120, 56, 104], say: 'A wall lantern. No oil in it' },
       // the door wall
       { id: 'coat', view: 'door', hit: [26, 102, 82, 236], moved: { after: 'coatDown', hit: [18, 485, 132, 47] },
         sayAfter: { coatDown: 'The coat, down on the floor. Its pocket clinks', doorKey: 'The coat, down on the floor. Its pockets are empty' } },
@@ -183,7 +183,7 @@ const LevelData = [
       // the shelves
       { id: 'oilSpot', view: 'shelves', hit: [254, 452, 60, 82], glint: [284, 480] },
       { id: 'tagSpot', view: 'shelves', hit: [40, 250, 280, 50], say: 'Price tags on the lamps. The pencil is too faint', sayAfter: { tags: 'Only the strings now. The tags are on your shelf: 2, 6, 0, 4' } },
-      { id: 'globes', view: 'shelves', hit: [40, 140, 280, 100], say: 'Glass lamps, all dark' },
+      { id: 'globes', view: 'shelves', hit: [40, 140, 280, 100], say: 'Glass lamps, all dark', sayAfter: { power: 'Glass lamps, all lit now' } },
       // the door
       { id: 'boxSpot', view: 'door', hit: [262, 200, 76, 104], sayAfter: { power: 'The fuse box. Every fuse in its place' } },
       { id: 'lock', view: 'door', hit: [164, 322, 47, 56], sayAfter: { power: 'The shutter is up. The lock wants its key' } },
@@ -196,7 +196,7 @@ const LevelData = [
         hints: ['Your candle is small. Something could give more light.', 'On the counter, at its left end.', 'Take the big lantern standing on the counter.'] },
       { id: 'fill', kind: 'combine', items: ['lantern', 'oil'], make: 'filled', say: 'You fill the tank',
         hints: ['The lantern needs fuel.', 'The lantern and the oil.', 'Tap the lantern, then the oil.'] },
-      { id: 'light', kind: 'combine', items: ['filled', 'candle'], make: 'lamp', say: 'The wick catches. Much more light',
+      { id: 'light', kind: 'combine', items: ['filled', 'candle'], make: 'lamp', say: 'Lit from the candle, then the candle blown out. Much more light',
         hints: ['The lantern needs a flame.', 'The lantern and the candle.', 'Tap the lantern, then the candle.'] },
       { id: 'tags', kind: 'take', spot: 'tagSpot', item: 'tags', beam: true, needs: ['light'], say: 'Faint pencil on the price tags: 2, 6, 0, 4',
         hints: ['Something faint wants a stronger light.', 'The tags hanging from the lamps on the shelves.', 'With the lantern lit, hold its light on the price tags.'] },
@@ -385,7 +385,7 @@ const LevelData = [
       { id: 'torchSpot', view: 'wings', hit: [150, 311, 62, 47], glint: [172, 336] },
       { id: 'drawer', view: 'wings', hit: [244, 329, 92, 47], say: 'A battery rolls about in the drawer', sayAfter: { battery: 'An empty drawer' }, moved: { after: 'drawer', hit: [238, 367, 104, 47] } },
       { id: 'batSpot', view: 'wings', hit: [254, 332, 72, 47], showAfter: 'drawer', glint: [290, 358] },
-      { id: 'mirror', view: 'wings', hit: [252, 176, 76, 116], say: 'A dressing mirror ringed with dead bulbs' },
+      { id: 'mirror', view: 'wings', hit: [252, 176, 76, 116], say: 'A dressing mirror ringed with dead bulbs', sayAfter: { board: 'A dressing mirror, its bulbs all lit' } },
       // the stage door
       { id: 'padSpot', view: 'exit', hit: [266, 240, 64, 96], go: 'pad', goAfter: 'board', goUntil: 'door', say: 'A keypad. Its display is dead: no power yet', sayAfter: { door: 'The keypad. The stage door is unlocked' } },
       { id: 'stageDoor', view: 'exit', hit: [112, 132, 136, 330] },
@@ -456,7 +456,7 @@ const LevelData = [
       { id: 'knifeSpot', view: 'cabinet', hit: [190, 456, 110, 60], showAfter: 'shutters', glint: [244, 488] },
       // the trapdoor wall
       { id: 'roundWin', view: 'hatch', hit: [136, 128, 88, 88], say: 'Rooftops in the rain. Far too high to climb' },
-      { id: 'trunk', view: 'hatch', hit: [10, 384, 126, 112], say: 'Old clothes and mothballs' },
+      { id: 'trunk', view: 'hatch', hit: [10, 384, 126, 112], say: 'A heavy trunk, shut fast. It smells of mothballs' },
       { id: 'trap', view: 'hatch', hit: [108, 468, 144, 80], sayAfter: { padlock: 'The padlock is off. No handle to lift the trapdoor by' } },
       { id: 'lockSpot', view: 'hatch', hit: [150, 504, 60, 50], go: 'padlock', hideAfter: 'padlock' },
       { id: 'board', view: 'hatch', hit: [252, 474, 66, 66], say: 'A loose board, lifted' },
@@ -473,7 +473,7 @@ const LevelData = [
         hints: ['The cabinet has five shutters, like the windows of a house.', 'The painting on the easel: which windows are lit?', 'Open shutters 1, 3 and 4; keep 2 and 5 shut.'] },
       { id: 'turps', kind: 'take', spot: 'turpsSpot', item: 'turps', needs: ['shutters'], say: 'A tin of turpentine. It sloshes',
         hints: ['The cabinet is open.', 'Inside the little cabinet.', 'Take the turpentine.'] },
-      { id: 'knife', kind: 'take', spot: 'knifeSpot', item: 'knife', needs: ['shutters'], say: 'A palette knife, thin and strong',
+      { id: 'knife', kind: 'take', spot: 'knifeSpot', item: 'knife', needs: ['shutters'], say: 'A palette knife, thin and stiff, its edge worn sharp',
         hints: ['The cabinet held two things.', 'Inside the little cabinet.', 'Take the palette knife.'] },
       { id: 'wet', kind: 'combine', items: ['rag', 'turps'], make: 'wetRag', say: 'You soak the rag. It smells sharp',
         hints: ['A dry rag won\u2019t shift old grime.', 'The rag and the turpentine.', 'Tap the rag, then the turpentine.'] },
@@ -592,10 +592,10 @@ const LevelData = [
       { id: 'holesSpot', view: 'sorting', hit: [24, 128, 192, 186], go: 'holes' },
       { id: 'lampSpot', view: 'sorting', hit: [276, 366, 47, 47], glint: [298, 391] },
       { id: 'bike', view: 'sorting', hit: [184, 380, 152, 122], say: 'A red post bike, parked for the night' },
-      { id: 'sack', view: 'sorting', hit: [36, 398, 138, 118], say: 'Letters for the morning. One is for Box 14' },
+      { id: 'sack', view: 'sorting', hit: [36, 398, 138, 118], say: 'A sack of letters for the morning, tied shut', sayAfter: { sack: 'Letters for the morning, tipped out. One is for Box 14' } },
       { id: 'keySpot', view: 'sorting', hit: [146, 503, 54, 47], showAfter: 'sack', glint: [172, 528] },
       ...[11, 12, 13, 14, 15, 16, 17, 18, 19].map((n, i) => ({ id: 'h' + n, view: 'holes', hit: [40 + (i % 3) * 96, 168 + Math.floor(i / 3) * 112, 88, 100],
-        ...(n === 14 ? { say: 'Box 14. Empty now', glint: [84, 328] } : { say: `Box ${n}. ${['Empty', 'Just string', 'An old postcard', '', 'Rubber bands', 'Empty', 'A bent spoon', 'Dust', 'A lost glove'][i]}` }) })),
+        ...(n === 14 ? { say: 'Box 14. Just the envelope now', glint: [84, 328] } : { say: `Box ${n}. ${['Empty', 'Just string', 'An old postcard', '', 'Rubber bands', 'Empty', 'A bent spoon', 'Dust', 'A lost glove'][i]}` }) })),
       // the yard door
       { id: 'poster', view: 'door', hit: [22, 156, 76, 104], say: 'A poster: KEEP LETTERS DRY' },
       { id: 'yardDoor', view: 'door', hit: [108, 120, 144, 380], say: 'A heavy door out to the yard' },
@@ -666,7 +666,7 @@ const LevelData = [
       { id: 'words', view: 'plate', hit: [60, 236, 240, 168], say: 'Engraved: TO OPEN, A\u00a0QUARTER TO FOUR' },
       { id: 'case', view: 'clocks', hit: [130, 400, 100, 86], sayAfter: { hang: 'The tall clock ticks. Its case stands open' } },
       { id: 'windSpot', view: 'clocks', hit: [148, 491, 64, 47], showAfter: 'hang', glint: [180, 515] },
-      { id: 'bell', view: 'clocks', hit: [22, 330, 90, 130], say: 'Watch cases on hooks, waiting for watches' },
+      { id: 'bell', view: 'clocks', hit: [22, 330, 90, 130], say: 'Old watches on hooks, waiting to be mended' },
       { id: 'cuckoo', view: 'clocks', hit: [250, 330, 90, 130], say: 'A cuckoo clock. The bird is asleep' },
       // the shop door
       { id: 'sign', view: 'door', hit: [20, 150, 82, 92], say: 'A sign: SORRY, WE ARE CLOSED' },
@@ -989,7 +989,7 @@ const LevelData = [
       // the door
       { id: 'noteSpot', view: 'door', hit: [24, 214, 82, 104], go: 'note' },
       { id: 'socket', view: 'door', hit: [258, 122, 70, 70], sayAfter: { bulb: 'The red safelight, glowing' } },
-      { id: 'frameSpot', view: 'door', hit: [226, 96, 58, 52] },
+      { id: 'frameSpot', view: 'door', hit: [196, 86, 60, 47] },   // the top of the door frame at its right end, clear of the safelight's socket,
       { id: 'keyhole', view: 'door', hit: [186, 318, 48, 60] },
       // the note, close
       { id: 'noteWords', view: 'note', hit: [40, 200, 280, 260], say: 'A note under bright scribble', sayAfter: { bulb: 'In the red light the scribble is gone: 4 6 1 9' } },
