@@ -154,6 +154,10 @@ function fitScene() {
     // a lock close-up on a phone on its side: the lock (and what is to tap there) fills the space between the side controls,
     // so its wheels and keys are big enough for a thumb
     // and in any close-up what is written or to tap there stays clear of the controls: shown smaller if it must
+    // a box stands whole above the caption, its lid open or shut
+    const Lb = LV(), sideB = boxSide(Lb, RUN().view);
+    if (sideB >= 0) { const bn = Box3D.bounds(sideB, 1), top = 8, bot = $('where').getBoundingClientRect().top - v.top - 50;
+      if (bot > top) { s = Math.min(s, (bot - top) / (bn[3] - bn[1])); oy = Math.min(Math.max(oy, top - bn[1] * s), bot - bn[3] * s); } }
     const lk = lockBounds(), nd = needBounds(), near = lk && nd ? [Math.min(lk[0], nd[0]), Math.min(lk[1], nd[1]), Math.max(lk[2], nd[2]), Math.max(lk[3], nd[3])] : lk || nd;
     if (near) {
       const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), lft = Math.max(rr($('pauseBtn')).right, z.hidden ? 0 : rr(z).right) - v.left + 8;
@@ -177,6 +181,16 @@ function fitScene() {
         if (top - need[1] * s + need[3] * s <= bot) oy = top - need[1] * s;
         else { s = Math.min(s, (bot - top) / (need[3] - need[1])); oy = top - need[1] * s; }
       }
+    }
+    // a box, its lid open or shut, stands whole between the clock and two lines of caption above the view's name, and
+    // within the screen's width: smaller where it must be (a narrow phone), lowered or raised to fit
+    const L = LV(), side = boxSide(L, RUN().view);
+    if (side >= 0) {
+      const bn = Box3D.bounds(side, 1), top = c + 6,   // open or shut, the box keeps its size: fitted with its lid open
+        bot = $('where').getBoundingClientRect().top - v.top - (w < 340 ? 78 : 50);   // three lines of caption on a narrow phone
+      s = Math.min(s, (w - 8) / (bn[2] - bn[0]), (bot - top) / (bn[3] - bn[1]));
+      oy = Math.min(Math.max(oy, top - bn[1] * s), bot - bn[3] * s);
+      ox = Math.min(Math.max((w - VW * s) / 2, 4 - bn[0] * s), w - 4 - bn[2] * s);
     }
     pw = VW * s;
   }

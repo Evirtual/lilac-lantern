@@ -138,6 +138,15 @@ const Box3D = (() => {
   }
   // a point of a face's drawing (side i), or of the shut lid's top as the old flat view drew it (the trapezoid 66..294 at
   // y 150 to 50..310 at y 226), where the box at rest shows it
+  // what of the picture the box takes at rest on a side, open lid included: [x0, y0, x1, y1] (the picture is fitted round it)
+  function bounds(side, lidOpen = 0) {
+    const w = RECT[2], h = RECT[3], o = 5, th = 12, a = LIDA * Math.PI / 180, pts = [];
+    for (const x of [-w / 2 - o, w / 2 + o]) for (const z of [-D / 2 - o, D / 2 + o]) { pts.push([x, h / 2 + 41, z]); pts.push([x, -h / 2 - th, z]); }
+    if (lidOpen) for (const x of [-w / 2 - o, w / 2 + o]) for (const zz of [D / 2 + o, -D / 2]) {
+      const y0 = -h / 2 - th, dz = zz + D / 2; pts.push([x, -h / 2 + (y0 + h / 2) * Math.cos(a) - dz * Math.sin(a), -D / 2 + (y0 + h / 2) * Math.sin(a) + dz * Math.cos(a)]); }
+    const q = pts.map(p => proj(p, rest(side)));
+    return [Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))];
+  }
   function boxPoint(side, [x, y], theta = rest(side), lidOpen = 0) {
     if (y < RY && !lidOpen) {
       const t = Math.max(0, Math.min(1, (y - 150) / 76)), u = (x - (66 - 16 * t)) / (228 + 32 * t), o = 5, LW = W + 2 * o, LD = D + 2 * o;
@@ -214,6 +223,6 @@ const Box3D = (() => {
 .bx-plane.bx-both{backface-visibility:visible}
 .bx-plane svg,.bx-foot svg{display:block;width:100%;height:100%}
 .bx-shade{position:absolute;inset:0;background:#000;opacity:0;will-change:opacity}`;
-  return { create, flat, boxPoint, hitPath, rest, RECT, D, CAM, SIDES, STYLE };
+  return { create, flat, bounds, boxPoint, hitPath, rest, RECT, D, CAM, SIDES, STYLE };
 })();
 if (typeof module !== 'undefined') module.exports = Box3D;
