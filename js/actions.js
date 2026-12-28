@@ -10,6 +10,14 @@
 const Actions = (() => {
   const A = {
     inn: {
+      // the candle's flame brought close to the lower panes and moved slowly along them: in its light, scratches in the glass
+      // catch and read O W L; then it is stood on the sill below them, still lit
+      pane: {
+        pivot: [24, 14], size: 1, dur: 2600, arrive: .22, contact: .12, then: 'stay',
+        keys: [{ t: 0, at: [150, 290] }, { t: .12, at: [112, 276] }, { t: .35, at: [128, 274] }, { t: .55, at: [146, 273] }, { t: .72, at: [160, 276] }, { t: .9, at: [152, 296] }, { t: 1, at: [150, 300] }],
+        parts: { owl: { origin: [130, 262], dur: 2100, ease: 'linear', k: [[0, 'none', 0], [.5, 'none', .7], [.8, 'none', 1], [1, 'none', 1]] },
+          candleDown: { origin: [150, 310], dur: 2100, k: [[0, 'none', 0], [.97, 'none', 0], [1, 'none', 1]] } },
+      },
       // the poker, held up by its handle, its hook end goes up behind the coat's hanging loop on the peg, catches it, lifts it
       // off the peg; the coat drops to the floor in a heap, and the poker is laid down beside it
       coatDown: {
@@ -66,6 +74,11 @@ const Actions = (() => {
         g3: { origin: [98, 304], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(210deg)'], [1, 'none']] },
         oil: { origin: [0, 0], dur: 500, k: [[0, 'none', 0], [1, 'none', 1]] } },
     },
+    // the loupe held close over the engraved plate and moved along its lines, reading; then the close look through it
+    engrave: {
+      pivot: [19, 19], size: 1.25, dur: 2200, arrive: .25, contact: .95, then: 'shelf',
+      keys: [{ t: 0, at: [166, 362] }, { t: .2, at: [194, 363] }, { t: .4, at: [166, 371] }, { t: .6, at: [194, 371] }, { t: .8, at: [168, 379] }, { t: 1, at: [192, 379] }],
+    },
     // the case's glass door swings open on its left hinge; the pendulum goes in and its hook drops onto the bracket; it is
     // given a push and swings; the glass shuts; then, the clock going, the lower door's catch lets go and it swings open
     hang: {
@@ -93,6 +106,44 @@ const Actions = (() => {
       parts: { grilleDown: { origin: [60, 500], dur: 2600, k: [[0, 'none', 0], [.975, 'none', 0], [1, 'none', 1]] },
         driverDown: { origin: [168, 514], dur: 2600, k: [[0, 'none', 0], [.99, 'none', 0], [1, 'none', 1]] } },
     },
+  };
+  A.observatory = {
+    // the crank in the wheel's hub is wound round (the turn in app.js); the wheel turns with it, the chain runs, and up in the
+    // dome the shutter slides aside off the slit
+    dome: {
+      pivot: [10, 36], size: 1.2, dur: 2600, arrive: .25, contact: .15, then: 'stay',
+      keys: [{ t: 0, at: [96, 270], r: -30 }, { t: .15, at: [68, 294], r: 0 }, { t: .36, at: [68, 294], r: 180 }, { t: .57, at: [68, 294], r: 360 }, { t: .78, at: [68, 294], r: 540 }, { t: 1, at: [68, 294], r: 720 }],
+      parts: { wheel: { origin: [68, 294], dur: 1660, ease: 'linear', k: [[0, 'rotate(-720deg)'], [1, 'none']] }, crankIn: { origin: [68, 294], dur: 1680, k: [[0, 'none', 0], [.98, 'none', 0], [1, 'none', 1]] } },
+      ghost: { shutter: { origin: [73, 102], dur: 1660, k: [[0, 'none'], [.95, 'translateX(-78px)'], [1, 'translateX(-78px)', 0]] } } },
+  };
+  // a pin (or needle) pushed straight into a pinhole on a face that looks at you: its tip at the hole, then in, so less and less
+  // of it shows; a click inside; drawn out again
+  const poke = ([x, y]) => ({
+    pivot: [10, 38], size: 1.3, dur: 1700, arrive: .3, contact: .55,
+    keys: [{ t: 0, at: [x + 22, y - 22] }, { t: .3, at: [x, y] }, { t: .5, at: [x, y], k: .55 }, { t: .55, at: [x, y], k: .5 }, { t: .62, at: [x, y], k: .56 }, { t: .8, at: [x, y], k: 1 }, { t: 1, at: [x + 20, y - 20], o: 0 }],
+  });
+  A.moonbox = {
+    poke: poke([180, 276]),
+    // the blue lens set into the empty bezel: it comes face on, presses home, and is the eye's glass from then on
+    eye: { pivot: [24, 24], size: 2.72, dur: 1500, arrive: .3, contact: .7,
+      keys: [{ t: 0, at: [180, 250], r: -14, k: .85 }, { t: .45, at: [180, 296], r: 0, k: 1.05 }, { t: .7, at: [180, 296], k: 1 }, { t: .78, at: [180, 296], k: 1, o: 0 }, { t: 1, at: [180, 296], o: 0 }] },
+  };
+  A.hive = { poke: Object.assign(poke([180, 300]), { pivot: [10, 40] }) };
+  A.compass = {
+    // the coin turned edge on and set in the screw's wide slot; turned, the screw with it, three quarters and more; the screw
+    // comes loose and the plate swings away on its hinge
+    plate: { whole: true, pivot: [24, 24], size: 1, dur: 2800, arrive: .25, contact: .2,
+      tool: { whole: { origin: [24, 24], k: [[0, 'none'], [.18, 'scaleY(.16)'], [.86, 'scaleY(.16)'], [1, 'none']] } },
+      keys: [{ t: 0, at: [180, 300] }, { t: .2, at: [180, 332] }, { t: .4, at: [180, 332], r: 90 }, { t: .6, at: [180, 332], r: 180 }, { t: .8, at: [180, 332], r: 270 }, { t: .9, at: [180, 318], r: 270 }, { t: 1, at: [196, 298], r: 270, o: 0 }],
+      ghost: { screwHead: { origin: [180, 332], dur: 2000, ease: 'linear', k: [[0, 'none'], [.63, 'rotate(270deg) scale(1.06)'], [.7, 'rotate(270deg) scale(1.1)', 0], [1, 'none', 0]] },
+        plateShut: { origin: [100, 332], dur: 2000, k: [[0, 'none'], [.66, 'none'], [1, 'scaleX(-.1)', .4]] } },
+      parts: { plateEdge: { origin: [92, 332], dur: 2000, k: [[0, 'none', 0], [.94, 'none', 0], [1, 'none', 1]] } } },
+  };
+  A.starbox = {
+    // the cloth wiped over the soot in strokes, left to right and back, lower each time; the soot comes away a stroke at a time
+    sky: { pivot: [24, 26], size: 1.4, dur: 2600, arrive: .2, contact: .05,
+      keys: [{ t: 0, at: [96, 268] }, { t: .18, at: [264, 266], r: 8 }, { t: .34, at: [96, 304], r: -8 }, { t: .52, at: [264, 316], r: 8 }, { t: .7, at: [96, 352], r: -8 }, { t: .88, at: [264, 370], r: 6 }, { t: 1, at: [270, 360], o: 0 }],
+      ghost: { soot: { origin: [180, 317], dur: 2000, ease: 'linear', k: [[0, 'none', 1], [.22, 'none', .75], [.45, 'none', .5], [.68, 'none', .28], [.9, 'none', .08], [1, 'none', 0]] } } },
   };
   // scissors drawn open-able: two blades, each with its ring, crossing at the screw (26, 24); the blades point right
   const SCISSORS = '<g data-tp="a"><circle cx="11" cy="17" r="6" fill="none" stroke="#c8402a" stroke-width="3"/><path d="M16 20l26 10" stroke="#9aa4ae" stroke-width="3" stroke-linecap="round"/></g>'

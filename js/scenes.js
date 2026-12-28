@@ -92,8 +92,8 @@ const Scenes = (() => {
         + R(164, 132, 6, 192, '#2a180c') + R(94, 224, 146, 6, '#2a180c') + R(78, 330, 178, 12, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(78, 341, 178, 3, '#0007');
       // the letters scratched in the glass, once a flame is held to it
       // the candle you held to it is left on the sill, still lit; the letters show in the lower panes, in its light
-      if (lit) s += glow(150, 290, 100, 'Candle', .85) + '<g filter="url(#fChalk)">' + [['O', 109], ['W', 130], ['L', 151]].map(([c, x]) => T(x, 262, 22, '#fff8e0', c, 'font-family="Georgia,serif" opacity=".85"')).join('') + '</g>';
-      if (lit) s += shadow(150, 331, 16, 3, .5) + item('candle', 150, 310, 1);
+      if (lit) s += '<g data-mv="owl">' + glow(150, 290, 100, 'Candle', .85) + '<g filter="url(#fChalk)">' + [['O', 109], ['W', 130], ['L', 151]].map(([c, x]) => T(x, 262, 22, '#fff8e0', c, 'font-family="Georgia,serif" opacity=".85"')).join('') + '</g></g>';
+      if (lit) s += '<g data-mv="candleDown">' + shadow(150, 331, 16, 3, .5) + item('candle', 150, 310, 1) + '</g>';
       // curtains on a brass rod
       s += R(54, 110, 226, 5, 'url(#gGold)', 'rx="2"') + C(54, 112, 5, 'url(#gGold)') + C(280, 112, 5, 'url(#gGold)')
         + P('M58 114h34c-4 70 6 150-2 236H52c8-86-2-166 6-236z', 'url(#gCurt)', 'filter="url(#fCloth)"')
@@ -770,10 +770,11 @@ const Scenes = (() => {
         s += P('M140 262v16M135 266h10M133 274c2 5 12 5 14 0', 'none', 'stroke="#3a2410" stroke-width="1.6" stroke-linecap="round"') + C(140, 260, 2.2, 'none', 'stroke="#3a2410" stroke-width="1.4"')   // the start, an anchor in the chart's own ink
            + P('M244 262l5 14h-10z', '#3a2410') + T(244, 284, 9, '#3a2410', 'N', 'font-family="Georgia,serif"');
         // the plate, swung open on its hinge: seen edge-on at the side
-        s += shadow(96, 420, 14, 4, .5) + P('M84 246l16 6v160l-16 8z', 'url(#gBrassBody)') + P('M84 246l16 6v160l-16 8z', 'none', 'stroke="#5a3e10" stroke-width="1.5"');
+        s += '<g data-mv="plateEdge">' + shadow(96, 420, 14, 4, .5) + P('M84 246l16 6v160l-16 8z', 'url(#gBrassBody)') + P('M84 246l16 6v160l-16 8z', 'none', 'stroke="#5a3e10" stroke-width="1.5"') + '</g>';
       } else {
-        s += shadow(180, 418, 80, 6, .5) + R(100, 252, 160, 160, 'url(#gBrassBody)', 'rx="6"') + R(100, 252, 160, 160, '#000', 'rx="6" filter="url(#fGrain)"') + R(108, 260, 144, 144, 'none', 'rx="4" stroke="#5a3e10" stroke-width="2"')
-          + C(...HOLE.compass.plate.at, 14, 'url(#gBrassRim)') + R(HOLE.compass.plate.at[0] - 12, HOLE.compass.plate.at[1] - 2, 24, 4, '#3a2410', 'rx="2"') + T(180, 290, 11, '#5a3e10', 'SHIP\u2019S CHART', 'letter-spacing="2.5" font-family="Georgia,serif"');
+        s += '<g data-mv="plateShut">' + shadow(180, 418, 80, 6, .5) + R(100, 252, 160, 160, 'url(#gBrassBody)', 'rx="6"') + R(100, 252, 160, 160, '#000', 'rx="6" filter="url(#fGrain)"') + R(108, 260, 144, 144, 'none', 'rx="4" stroke="#5a3e10" stroke-width="2"')
+          + T(180, 290, 11, '#5a3e10', 'SHIP\u2019S CHART', 'letter-spacing="2.5" font-family="Georgia,serif"') + '</g>'
+          + '<g data-mv="screwHead">' + C(...HOLE.compass.plate.at, 14, 'url(#gBrassRim)') + R(HOLE.compass.plate.at[0] - 12, HOLE.compass.plate.at[1] - 2, 24, 4, '#3a2410', 'rx="2"') + '</g>';
       }
       return chestScene(st, s);
     },
@@ -1681,7 +1682,7 @@ const Scenes = (() => {
       // under the soot nothing of the pattern is drawn at all: only the wipe shows it
       if (clean) st.L.sky.forEach((on, i) => { if (on) s += Art.starPath(124 + (i % 3) * 56, 270 + Math.floor(i / 3) * 46, 16, 7, 5, 0) + glow(124 + (i % 3) * 56, 270 + Math.floor(i / 3) * 46, 26, 'Warm', .5); });
       if (clean) s += Ln(124, 270, 236, 270, '#ffe08a', 1, 'stroke-opacity=".35" stroke-dasharray="3 4"') + Ln(124, 362, 180, 270, '#ffe08a', 1, 'stroke-opacity=".3" stroke-dasharray="3 4"') + Ln(236, 362, 180, 270, '#ffe08a', 1, 'stroke-opacity=".3" stroke-dasharray="3 4"');
-      if (!clean) s += R(72, 244, 216, 146, '#1a1410', 'rx="4" filter="url(#fFuzz)" opacity=".96"') + R(72, 244, 216, 146, '#2a2418', 'rx="4" filter="url(#fGrain)"');
+      if (!clean) s += '<g data-mv="soot">' + R(72, 244, 216, 146, '#1a1410', 'rx="4" filter="url(#fFuzz)" opacity=".96"') + R(72, 244, 216, 146, '#2a2418', 'rx="4" filter="url(#fGrain)"') + '</g>';
       s += R(72, 244, 216, 146, 'url(#gGlass)', 'rx="4"');
       // the star-shaped keyhole
       s += C(180, 434, 26, 'url(#gGold)') + C(180, 434, 22, '#2a1a04') + P(Art.starPath(180, 434, 15, 6.4, 5, 0).match(/d="([^"]+)"/)[1], '#05060e');
@@ -1922,13 +1923,13 @@ const Scenes = (() => {
         + [-80, 20, 96, 264, 340, 440].map(x => P('M' + x + ' 210Q' + f(180 + (x - 180) * .7) + ' 90 ' + f(180 + (x - 180) * .45) + ' 0', 'none', 'stroke="#120a06" stroke-width="3" stroke-opacity=".8"')).join('');
       if (open) s += R(18, 0, 110, 204, 'url(#gNight)') + [[30, 96], [64, 104], [110, 92], [44, 140], [98, 128], [116, 176], [30, 186], [74, 188]].map(([x, y]) => C(x, y, 1.2, '#fff', 'opacity=".9"')).join('')
         + moon('crescent', 72, 152, 16, '#f4efd8', '#0e1636') + R(-60, 0, 76, 204, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(-60, 0, 76, 204, '#000', 'opacity=".45"');   // the shutter, slid aside
-      else s += R(18, 0, 110, 204, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(18, 0, 110, 204, '#000', 'opacity=".3"') + [60, 110, 160].map(y => Ln(18, y, 128, y, '#120a06', 2)).join('');
+      else s += '<g data-mv="shutter">' + R(18, 0, 110, 204, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(18, 0, 110, 204, '#000', 'opacity=".3"') + [60, 110, 160].map(y => Ln(18, y, 128, y, '#120a06', 2)).join('') + '</g>';
       s += R(14, 0, 5, 206, 'url(#gGold)') + R(127, 0, 5, 206, 'url(#gGold)') + R(0, 204, W, 10, 'url(#gIron)') + R(0, 213, W, 3, '#0008');
       // the dome wheel on the wall, its chain up to the rail; the square socket at its hub takes a crank
-      s += Ln(68, 258, 68, 214, '#4a4e56', 3, 'stroke-dasharray="4 2"') + shadow(72, 300, 38, 36, .4) + C(68, 294, 34, 'none', 'stroke="#2a2e34" stroke-width="9"') + C(68, 294, 34, 'none', 'stroke="#6a7078" stroke-width="3"')
-        + [0, 60, 120].map(a => { const c = Math.cos(a * Math.PI / 180) * 32, n = Math.sin(a * Math.PI / 180) * 32; return Ln(68 - c, 294 - n, 68 + c, 294 + n, '#3a3e44', 4); }).join('')
+      s += Ln(68, 258, 68, 214, '#4a4e56', 3, 'stroke-dasharray="4 2"') + shadow(72, 300, 38, 36, .4) + '<g data-mv="wheel">' + C(68, 294, 34, 'none', 'stroke="#2a2e34" stroke-width="9"') + C(68, 294, 34, 'none', 'stroke="#6a7078" stroke-width="3"')
+        + [0, 60, 120].map(a => { const c = Math.cos(a * Math.PI / 180) * 32, n = Math.sin(a * Math.PI / 180) * 32; return Ln(68 - c, 294 - n, 68 + c, 294 + n, '#3a3e44', 4); }).join('') + '</g>'
         + C(...HOLE.observatory.dome.at, 12, 'url(#gSteel)') + R(HOLE.observatory.dome.at[0] - 6, HOLE.observatory.dome.at[1] - 6, 12, 12, '#14161a', 'rx="1"');
-      if (open) s += seat('crank', HOLE.observatory.dome.at, HOLE.observatory.dome.s, HOLE.observatory.dome.rot);
+      if (open) s += '<g data-mv="crankIn">' + seat('crank', HOLE.observatory.dome.at, HOLE.observatory.dome.s, HOLE.observatory.dome.rot) + '</g>';
       // the telescope on its iron pier, aimed up at the slit
       s += shadow(226, 500, 48, 7) + E(226, 497, 40, 7, '#1a1c20') + P('M212 300h28l10 196h-48z', 'url(#gIron)') + P('M212 300h6l-6 196h-10z', '#fff', 'opacity=".08"') + C(226, 296, 15, 'url(#gIron)');
       s += '<g transform="translate(' + SCOPE[0] + ' ' + SCOPE[1] + ') rotate(' + SCOPE[2] + ')">' + R(-100, -6, 26, 12, '#2a2e34', 'rx="2"') + R(-104, -8, 6, 16, '#14161a', 'rx="2"')

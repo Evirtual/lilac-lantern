@@ -496,7 +496,9 @@ const anim = (el, kf, o) => Promise.race([el.animate(kf, o).finished.catch(() =>
 // the size it is drawn there, and does what it does: a key goes in and turns, a rag wipes, scissors snip, a needle pokes.
 // Only then does the room show what changed. With reduced motion (or the tests' fast mode) the room just changes.
 const ACTS = {
-  turn: [[0, ''], [.45, ' scale(.8)'], [1, ' scale(.8) rotate(90deg)'], 460],   // a winder or crank: on round, clockwise
+  // a winder, crank, knob or coin: wound round, clockwise, a half turn at a time with a moment to grip again between, and
+  // left a quarter on from where it started, as the room draws it
+  turn: [[0, ''], [.14, ' scale(.8)'], [.34, ' scale(.8) rotate(180deg)'], [.42, ' scale(.8) rotate(180deg)'], [.62, ' scale(.8) rotate(360deg)'], [.7, ' scale(.8) rotate(360deg)'], [1, ' scale(.8) rotate(450deg)'], 1250],
   unlock: [[0, ''], [.3, ' scale(.8)'], [.65, ' scale(.8) rotate(-90deg)'], [1, ' scale(.8)'], 620],   // a key: lined up with the slot it goes in, turns a quarter and back, and hangs
   place: [[0, ' translateY(-10px)'], [.6, ' translateY(3px) scale(.96)'], [1, ''], 260],
   wipe: [[0, ''], [.2, ' translateX(-16px) rotate(-10deg)'], [.45, ' translateX(16px) rotate(10deg)'], [.7, ' translateX(-12px) rotate(-6deg)'], [1, ''], 600],
@@ -583,6 +585,7 @@ async function perform(A, it, change) {
   const f = flyer(it, 0, 0, w); f.style.transformOrigin = `${px * 100}% ${py * 100}%`;
   // a tool with moving parts (blades that open and close, a can that drips) is drawn by the action, its parts named
   if (A.draw) f.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true" style="overflow:visible">${A.draw}</svg>`;
+  else if (A.whole) { const sv = f.querySelector('svg'); sv.innerHTML = `<g data-tp="whole">${sv.innerHTML}</g>`; }   // the tool's whole drawing moves as one part: a coin turned edge-on
   else if (A.add) { const sv = f.querySelector('svg'); sv.style.overflow = 'visible'; sv.insertAdjacentHTML('beforeend', A.add); }   // a drop at a spout, a spark at a match head
   const icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; slot.classList.remove('held');
   // where it goes in: a part of the room it passes behind (into a gap, a hole, under a flap), a path with that region cut out
@@ -701,14 +704,17 @@ async function tapSpot(id) {
     case 'open': case 'use': {
       // a step with its own movement (js/actions.js): the tool, or the hand, does it, and the room answers at the touch
       const A = Actions.of(L.id, r.step.id);
-      if (A) {
+      if (A && !A.old) {
         busy = true; await perform(A, r.kind === 'use' ? r.step.item : null, () => { SND.open(); drawAll(); }); busy = false;
         if (r.step.show) { busy = true; await moveTo(r.step.show, 'in', mid); busy = false; cap(r.text); save(); return; }
         cap(r.text); break;
       }
       let fin = null; if (r.kind === 'use' && r.step.item) { busy = true; fin = await useFx(r.step.item, sp, r.step.act, r.step.keep, onScreen(Scenes.useAt(L, r.step.id))); }
       if (fin && !fin.stays) { await fin(); fin = null; }
-      SND.open(); drawAll(); busy = false; const gone = fin && fin();
+      // the tool flies and turns as before (A.old), and the room's parts answer it: a wheel turning with its crank
+      if (A) { const g0 = fin && fin(); fin = null; await Promise.all([answer(A, () => { SND.open(); drawAll(); }), g0]); busy = false; }
+      else { SND.open(); drawAll(); busy = false; }
+      const gone = fin && fin();
       // a use that lets you see something takes you close: the clue is in the picture, the caption only repeats it. The thing
       // used is gone from the room first, so it never hangs over the close-up
       if (r.step.show) { busy = true; await gone; await moveTo(r.step.show, 'in', mid); busy = false; cap(r.text); save(); return; }
