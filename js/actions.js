@@ -123,6 +123,8 @@ const Actions = (() => {
     keys: [{ t: 0, at: [x + 22, y - 22] }, { t: .3, at: [x, y] }, { t: .5, at: [x, y], k: .55 }, { t: .55, at: [x, y], k: .5 }, { t: .62, at: [x, y], k: .56 }, { t: .8, at: [x, y], k: 1 }, { t: 1, at: [x + 20, y - 20], o: 0 }],
   });
   A.moonbox = {
+      // the pale panel slides away to the right, along its grooves, into the slit in the lacquer (clip: seen only this side of it)
+      slide: { ghost: { panel: { origin: [112, 262], dur: 800, ease: 'cubic-bezier(.4,0,.2,1)', clip: [112, 256, 136, 142], k: [[0, 'none'], [.12, 'translateX(-3px)'], [1, 'translateX(136px)']] } } },
     poke: poke([180, 276]),
     // the blue lens set into the empty bezel: it comes face on, presses home, and is the eye's glass from then on
     eye: { pivot: [24, 24], size: 2.72, dur: 1500, arrive: .3, contact: .7,

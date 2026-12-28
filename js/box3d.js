@@ -225,8 +225,13 @@ const Box3D = (() => {
         for (const e of els) if (e._p.drawer && !was.has(e._p.drawer)) e.animate([{ transform: mat({ ...e._p, o: add(e._p.o, e._p.shut) }) }, { transform: mat(e._p) }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' });
         if (!lid0 && lidA) lidG.animate([{ transform: 'none' }, { transform: `rotateX(${lidA.toFixed(1)}deg)` }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' });
       }
-      feet = feetOf(spec, s).map(f => { const el = div('bx-foot', box), r = f.r; css(el, { width: px(2 * r), height: px(2 * r) }); el.innerHTML = f.svg; return { el, c: f.c, r }; });
+      const had = new Set(feet.map(f => f.key)), first = !feet.length && !was;
+      feet = feetOf(spec, s).map(f => { const el = div('bx-foot', box), r = f.r; css(el, { width: px(2 * r), height: px(2 * r) }); el.innerHTML = f.svg; return { el, c: f.c, r, key: f.key }; });
       pose();
+      // something that comes off the box (a foot turned loose) goes from where it was to where it lies, with a little hop
+      if (!still && !first) for (const f of feet) if (f.key && !had.has(f.key)) { const src = feetOf(spec, s).find(q => q.key === f.key)?.from; if (!src) continue;
+        const to = f.c.slice(), t0 = performance.now(), step = now => { const u = Math.min(1, (now - t0) / 700), e = 1 - (1 - u) ** 3; f.c = [0, 1, 2].map(j => src[j] + (to[j] - src[j]) * e); f.c[1] -= Math.sin(u * Math.PI) * 14; pose(); if (u < 1) requestAnimationFrame(step); };
+        requestAnimationFrame(step); }
     }
     function pose() {
       box.style.transform = `scale3d(${CAM.s},${CAM.s},${CAM.s}) rotateX(${-CAM.pitch}deg) rotateY(${theta.toFixed(2)}deg)`;

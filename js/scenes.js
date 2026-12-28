@@ -403,8 +403,8 @@ const Scenes = (() => {
         + R(118, 380, 118, 8, '#2a1a3a') + R(118, 380, 118, 2, '#fff', 'opacity=".1"')   // a little ledge at the bottom of the hollow
         + (done(st, 'pin') ? '' : shadow(180, 381, 36, 2.4, .7) + Ln(146, 378, 212, 376, '#d6a94a', 2.6) + C(214, 376, 4, '#e8c86a') + C(146, 378, 1.6, '#fff', 'opacity=".6"'))
         + R(236, 262, 12, 130, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(236, 262, 12, 130, '#000', 'opacity=".25"');
-      else s += R(112, 262, 136, 130, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(112, 262, 136, 130, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
-        + R(112, 262, 4, 130, '#fff', 'opacity=".12"') + moon('full', 180, 327, 22, '#e8dcb8', '#000');
+      else s += '<g data-mv="panel">' + R(112, 262, 136, 130, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(112, 262, 136, 130, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
+        + R(112, 262, 4, 130, '#fff', 'opacity=".12"') + moon('full', 180, 327, 22, '#e8dcb8', '#000') + '</g>';
       s += R(248, 258, 4, 138, '#05040a');   // the slit it slides into
       return boxScene(st, 'left', s);
     },
@@ -2399,7 +2399,7 @@ const Scenes = (() => {
       return { top: st => A.top(b(st)), under: st => A.under(b(st)), lidEdge: (i, st) => A.lidEdge(i, b(st)), inside: st => A.inside(b(st)), innerWall: (i, st) => A.innerWall(i, b(st)),
         lidOpen: st => done(st, 'phases') ? 1 : 0, feet: { ...A.feet, svg: (i, st) => A.feet.svg(i, b(st)), gone: (i, st) => A.feet.gone(i, b(st)),
           // the turned foot lies on its side by its stub, hollow towards you, the crescent bow in it till you take it
-          extra: st => done(st, 'foot') ? [{ c: [134, 139, 120], r: 19, svg: '<svg viewBox="-20 -20 40 40">' + C(0, 0, 18, 'url(#gBrassRim)') + E(-6, -7, 7, 4, '#fff', 'opacity=".3"') + C(3, 2, 9, '#140a02') + C(3, 2, 9, 'none', 'stroke="#3a2508" stroke-width="1.4"')
+          extra: st => done(st, 'foot') ? [{ c: [134, 139, 120], from: [100, 139, 98], key: 'mbFoot', r: 19, svg: '<svg viewBox="-20 -20 40 40">' + C(0, 0, 18, 'url(#gBrassRim)') + E(-6, -7, 7, 4, '#fff', 'opacity=".3"') + C(3, 2, 9, '#140a02') + C(3, 2, 9, 'none', 'stroke="#3a2508" stroke-width="1.4"')
             + (done(st, 'bow') ? '' : P('M6 -6A10 10 0 1 0 6 12A12 12 0 0 1 6 -6z', 'url(#gGold)', 'stroke="#6a4a10" stroke-width=".8" transform="translate(-1 -2) scale(.8)"')) + C(0, 0, 18, 'none', 'stroke="#3a2508" stroke-width="1"') + '</svg>' }] : [] }, defs: A.defs }; },
     compass: () => ({ top: () => lid3({ paint: 'url(#gWoodLt)', fx: 'filter="url(#fWood)"', motif: [73, 197].map(x => R(x - 8, 0, 16, LD3, 'url(#gGold)')).join('') }), under: () => R(0, 0, LW3, LD3, '#2a1208'),
       lidEdge: () => edge3('url(#gWood)', 'url(#gGold)', 'filter="url(#fWood)"'), ...in3('#2a1208', 'url(#gWoodLt)'), lidOpen: st => done(st, 'lidDial') ? 1 : 0 }),

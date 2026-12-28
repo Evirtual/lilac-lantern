@@ -618,11 +618,15 @@ function answer(A, change) {
     const g = e.cloneNode(true); g.dataset.mv = e.dataset.mv;
     const pl = B3 && e.closest('.bx-plane'); if (pl) { g._pl = [...B3.host.querySelectorAll('.bx-plane')].indexOf(pl); g._w = g; return g; }   // on the box: put back in its face, once it is drawn anew
     const m = sc0.getScreenCTM().inverse().multiply(e.parentNode.getScreenCTM());
-    const w = document.createElementNS('http://www.w3.org/2000/svg', 'g'); w.setAttribute('transform', `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map(n => +n.toFixed(4)).join(' ')})`); w.append(g); g._w = w; return g; });
+    const w = document.createElementNS('http://www.w3.org/2000/svg', 'g'); w.setAttribute('transform', `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map(n => +n.toFixed(4)).join(' ')})`); w.append(g); g._w = w; return g; })
+    .map(g => { const c = A.ghost[g.dataset.mv].clip; if (!c) return g;   // it goes into a slit: seen only on this side of it
+      const id = 'mvc' + Math.random().toString(36).slice(2, 8), cg = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      cg.innerHTML = `<clipPath id="${id}"><rect x="${c[0]}" y="${c[1]}" width="${c[2]}" height="${c[3]}"/></clipPath>`; cg.setAttribute('clip-path', `url(#${id})`);
+      if (g._w === g) { cg.append(g); g._w = cg; } else { g._w.append(cg); cg.append(g); } return g; });
   change();
   if (still()) return Promise.resolve();
   const sc = $('scene'), all = [], kf = o => o.k.map(([t, tr, op]) => ({ offset: t, transform: tr || 'none', opacity: op == null ? 1 : op }));
-  for (const g of olds) { const o = A.ghost[g.dataset.mv]; g.removeAttribute('data-mv'); if (g._pl != null) { const pl = B3 && B3.host.querySelectorAll('.bx-plane')[g._pl]; if (!pl) continue; pl.querySelector('svg').append(g); } else sc.append(g._w); g.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
+  for (const g of olds) { const o = A.ghost[g.dataset.mv]; g.removeAttribute('data-mv'); if (g._pl != null) { const pl = B3 && B3.host.querySelectorAll('.bx-plane')[g._pl]; if (!pl) continue; pl.querySelector('svg').append(g._w); } else sc.append(g._w); g.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
     all.push(anim(g, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'forwards' }).then(() => g._w.remove())); }
   for (const e of mvAll()) { const o = A.parts && A.parts[e.dataset.mv]; if (!o) continue; e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
     all.push(anim(e, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'backwards' }).then(() => { e.style.transformOrigin = ''; if (!e.getAttribute('style')) e.removeAttribute('style'); })); }
