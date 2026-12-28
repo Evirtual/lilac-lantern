@@ -241,7 +241,9 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 @keyframes drawIn{from{transform:translateX(-100%)}}
 .dhd{flex:none;display:flex;align-items:center;justify-content:space-between;padding:20px 18px 14px}
 .dhd h2{margin:0;font:400 22px Bungee,sans-serif;color:var(--acc2)}
-.x{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#ffffff0b;color:var(--acc2);font-size:26px;line-height:1}
+/* the close cross is drawn, not a × in the font: a glyph sits a little off the middle of its box at some phone text sizes */
+.x{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#ffffff0b;color:var(--acc2);font-size:0;line-height:0}
+.x::before,.x::after{content:'';grid-area:1/1;width:18px;height:2.4px;border-radius:2px;background:currentColor;transform:rotate(45deg)}.x::after{transform:rotate(-45deg)}
 .tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 14px;border-bottom:1px solid #ffffff14}
 .tab{padding:11px 0;border-radius:12px;font:600 15px Rubik,sans-serif;color:var(--dim);border:1px solid transparent}
 .tab[aria-selected="true"]{color:#fff;background:#ffffff10;border-color:var(--line)}
