@@ -252,12 +252,14 @@ function leafPose(t) {
   if (how === 'slide') return { origin: '0 0', clip: ins(x0 + far * k * t), transform: `translateX(${-far * k * t}px)` };
   // a hatch in the floor: cut as the floor draws it, narrowing towards the vanishing point
   const nar = (dw / 2) * (1 - (dy - 250) / (dy + dh - 250)) * k;
-  if (how === 'lift') return { origin: `${vx}px ${vy}px`, clip: `polygon(${x0 + nar}px ${y0}px, ${x1 - nar}px ${y0}px, ${x1}px ${y1}px, ${x0}px ${y1}px)`, transform: P + `translateY(${y0 - vy}px) rotateX(${far * t}deg) translateY(${vy - y0}px)` };
+  // (the floor in the picture is already seen from above at a slant: turning that picture in 3D only squashes it. The lid
+  // instead folds over its far edge and stands up above the hole, its underside, in shadow, towards you)
+  if (how === 'lift') { const s = 1 - t * (1 + far / 33); return { origin: `${(x0 + x1) / 2}px ${y0}px`, clip: `polygon(${x0 + nar}px ${y0}px, ${x1 - nar}px ${y0}px, ${x1}px ${y1}px, ${x0}px ${y1}px)`, transform: `scaleY(${s.toFixed(3)})`, filter: `brightness(${(1 - .5 * Math.min(1, t * 2)).toFixed(2)})` }; }
   return { origin: `${vx}px ${vy}px`, clip: ins(x0), transform: P + `translateX(${x0 - vx}px) rotateY(${-far * t}deg) translateX(${vx - x0}px)` };
 }
 function poseLeaf(t) {
   const lf = $('leaf'); if (lf.hasAttribute('hidden')) return;
-  const p = leafPose(t); lf.style.transformOrigin = p.origin; lf.style.clipPath = p.clip; lf.style.transform = p.transform;
+  const p = leafPose(t); lf.style.transformOrigin = p.origin; lf.style.clipPath = p.clip; lf.style.transform = p.transform; lf.style.filter = p.filter || '';
 }
 // the darkness with the light in the middle: big enough to cover the whole screen wherever the light is slid to
 const nightBox = () => { const ax = Math.max(VW - vb[0], vb[0] + vb[2]) + 24, ay = Math.max(VH - vb[1], vb[1] + vb[3]) + 24; return [VW / 2 - ax, VH / 2 - ay, 2 * ax, 2 * ay].map(n => +n.toFixed(1)); };
@@ -890,7 +892,7 @@ async function tapSpot(id) {
         // the door you unlocked turns on its hinge as one piece, its lock and key on it, and stays where it stops: the same
         // layer the room keeps while the way stands open
         const p0 = leafPose(0), p1 = leafPose(1);
-        if (!$('leaf').hasAttribute('hidden')) await anim($('leaf'), [{ transform: p0.transform, clipPath: p0.clip }, { transform: p1.transform, clipPath: p1.clip }], { duration: 620, easing: 'cubic-bezier(.35,.1,.3,1)' });
+        if (!$('leaf').hasAttribute('hidden')) $('leaf').style.transformOrigin = p1.origin; await anim($('leaf'), [{ transform: p0.transform, clipPath: p0.clip, filter: p0.filter || 'none' }, { transform: p1.transform, clipPath: p1.clip, filter: p1.filter || 'none' }], { duration: 620, easing: 'cubic-bezier(.35,.1,.3,1)' });
         await wait(300);
       }
       if (r.text) cap(r.text);   // "Cool night air. You're out": said once the way stands open
@@ -914,7 +916,9 @@ async function pressLock(key, dir = 1) {
   SND.click();
   drawScene();
   // the control pressed goes in under the finger and comes back to how the lock now draws it (a button that stays down, stays down)
-  if (!still()) { const el = document.querySelector(`#scene .pzk[data-pz="${key}"]`); if (el) { el.style.transformBox = "fill-box"; el.style.transformOrigin = "50% 50%";
+  // a wheel rolls round to its next symbol (the one that was below the window comes up into it), not a jump
+  if (!still() && s.pz.type === 'dial') { const ro = document.querySelector(`#scene .pzk[data-pz="${key}"] .wroll`); if (ro) anim(ro, [{ transform: `translateY(${44 * dir}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.6,.3,1)' }); }
+  if (!still() && s.pz.type !== 'dial') { const el = document.querySelector(`#scene .pzk[data-pz="${key}"]`); if (el) { el.style.transformBox = "fill-box"; el.style.transformOrigin = "50% 50%";
     anim(el, [{ transform: "none" }, { transform: "translateY(2px) scale(.93)", offset: .35 }, { transform: "none" }], { duration: 260, easing: "ease-out" }).then(() => { el.style.transformBox = el.style.transformOrigin = ""; }); } }
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
   // the answer is set before its clue is found: the lock waits for the clue (the player chose this over lucky guesses)

@@ -175,7 +175,9 @@ const Art = (() => {
       const x = cx + (k - (n - 1) / 2) * gap, v = st.v[k], prev = (v + sy.length - 1) % sy.length, next = (v + 1) % sy.length;
       s += `<g data-pz="${k}" class="pzk" role="button" aria-label="Wheel ${k + 1}: ${sy[v]}">`
         + R(x - w / 2 - 3, cy - 68, w + 6, 136, '#1c1208', 'rx="12"') + R(x - w / 2, cy - 64, w, 128, face, 'rx="10"')
-        + T(x, cy - 42, 15, dim, sy[prev], 'font-family="Georgia,serif"') + T(x, cy + 2, sy[v].length > 1 ? 26 : 32, ink, sy[v], 'font-family="Georgia,serif"') + T(x, cy + 44, 15, dim, sy[next], 'font-family="Georgia,serif"')
+        // the symbols on the wheel's rim, one more each way, clipped to its window: when it turns they roll round (js/app.js pressLock)
+        + `<clipPath id="wc${k}_${cx}_${cy}"><rect x="${x - w / 2}" y="${cy - 64}" width="${w}" height="128" rx="10"/></clipPath><g clip-path="url(#wc${k}_${cx}_${cy})"><g class="wroll">`
+        + T(x, cy - 86, 15, dim, sy[(prev + sy.length - 1) % sy.length], 'font-family="Georgia,serif"') + T(x, cy - 42, 15, dim, sy[prev], 'font-family="Georgia,serif"') + T(x, cy + 2, sy[v].length > 1 ? 26 : 32, ink, sy[v], 'font-family="Georgia,serif"') + T(x, cy + 44, 15, dim, sy[next], 'font-family="Georgia,serif"') + T(x, cy + 88, 15, dim, sy[(next + 1) % sy.length], 'font-family="Georgia,serif"') + '</g></g>'
         + R(x - w / 2, cy - 64, w, 128, 'url(#gWheelShade)', 'rx="10" pointer-events="none"')
         // the taps: the symbol above the window turns the wheel back to it; the window and the one below turn it on
         + R(x - w / 2 - 3, cy - 68, w + 6, 46, 'transparent', 'data-dir="-1"') + R(x - w / 2 - 3, cy - 22, w + 6, 90, 'transparent', 'data-dir="1"') + '</g>';
