@@ -91,7 +91,15 @@ const BoxArt = (() => {
     let s = R(0, 0, LW, LD, 'url(#gLacquerTop)') + R(0, 0, LW, LD, '#000', 'filter="url(#fGrain)" opacity=".8"')
       + R(18, 18, LW - 36, LD - 36, 'none', 'rx="3" stroke="url(#gGold)" stroke-width="3"') + R(26, 26, LW - 52, LD - 52, 'none', 'rx="2" stroke="#d6a94a" stroke-opacity=".35" stroke-width="1.2"')
       + moon('crescent', LW / 2, LD / 2, 34, '#e8c86a', 'transparent') + C(LW / 2 - 9, LD / 2 - 12, 3, '#fff', 'opacity=".25"');
-    for (let i = 0; i < 22; i++) s += C(34 + (i * 71) % (LW - 68), 34 + (i * 113) % (LD - 68), (i % 3) * .5 + .7, '#f3d68a', 'opacity=".6"');
+    for (let i = 0; i < 22; i++) { const x = 34 + (i * 71) % (LW - 68), y = 34 + (i * 113) % (LD - 68); if (Math.hypot(x - LW / 2, y - LD / 2) > 92) s += C(x, y, (i % 3) * .5 + .7, '#f3d68a', 'opacity=".6"'); }
+    // the moon's month round the crescent, inlaid in mother-of-pearl: new, waxing, half, gibbous, full and back (mirrored)
+    const ph = ['new', 'crescent', 'half', 'full', 'full', 'half', 'crescent', 'new'];
+    ph.forEach((k, i) => { const a = (i / 8) * 2 * Math.PI - Math.PI / 2, x = LW / 2 + 66 * Math.cos(a), y = LD / 2 + 66 * Math.sin(a), m = i > 4 ? ` transform="translate(${(2 * x).toFixed(1)} 0) scale(-1 1)"` : '';
+      s += C(x, y + .8, 9.4, '#000', 'opacity=".4"') + C(x, y, 9.4, '#1a1032') + `<g${m}>` + moon(k, x, y, 7.6, 'url(#mbPearl)', '#22163e') + '</g>' + C(x, y, 9.4, 'none', 'stroke="#d6a94a" stroke-opacity=".7" stroke-width="1"'); });
+    // gold clouds drifting in the corners
+    const cloud = (x, y, sc, fl) => `<g transform="translate(${x} ${y}) scale(${fl * sc} ${sc})">` + P('M-18 4a6 6 0 0 1 6-8a8 8 0 0 1 14-4a7 7 0 0 1 12 4a5 5 0 0 1 4 8z', '#d6a94a', 'opacity=".22"')
+      + P('M-18 4a6 6 0 0 1 6-8a8 8 0 0 1 14-4a7 7 0 0 1 12 4a5 5 0 0 1 4 8z', 'none', 'stroke="#e8c86a" stroke-opacity=".7" stroke-width="1"') + P('M2 -4a3 3 0 1 1 3 3', 'none', 'stroke="#e8c86a" stroke-opacity=".7" stroke-width="1"') + '</g>';
+    s += cloud(62, 56, 1.3, 1) + cloud(LW - 62, 60, 1.1, -1) + cloud(66, LD - 58, 1.1, 1) + cloud(LW - 64, LD - 56, 1.3, -1);
     // the candle's light falls across it from the left
     return s + R(0, 0, LW, LD, 'url(#bxTopLight)') + R(0, LD - 3, LW, 3, '#fff', 'opacity=".2"');
   };

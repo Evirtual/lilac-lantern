@@ -39,7 +39,10 @@ const Box3D = (() => {
   function planes(spec, st) {
     const out = [], lid = spec.lid || { h: 12, over: 5 }, o = lid.over, LW = W + 2 * o, LD = D + 2 * o, h = lid.h;
     const open = (spec.lidOpen ? spec.lidOpen(st) : 0) > 0, th = spec.wall || 7, dep = spec.depth || 40;
-    SIDES.forEach((s, i) => out.push({ id: 'face' + i, vb: RECT, o: ry([-W / 2, -H / 2, D / 2], i * 90), u: ry([1, 0, 0], i * 90), v: [0, 1, 0], svg: spec.faces[s](st), shade: i * 90 }));
+    const parts = spec.parts ? spec.parts(st) : [], doors = parts.filter(p => p.kind === 'door' && p.open > 0);
+    SIDES.forEach((s, i) => { const d = doors.find(p => p.face === s), svg = spec.faces[s](st);
+      out.push({ id: 'face' + i, vb: RECT, o: ry([-W / 2, -H / 2, D / 2], i * 90), u: ry([1, 0, 0], i * 90), v: [0, 1, 0], shade: i * 90, cut: d && d.rect,
+        svg: d ? `<clipPath id="bxCut${i}"><path clip-rule="evenodd" d="M${RX} ${RY}h${W}v${H}h${-W}z M${d.rect[0]} ${d.rect[1]}v${d.rect[3]}h${d.rect[2]}v${-d.rect[3]}z"/></clipPath><g clip-path="url(#bxCut${i})">${svg}</g>` : svg }); });
     // the lid: its top, its underside and its four edges, all on the hinge
     out.push({ id: 'lidTop', vb: [0, 0, LW, LD], o: [-W / 2 - o, -H / 2 - h, -D / 2 - o], u: [1, 0, 0], v: [0, 0, 1], svg: spec.top(st), lid: true });
     out.push({ id: 'lidUnder', vb: [0, 0, LW, LD], o: [-W / 2 - o, -H / 2, D / 2 + o], u: [1, 0, 0], v: [0, 0, -1], svg: spec.under(st), lid: true });
@@ -66,7 +69,32 @@ const Box3D = (() => {
         svg: `<rect width="5" height="${f2(len)}" rx="2.5" fill="url(#gGold)"/><rect x="1" width="1.4" height="${f2(len)}" fill="#fff" opacity=".45"/><circle cx="2.5" cy="2.5" r="2.6" fill="#5a3e10"/><circle cx="2.5" cy="${f2(len - 2.5)}" r="2.6" fill="#5a3e10"/>` });
     }
     // drawers, straight out of their faces along their rails: a front, two sides (outside and in), a back and a floor
-    for (const p of (spec.parts ? spec.parts(st) : [])) {
+    // a door in a face, on its hinges (left, right, or at its foot): the room behind it, and the door standing open, its
+    // inside showing the bolt drawn back
+    for (const p of doors) {
+      const i = SIDES.indexOf(p.face), [x, y, w, hh] = p.rect, dd = p.depth || 60, t5 = p.thick || 5, key = 'door' + p.face;
+      const F = (lx, ly, lz) => ry([x - RX - W / 2 + lx, y - RY - H / 2 + ly, D / 2 + lz], i * 90), U = d => ry(d, i * 90);
+      const wall = p.wall || '#120a06', sv = (ww, h2, fill, ex = '') => `<rect width="${ww}" height="${h2}" fill="${fill}"/>${ex}`;
+      out.push({ id: 'cBack', vb: [0, 0, w, hh], o: F(0, 0, -dd), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.inside || sv(w, hh, wall), on: i });
+      out.push({ id: 'cFloor', vb: [0, 0, w, dd], o: F(0, hh, -dd), u: U([1, 0, 0]), v: U([0, 0, 1]), svg: sv(w, dd, wall, `<rect width="${w}" height="${dd}" fill="#fff" opacity=".06"/>`), on: i });
+      out.push({ id: 'cTop', vb: [0, 0, w, dd], o: F(0, 0, 0), u: U([1, 0, 0]), v: U([0, 0, -1]), svg: sv(w, dd, wall, `<rect width="${w}" height="${dd}" fill="#000" opacity=".5"/>`), on: i });
+      out.push({ id: 'cL', vb: [0, 0, dd, hh], o: F(0, 0, 0), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: sv(dd, hh, wall, `<rect width="${dd}" height="${hh}" fill="#000" opacity=".3"/>`), on: i });
+      out.push({ id: 'cR', vb: [0, 0, dd, hh], o: F(w, 0, -dd), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: sv(dd, hh, wall, `<rect width="${dd}" height="${hh}" fill="#fff" opacity=".05"/>`), on: i });
+      // the door turned a degrees on its hinge: its outside, its inside, its free edge
+      const A = p.angle || (p.hinge === 'bottom' ? 92 : 108);
+      const leaf = a => { let o, u, v;
+        if (p.hinge === 'right') { o = add(F(w, 0, .6), U(ry([-w, 0, 0], a))); u = U(ry([1, 0, 0], a)); v = U([0, 1, 0]); }
+        else if (p.hinge === 'bottom') { o = add(F(0, hh, .6), U(rx([0, -hh, 0], -a))); u = U([1, 0, 0]); v = U(rx([0, 1, 0], -a)); }
+        else { o = F(0, 0, .6); u = U(ry([1, 0, 0], -a)); v = U([0, 1, 0]); }
+        const n = unit(cross(u, v)), yaw = p.hinge === 'right' ? a : p.hinge === 'bottom' ? 0 : -a;
+        const edge = p.hinge === 'right' ? { o: sub(o, mul(n, t5)), u: n, v } : p.hinge === 'bottom' ? { o: sub(o, mul(n, t5)), u, v: n } : { o: add(o, mul(u, w)), u: mul(n, -1), v };
+        return [{ id: 'dOut', vb: p.rect, o, u, v, svg: p.front, shade: i * 90 + yaw },
+          { id: 'dIn', vb: [0, 0, w, hh], o: sub(add(o, mul(u, w)), mul(n, t5)), u: mul(u, -1), v, svg: p.back || sv(w, hh, wall), shade: i * 90 + yaw + 180 },
+          { id: 'dEdge', vb: p.hinge === 'bottom' ? [0, 0, w, t5] : [0, 0, t5, hh], ...edge, svg: sv(p.hinge === 'bottom' ? w : t5, p.hinge === 'bottom' ? t5 : hh, p.edge || '#3a2412', '<rect width="100%" height="100%" fill="#fff" opacity=".12"/>') }]; };
+      const open = leaf(A * p.open);
+      open.forEach((q, j) => { q.on = i; q.door = key; q.at = fr => leaf(A * p.open * fr)[j]; out.push(q); });
+    }
+    for (const p of parts) {
       if (p.kind !== 'drawer') continue;
       const i = SIDES.indexOf(p.face), [x, y, w, hh] = p.rect, dd = p.depth, e = (p.out || 0) * dd, wt = p.wallTh || 4, top = p.top || 4, fy = p.floorY || hh - 6;
       const F = (lx, ly, lz) => ry([x - RX - W / 2 + lx, y - RY - H / 2 + ly, D / 2 + lz], i * 90), U = d => ry(d, i * 90);
@@ -91,6 +119,11 @@ const Box3D = (() => {
     for (let i = 0; i < 6; i++) s += `<rect x="${m - 26 + i * 8}" y="${m - 22 + i * 7}" width="${W + 52 - i * 16}" height="${D + 44 - i * 14}" rx="${40 - i * 5}" fill="#000" opacity=".11"/>`;
     if (ft) for (let i = 0; i < 4; i++) if (!ft.gone?.(i, st)) s += `<ellipse cx="${m + ft.x(i)}" cy="${m + D / 2 + ft.z(i)}" rx="${ft.r * 1.25}" ry="${ft.r * 1.25}" fill="url(#bxFoot)"/>`;
     if (spec.floorArt) s += `<g transform="translate(${m + W / 2} ${m + D / 2})">${spec.floorArt(st)}</g>`;
+    for (const p of (spec.parts ? spec.parts(st) : []).filter(p => p.kind === 'door' && p.open > 0 && p.light)) {
+      const i = SIDES.indexOf(p.face), [x, , w] = p.rect, c = ry([x - RX - W / 2 + w / 2, 0, D / 2 + w * .55], i * 90), r = w * .9;
+      s += `<radialGradient id="bxSpill${i}"><stop offset="0" stop-color="${p.light}" stop-opacity=".55"/><stop offset=".6" stop-color="${p.light}" stop-opacity=".18"/><stop offset="1" stop-color="${p.light}" stop-opacity="0"/></radialGradient>`
+        + `<ellipse cx="${f2(m + W / 2 + c[0])}" cy="${f2(m + D / 2 + c[2])}" rx="${f2(r)}" ry="${f2(r)}" fill="url(#bxSpill${i})" style="mix-blend-mode:screen"/>`;
+    }
     return { id: 'shadow', vb: [0, 0, w, d], o: [-W / 2 - m, fy, -D / 2 - m], u: [1, 0, 0], v: [0, 0, 1], svg: s, z: -9 };
   }
   const placed = (p, lidA) => {
@@ -123,7 +156,7 @@ const Box3D = (() => {
           s += `<clipPath id="${id}"><path d="M${f2(A[0])} ${f2(A[1] - g)}L${f2(B[0])} ${f2(B[1] - g)}L${f2(Dd[0])} ${f2(Dd[1] + g2)}L${f2(C[0])} ${f2(C[1] + g2)}Z"/></clipPath>`
             + `<g clip-path="url(#${id})"><g transform="matrix(${m.map(f5).join(' ')})">${p.svg}</g></g>`;
         }
-        if (p.shade != null) { const sh = shadeAt(theta + p.shade); if (sh > .005) { const q = [S(0, 0), S(w, 0), S(w, h), S(0, h)]; s += `<path d="M${q.map(r => r.map(f2).join(' ')).join('L')}Z" fill="#000" opacity="${sh.toFixed(3)}" pointer-events="none"/>`; } }
+        if (p.shade != null) { const sh = shadeAt(theta + p.shade); if (sh > .005) { const q = [S(0, 0), S(w, 0), S(w, h), S(0, h)], c2 = p.cut ? [[0, 0], [0, 1], [1, 1], [1, 0]].map(([a, b]) => S(p.cut[0] - x0 + a * p.cut[2], p.cut[1] - y0 + b * p.cut[3])) : null; s += `<path fill-rule="evenodd" d="M${q.map(r => r.map(f2).join(' ')).join('L')}Z${c2 ? 'M' + c2.map(r => r.map(f2).join(' ')).join('L') + 'Z' : ''}" fill="#000" opacity="${sh.toFixed(3)}" pointer-events="none"/>`; } }
         return s;
       } });
     }
@@ -180,13 +213,14 @@ const Box3D = (() => {
         const [x0, y0, w, h] = p.vb, e = div('bx-plane' + (p.both ? ' bx-both' : ''), p.lid ? lidG : box);
         css(e, { width: px(w), height: px(h), transform: mat(p) });   // a lid's plane laid out shut: the lid turns them all on the hinge
         e.innerHTML = `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${p.svg}</svg>`;
-        if (p.shade != null) { e._sh = div('bx-shade', e); e._shade = p.shade; }
+        if (p.shade != null) { e._sh = div('bx-shade', e); e._shade = p.shade; if (p.cut) { const [cx, cy, cw, ch] = p.cut, X0 = x0, Y0 = y0; e._sh.style.clipPath = `path(evenodd, 'M0 0H${(w * k).toFixed(1)}V${(h * k).toFixed(1)}H0Z M${((cx - X0) * k).toFixed(1)} ${((cy - Y0) * k).toFixed(1)}h${(cw * k).toFixed(1)}v${(ch * k).toFixed(1)}h${(-cw * k).toFixed(1)}Z')`; } }
         e._p = p;
         return e;
       });
       // what has just opened moves open: a drawer slides out along its rails, the lid swings up on its hinges
-      const out = new Set(els.filter(e => e._p.drawer).map(e => e._p.drawer)), was = seen; seen = out;
+      const out = new Set(els.filter(e => e._p.drawer || e._p.door).map(e => e._p.drawer || e._p.door)), was = seen; seen = out;
       if (was && !still) {
+        for (const e of els) if (e._p.door && !was.has(e._p.door) && e._p.at) e.animate([0, .12, .25, .37, .5, .62, .75, .87, 1].map(fr => ({ transform: mat(e._p.at(fr)) })), { duration: 1300, easing: 'cubic-bezier(.35,.1,.3,1)' });
         for (const e of els) if (e._p.drawer && !was.has(e._p.drawer)) e.animate([{ transform: mat({ ...e._p, o: add(e._p.o, e._p.shut) }) }, { transform: mat(e._p) }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' });
         if (!lid0 && lidA) lidG.animate([{ transform: 'none' }, { transform: `rotateX(${lidA.toFixed(1)}deg)` }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' });
       }

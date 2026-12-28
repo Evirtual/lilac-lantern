@@ -252,6 +252,8 @@ const Art = (() => {
     <linearGradient id="gMoon" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#9fc0ff" stop-opacity=".2"/><stop offset="1" stop-color="#9fc0ff" stop-opacity="0"/></linearGradient>
     <radialGradient id="gGlowWarm"><stop offset="0" stop-color="#ffd08a" stop-opacity=".75"/><stop offset=".35" stop-color="#ffb35c" stop-opacity=".28"/><stop offset="1" stop-color="#ff9a40" stop-opacity="0"/></radialGradient>
     <radialGradient id="gGlowCandle"><stop offset="0" stop-color="#ffe0a0" stop-opacity=".9"/><stop offset=".2" stop-color="#ffb050" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a30" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mbPearl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f0fa"/><stop offset=".35" stop-color="#d6eeec"/><stop offset=".6" stop-color="#f4e4d4"/><stop offset="1" stop-color="#dcd2f2"/></linearGradient>
+    <linearGradient id="mbGoldDust" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d68a" stop-opacity=".55"/><stop offset="1" stop-color="#b8862e" stop-opacity=".12"/></linearGradient>
     <radialGradient id="gGlowWhite"><stop offset="0" stop-color="#fff8e8" stop-opacity=".8"/><stop offset=".4" stop-color="#ffe8c0" stop-opacity=".25"/><stop offset="1" stop-color="#ffe0b0" stop-opacity="0"/></radialGradient>
     <radialGradient id="gGlowRed"><stop offset="0" stop-color="#ff4a4a" stop-opacity=".8"/><stop offset="1" stop-color="#ff2a2a" stop-opacity="0"/></radialGradient>
     <radialGradient id="gGlowGreen"><stop offset="0" stop-color="#4dff88" stop-opacity=".8"/><stop offset="1" stop-color="#2aff6a" stop-opacity="0"/></radialGradient>

@@ -612,6 +612,7 @@ test('the key that opens the way out lands where the open door draws it, turned 
     const run = E.freshRun(L); for (const s of E.plan(L)) E.apply(L, run, E.step(L, s));
     const v = E.spot(L, st.spot).view, svg = Scenes.view(L, v, { run, pz: null }) + (Scenes.leaf(L, v, { run, pz: null }) || '');
     const body = Art.icon(st.item).replace(/<\/?svg[^>]*>/g, ''), i = svg.indexOf(body);
+    if (Scenes.box3d(L)) continue;   // a box's door swings open in 3D, the key in its lock on the outside, turned away from you
     assert.ok(i > 0, `${L.id}: the key is drawn in the open door's lock`);
     const g = svg.slice(svg.lastIndexOf('<g transform="', i - 1), i), [, , r, s] = num(g.match(/transform="([^"]*)"/)[1]);
     const tip = placed(svg, st.item, Art.inset(st.item).at);

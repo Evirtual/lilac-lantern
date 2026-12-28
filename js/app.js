@@ -865,6 +865,7 @@ async function tapSpot(id) {
       if (still()) { if (fin) fin(); drawAll(); }
       else {
         await wait(250); drawAll(); if (fin) fin();
+        if (boxLive(L, run.view)) await wait(1400);   // a box's door or lid swings open in 3D (js/box3d.js): seen open before the celebration
         // the door you unlocked turns on its hinge as one piece, its lock and key on it, and stays where it stops: the same
         // layer the room keeps while the way stands open
         const p0 = leafPose(0), p1 = leafPose(1);
