@@ -130,9 +130,10 @@ const Actions = (() => {
     // the blue lens set into the empty bezel: it comes face on, presses home, and is the eye's glass from then on
     // as big as the bore's glass (radius 40) all the way: held face on just in front of it, set down into it, and it is the
     // eye's glass from then on, the four moons coming into it once it sits
-    eye: { pivot: [24, 24], size: 2.32, dur: 1500, arrive: .35, contact: 1, then: 'stay',
-      keys: [{ t: 0, at: [184, 278], r: -8 }, { t: .4, at: [181, 287], r: -2 }, { t: .75, at: [180, 291] }, { t: 1, at: [180, 291] }],
-      parts: { moons: { origin: [180, 291], dur: 600, k: [[0, 'none', 0], [1, 'none', 1]] } } },
+    eye: { pivot: [24, 24], size: 40 / 17.25, dur: 1500, arrive: .35, contact: .72, then: 'stay',
+      // seated, it hands over to the room's own drawing of it at the same size and place: the same lens, now in the candle's light
+      keys: [{ t: 0, at: [184, 278], r: -8 }, { t: .4, at: [181, 287], r: -2 }, { t: .7, at: [180, 291] }, { t: .74, at: [180, 291] }, { t: 1, at: [180, 291], o: 0 }],
+      parts: { moons: { origin: [180, 291], dur: 600, delay: 250, k: [[0, 'none', 0], [1, 'none', 1]] } } },
   };
   A.hive = { poke: Object.assign(poke([180, 300]), { pivot: [10, 40] }),
     // the slip drawn out of its slot by its tab, coming down out of it and curling

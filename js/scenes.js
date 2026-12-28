@@ -62,7 +62,9 @@ const Scenes = (() => {
     return C(x, y - .8 * k, r, '#3a2608') + P(d, '#3a2608', `transform="translate(0 ${-.8 * k})"`) + C(x, y, r, '#05040a') + P(d, '#05040a') + P(`M${x - 3.6 * k} ${y + 8.4 * k}h${7.2 * k}`, 'none', `stroke="#fff" stroke-opacity=".35" stroke-width="${.8 * k}"`); };
   // a motif engraved into brass: a cut line with the light catching its lower edge
   const engrave = (d, w = 1.4) => P(d, 'none', `stroke="#fff" stroke-opacity=".3" stroke-width="${w + .2}" stroke-linecap="round" stroke-linejoin="round" transform="translate(.5 .7)"`) + P(d, 'none', `stroke="#3a2608" stroke-opacity=".8" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`);   // the turn that sets a key's shaft pointing up from its bow
-  const keyIn = (L, x, y) => { const s = L.steps.find(s => s.id === 'out'); return seatIn(s.item, [x, y], +keyScale(L, Engine.spot(L, s.spot)).toFixed(3), keyHang(s.item)); };
+  // a box's key in its gold lock plate: a paler brass than the plate, a dark edge and a shadow cast on the plate, so it reads as a key
+  const KEY_ON_PLATE = 'saturate(.4) brightness(1.32) drop-shadow(0 0 .8px #170b00) drop-shadow(0 0 .8px #170b00) drop-shadow(2.2px 3.2px 1px rgba(8,4,0,.85))';
+  const keyIn = (L, x, y) => { const s = L.steps.find(s => s.id === 'out'), k = seatIn(s.item, [x, y], +keyScale(L, Engine.spot(L, s.spot)).toFixed(3), keyHang(s.item)); return L.type === 'boxes' ? `<g style="filter:${KEY_ON_PLATE}">${k}</g>` : k; };
   const rug = (y, col = '#5a2228', edge = '#d6a94a') => P(`M50 ${y}h260l40 ${H - y}H10z`, col, 'filter="url(#fCloth)"') + P(`M62 ${y + 10}h236l30 ${H - y - 14}H32z`, 'none', `stroke="${edge}" stroke-opacity=".45" stroke-width="2"`);
 
   // ------------------------------------------------------------------ THE LANTERN INN
@@ -298,6 +300,10 @@ const Scenes = (() => {
   }
   // a pin or needle pushed into a hole, seen end on: only its head shows
   // a pin pushed into its hole and left there: as the hand left it, half its length in (the flight ends just so)
+  // the moon lens as the shelf draws it, at the size it has in the box (rim included, radius 40: the bore's inside), with
+  // what is seen through it between its blue and its glass
+  const LENS_K = 40 / 17.25, mbLens = (x, y, through = '') => { const g = s => `<g transform="translate(${x} ${y}) scale(${LENS_K}) translate(-24 -24)">${s}</g>`;
+    return g('<circle cx="24" cy="24" r="16" fill="#1e3a8a"/>') + through + g('<circle cx="24" cy="24" r="16" fill="url(#gGlass)"/><circle cx="24" cy="24" r="16" fill="none" stroke="#c99a3e" stroke-width="2.5"/><path d="M17 15a11 11 0 0 1 9-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>'); };
   const bxPinIn = (id, x, y, pv) => `<g transform="translate(${x} ${y}) scale(.65) translate(${-pv[0]} ${-pv[1]})">` + Art.icon(id).replace(/<\/?svg[^>]*>/g, '') + '</g>';
   // a lid lifted on its hinges at the back: the inside of the box below, the lid's own inside leaning back above it (in a
   // close-up; on the box's four sides the 3D box draws its lid)
@@ -374,7 +380,7 @@ const Scenes = (() => {
       // the lens's bore goes into the box: the brass ring, the bore's wall (lit on the right, as we look down into it), its far end
       let s = C(180, 297, 53, '#000', 'opacity=".4"') + C(180, 296, 52, 'url(#gBrassRim)') + C(180, 296, 46, '#3a2608') + C(180, 296, 44, '#1a1006')
         + P('M136 296a44 44 0 0 0 88 0a44 40 0 0 1 -88 0z', '#8a6420', 'opacity=".55"') + C(180, 291, 40, glass ? '#1e3a8a' : '#05040a');
-      if (glass) s += '<g data-mv="moons">' + st.L.shown.map((k, i) => moon(k, 147 + i * 22, 291, 9, '#f4ecd0', '#0a1034')).join('') + '</g>' + C(180, 291, 40, 'url(#gGlass)') + C(180, 291, 38.4, 'none', 'stroke="#c99a3e" stroke-width="3.2"') + glow(180, 296, 60, 'White', .1);
+      if (glass) s += mbLens(180, 291, '<g data-mv="moons">' + st.L.shown.map((k, i) => moon(k, 147 + i * 22, 291, 9, '#f4ecd0', '#0a1034')).join('') + '</g>');
       else s += C(180, 291, 40, '#000', 'opacity=".5"') + P('M150 274a38 38 0 0 1 30-18', 'none', 'stroke="#fff" stroke-opacity=".1" stroke-width="2"');
       s += R(106, 364, 148, 56, 'url(#gBrassBody)', 'rx="10"') + ['new', 'crescent', 'half', 'full'].map((k, i) => C(128 + i * 35, 392, 13, '#2a1a04') + moon(k, 128 + i * 35, 392, 10, 'url(#mbPearl)', '#1a1208') + C(128 + i * 35, 392, 10, 'none', 'stroke="#5a3e10" stroke-opacity=".6" stroke-width=".8"')).join('') + roomDots(st, 'phases', 180, 373, .42);
       // the turned foot lies on its side by the box, its hollow showing; the crescent it held beside it
@@ -389,7 +395,7 @@ const Scenes = (() => {
       if (!open) s += R(114, 336, 132, 56, '#05030a', 'rx="2"') + R(117, 339, 126, 50, 'url(#gLacquerSide)', 'rx="2"') + R(117, 339, 126, 2.2, '#fff', 'opacity=".16"') + R(117, 386.6, 126, 2.4, '#000', 'opacity=".4"')
         + `<g transform="translate(117 339)">${mbDrawerArt(126, 50)}</g>`;
       else s += bxDrawer(114, 336, 132, 56, { deep: 58, front: 'url(#gLacquerSide)', wall: '#140a22', floor: '#3a1a2a', art: mbDrawerArt,
-        stand: done(st, 'lens') ? '' : E(62, 88, 38, 3, '#000', 'opacity=".5"') + C(62, 52, 37, '#1e3a8a') + C(62, 52, 37, 'url(#gGlass)') + C(62, 52, 35.4, 'none', 'stroke="#c99a3e" stroke-width="3.2"') + P('M40 34a26 26 0 0 1 20-11', 'none', 'stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"'),   // the blue glass, as big as the bore it fits, stood on edge against the back: taller than the tray, its rim over the front
+        stand: done(st, 'lens') ? '' : E(62, 88, 38, 3, '#000', 'opacity=".5"') + `<g data-take="lens" data-k="${(48 / 34.5).toFixed(4)}">` + mbLens(62, 50) + '</g>',   // the blue glass, as big as the bore it fits, stood on edge against the back: taller than the tray, its rim over the front
         inside: done(st, 'lens') ? '' : shadow(180, 374, 28, 5, .5) + E(180, 368, 26, 10, '#1e3a8a') + E(180, 368, 26, 10, 'url(#gGlass)') + E(180, 368, 26, 10, 'none', 'stroke="#c99a3e" stroke-width="2"') + E(172, 365, 8, 2.4, '#fff', 'opacity=".5"') });
       return boxScene(st, 'right', s);
     },

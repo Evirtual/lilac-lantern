@@ -587,7 +587,9 @@ async function useFx(it, sp, act, keep, to) {
   await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at + back }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
   const a = ACTS[how] || ACTS.place, d = a.at(-1);
   // in the lock it lies on the door: its shadow goes as it goes in, as the room draws it, with none
-  if (ins && f.firstElementChild) f.firstElementChild.animate([{ filter: 'drop-shadow(0 6px 6px #0009)' }, { filter: 'drop-shadow(0 0 0 #0000)' }], { duration: d * .3, fill: 'forwards' });
+  // (a box's key keeps the edge and shadow it has in its gold lock plate, Scenes keyIn: it reads as a key there)
+  const inPlate = L.type === 'boxes' ? 'saturate(.4) brightness(1.32) drop-shadow(0 0 .9px #170b00) drop-shadow(0 0 .9px #170b00) drop-shadow(2.6px 3.6px 1px rgba(8,4,0,.85))' : 'drop-shadow(0 0 0 #0000)';
+  if (ins && f.firstElementChild) f.firstElementChild.animate([{ filter: L.type === 'boxes' ? 'saturate(.4) brightness(1.32) drop-shadow(0 6px 6px #0009)' : 'drop-shadow(0 6px 6px #0009)' }, { filter: inPlate }], { duration: d * .3, fill: 'forwards' });
   await anim(f, a.slice(0, -1).map(([o, t]) => ins ? { offset: o, transform: at + (o ? '' : back) + t, clipPath: o ? inAt : tipAt } : { offset: o, transform: at + t }), { duration: d, easing: 'ease-in-out', fill: 'forwards' });
   // stays: the room will show it (back on the shelf, or drawn where it is, or drawn put down): it goes as the room is redrawn.
   // Otherwise it is used up: it fades away first, and then the room changes, so nothing hangs over what the change uncovers
@@ -641,7 +643,9 @@ async function perform(A, it, change) {
   if (still()) { change(); return; }
   if (!slot) { await answer(A, change); return; }   // no tool: a hand opens it (a drawer, a slide, a flap)
   const m = $('scene').getScreenCTM(), s0 = slot.getBoundingClientRect(), Lb = LV(), vw = RUN().view, on = p => boxAt(Lb, vw, p);
-  const [px, py] = (A.pivot || Art.tip(it)).map(v => v / 48), w = 48 * (A.size || 1) * m.a, dur = A.dur || 1200;
+  // on a box the tool is as big as the turned face is drawn where it works (the box is drawn smaller than the room)
+  const kb = (p => { const a = on(p), b = on([p[0] + 10, p[1]]); return Math.hypot(b[0] - a[0], b[1] - a[1]) / 10; })(A.keys[0].at);
+  const [px, py] = (A.pivot || Art.tip(it)).map(v => v / 48), w = 48 * (A.size || 1) * m.a * kb, dur = A.dur || 1200;
   const pose = (k, extra = '') => { const q = PT(m, on(k.at)); return `translate(${(q.x - px * w).toFixed(1)}px,${(q.y - py * w).toFixed(1)}px) rotate(${k.r || 0}deg) scale(${k.k || 1})${extra}`; };
   const f = flyer(it, 0, 0, w); f.style.transformOrigin = `${px * 100}% ${py * 100}%`;
   // a tool with moving parts (blades that open and close, a can that drips) is drawn by the action, its parts named
@@ -683,10 +687,13 @@ async function perform(A, it, change) {
 }
 
 // from the thing in the room onto the shelf, at the size it was drawn there
+// where a thing to take is drawn as itself (data-take, its drawing's share of the shelf icon in data-k): taken from there at that size
+function drawnBox(it) { const e = document.querySelector(`[data-take="${it}"]`); if (!e) return null; const r = e.getBoundingClientRect(), w = Math.max(r.width, r.height) * (+e.dataset.k || 1);
+  return r.width ? { x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - w / 2, w, h: w, exact: true } : null; }
 async function takeFx(it, b) {
   const slot = slotOf(it); if (!slot) return;
   if (still()) { slot.classList.add('pop'); return; }
-  const s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2, w1 = drawnSize(b);
+  const s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2, w1 = b.exact ? b.w : drawnSize(b);
   const icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden';
   const f = flyer(it, x0, y0, w0), from = `translate(${b.x + b.w / 2 - (x0 + w0 / 2)}px,${b.y + b.h / 2 - (y0 + w0 / 2)}px) scale(${w1 / w0})`;
   await anim(f, [{ transform: from }, { transform: from + ' translateY(-14px) scale(1.08)', offset: .25 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
@@ -839,7 +846,7 @@ async function tapSpot(id) {
         if (d && !run.done[d.id] && !S.dialSeen) { S.dialSeen = true; save(); cap('Turn the wheels. When they are right, it opens by itself', 4200); } }
       return;
     }
-    case 'take': { const b = spotBox(L, run, sp); SND.take(); drawAll(); cap(r.text); busy = true; await takeFx(r.step.item, b); busy = false; break; }
+    case 'take': { const b = drawnBox(r.step.item) || spotBox(L, run, sp); SND.take(); drawAll(); cap(r.text); busy = true; await takeFx(r.step.item, b); busy = false; break; }
     case 'open': case 'use': {
       // a step with its own movement (js/actions.js): the tool, or the hand, does it, and the room answers at the touch
       const A = Actions.of(L.id, r.step.id);
