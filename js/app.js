@@ -462,12 +462,14 @@ function drawScene() {
   $('scene').setAttribute('aria-label', L.views[run.view].name);
   // in the dark with a light, a finger drags the light: the browser must not take the drag as a scroll
   $('scene').classList.toggle('beam', E.isDark(L, run, run.view) && lightR(L, run) > 0);
+  $('scene').classList.toggle('boxw', L.type === 'boxes' && L.walls.includes(run.view));   // a finger turns the box: the browser must not take the swipe
   $('zoomOut').hidden = isWall(run.view);
   fitScene();
   const wi = L.walls.indexOf(run.view), wall = E.route(L, run.view).wall;
   $('turnL').disabled = $('turnR').disabled = wi < 0;
   $('viewName').textContent = L.views[run.view].name;
   $('dots').innerHTML = L.walls.map(w => `<i class="${w === wall ? 'on' : ''}"></i>`).join('');
+  boxKeep();   // a box: its 3D layers kept ready for the next turn
 }
 const SLOTS = 4;
 function drawShelf(pop) {
@@ -633,7 +635,7 @@ async function takeFx(it, b) {
 }
 // a copy of the room as it is now, laid over it, to fade or slide away while the room under it is drawn anew; laid after
 // the room, so every url() still finds the room's own patterns and masks
-function overOld() { const g = $('stage').cloneNode(true); g.removeAttribute('id'); g.className = 'ghost'; g.setAttribute('aria-hidden', 'true'); $('stage').after(g); return g; }
+function overOld() { const g = $('stage').cloneNode(true); g.querySelectorAll('.b3under,.bx3d,.b3over').forEach(e => e.remove()); g.removeAttribute('id'); g.className = 'ghost'; g.setAttribute('aria-hidden', 'true'); $('stage').after(g); return g; }
 async function moveTo(view, dir, from, keepCap) {
   const run = RUN(), sc = $('stage');   // the room moves with its darkness and light
   if (!keepCap) $('cap').classList.remove('on');   // a caption about where you were goes; one still true where you go stays
@@ -668,9 +670,106 @@ async function turn(d) {
   const L = LV(), run = RUN(), i = L.walls.indexOf(run.view);
   if (i < 0 || busy || paused) return;
   busy = true; SND.tap();
-  await moveTo(L.walls[(i + d + L.walls.length) % L.walls.length], d > 0 ? 'right' : 'left');
+  if (L.type === 'boxes') await boxTurn(d); else await moveTo(L.walls[(i + d + L.walls.length) % L.walls.length], d > 0 ? 'right' : 'left');
   busy = false;
 }
+// ---------- a puzzle box turns in place on its table (js/box3d.js). At rest the room's own picture shows it, with every
+// spot where it always was. For a turn three layers come up over it: the room without the box, a box built from the four
+// walls' own pictures (each cut to its face), and the light. The room, the table and the light stand still; the box turns
+// about its upright and the light and shade move over its faces. The layers are built and drawn while nothing moves
+// (after each change, in a quiet moment) and kept, all but unseen, so a turn only changes one transform and some
+// opacities: nothing is drawn while it turns
+let B3 = null, b3T = 0, bxStyled = false;
+const stageK = () => $('stage').clientWidth / vb[2];
+// what the box's pictures show: what is done, carried and set (the room you stand at does not change them)
+const boxSig = (L, run) => [L.id, Object.keys(run.done).sort(), run.items, JSON.stringify(run.pz || {}), vb.map(n => n.toFixed(1)), $('stage').clientWidth].join('|');
+// at rest the layers are over the room's picture, all but unseen; for a turn they come up to full. Once built they are
+// shown at full for two frames at rest, where the box is the picture it covers, so the first turn finds them drawn
+const LAYER = '.002';
+function boxBuild(L, run) {
+  const spec = Scenes.box3d(L); if (!spec) return null;
+  const parts = {}; for (const v of L.walls) { parts[v] = Scenes.boxSplit(sceneMarkup(L, run, v).s); if (!parts[v]) return null; }
+  if (!bxStyled) { const st = document.createElement('style'); st.textContent = Box3D.STYLE; document.head.append(st); bxStyled = true; }
+  const k = stageK(), mk = cls => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', vb.join(' ')); s.setAttribute('preserveAspectRatio', 'xMidYMid meet'); s.setAttribute('class', 'over ' + cls); s.setAttribute('aria-hidden', 'true'); return s; };
+  const strip = s => s.replace(/<rect[^>]*data-spot[^>]*\/>/g, '');
+  const under = mk('b3under'), host = document.createElement('div'), over = mk('b3over'), v0 = L.walls[0];
+  under.innerHTML = strip(parts[v0].under); over.innerHTML = (spec.defs ? `<defs>${spec.defs}</defs>` : '') + strip(parts[v0].over);
+  Object.assign(host.style, { left: (-vb[0] * k).toFixed(1) + 'px', top: (-vb[1] * k).toFixed(1) + 'px', width: (VW * k).toFixed(1) + 'px', height: (VH * k).toFixed(1) + 'px' });
+  const layers = [under, host, over]; layers.forEach((e, i) => { e.style.opacity = LAYER; e.style.zIndex = 1 + i; });
+  $('scene').after(under); under.after(host); host.after(over);
+  const bx = Box3D.create(host, { faces: Object.fromEntries(L.walls.map(v => [v, () => parts[v].box])), top: spec.top, under: spec.under, lidEdge: spec.lidEdge, plinthEdge: () => '',
+    inside: spec.inside, innerWall: spec.innerWall, feet: spec.feet, lidOpen: spec.lidOpen, lid: { h: 12, over: 5 }, plinth: { h: .01, over: 0 }, rel: true });
+  bx.layout(k); bx.draw({ L, run }); bx.set(-L.walls.indexOf(run.view) * 90);
+  host.style.opacity = '';   // warm() keeps it all but unseen while it draws every side once
+  const two = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const b = { sig: boxSig(L, run), bx, ready: bx.warm().then(async () => { if (bxDrag || busy) { host.style.opacity = LAYER; return; } layers.forEach(e => { e.style.opacity = '1'; }); await two(); if (!b.on) layers.forEach(e => { e.style.opacity = LAYER; }); }),
+    show(on) { b.on = on; layers.forEach(e => { e.style.opacity = on ? '1' : LAYER; }); $('scene').style.visibility = on ? 'hidden' : ''; },   // covered all over while it turns: not drawn under it
+    drop() { layers.forEach(e => e.remove()); } };
+  return b;
+}
+function boxDrop() { clearTimeout(b3T); if (B3) { B3.drop(); B3 = null; } }
+// after each picture of a box level: the box built again for what it now shows, once things are quiet
+function boxKeep() {
+  const L = LV(), run = RUN();
+  if (S.screen !== 'play' || L.type !== 'boxes' || still() || run.escaped) { boxDrop(); return; }
+  if (B3 && B3.sig === boxSig(L, run)) return;
+  clearTimeout(b3T); b3T = setTimeout(() => { if (busy || paused || bxDrag) { boxKeep(); return; } boxDrop(); B3 = boxBuild(LV(), RUN()); }, 300);
+}
+// the box ready for a turn from where you stand: built now if it was not yet
+async function boxReady() {
+  const L = LV(), run = RUN();
+  if (!B3 || B3.sig !== boxSig(L, run)) { boxDrop(); B3 = boxBuild(L, run); }
+  if (!B3) return null;
+  await B3.ready; B3.bx.set(-L.walls.indexOf(run.view) * 90); B3.show(true); return B3;
+}
+// come to rest on a side: that wall drawn as ever under the layers, then they go back to all but unseen
+async function boxRest(b, view) {
+  const run = RUN(); if (view !== run.view) { run.view = view; save(); }
+  drawScene(); $('scene').style.visibility = '';
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // the wall is drawn while the box still covers it
+  b.show(false);
+}
+const wallAt = (L, theta) => L.walls[((Math.round(-theta / 90) % 4) + 4) % 4];
+async function boxTurn(d) {
+  const L = LV(), run = RUN(), next = L.walls[(L.walls.indexOf(run.view) + d + 4) % 4];
+  if (still()) {   // reduced motion: no turning, a short cross-fade to the next side (none at all for the tests' fast play)
+    if (fast) { run.view = next; drawScene(); save(); return; }
+    const ghost = overOld(); run.view = next; drawScene(); save();
+    try { await anim(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); } finally { ghost.remove(); }
+    return;
+  }
+  const b = await boxReady(); if (!b) return moveTo(next, d > 0 ? 'right' : 'left');
+  await b.bx.turnTo(-(L.walls.indexOf(run.view) + d) * 90); await boxRest(b, wallAt(L, b.bx.theta));
+}
+// a swipe across a box turns it with the finger (a finger across 230 of the picture turns it a quarter), and it settles on
+// the nearest side; a quick flick that has not passed half way carries it on to the next side. A swipe never taps
+let bxDrag = null, bxSwiped = false;
+const boxWall = () => { const L = LV(), run = RUN(); return S.screen === 'play' && L.type === 'boxes' && L.walls.includes(run.view) && !busy && !paused && !run.escaped; };
+$('scene').addEventListener('pointerdown', e => { bxSwiped = false; if (!boxWall() || e.target.closest('.pzk')) return; bxDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, last: [[e.clientX, performance.now()]] }; });
+$('scene').addEventListener('pointermove', e => {
+  const g = bxDrag; if (!g || e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x;
+  if (!g.on) { if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(e.clientY - g.y) * 1.2) return;
+    g.on = true; bxSwiped = true; busy = true; try { $('scene').setPointerCapture(e.pointerId); } catch {}
+    if (!still()) g.b = boxReady().then(b => { if (b) g.t0 = b.bx.theta; return b; }); }
+  g.dx = dx; g.last.push([e.clientX, performance.now()]); if (g.last.length > 5) g.last.shift();
+  if (g.b) g.b.then(b => { if (b && bxDrag === g) b.bx.set(g.t0 + g.dx / (230 * stageK()) * 90); });
+});
+async function boxLetGo(e) {
+  const g = bxDrag; if (!g || (e && e.pointerId !== g.id)) return; bxDrag = null;
+  if (!g.on) return;
+  const L = LV(), dir = Math.sign(g.dx || 0), b = g.b && await g.b;
+  if (!b) {   // reduced motion: a swipe of some length is a turn, as the arrows' cross-fade
+    if (Math.abs(g.dx || 0) > 30) { SND.tap(); await boxTurn(-dir); } busy = false; return; }
+  const bx = b.bx, a = g.last[0], z = g.last.at(-1), v = (z[0] - a[0]) / Math.max(1, z[1] - a[1]);
+  let target = Math.round(bx.theta / 90) * 90;
+  if (Math.abs(v) > .4 && target === g.t0 && Math.sign(v) === Math.sign(bx.theta - g.t0)) target += Math.sign(v) * 90;
+  target = Math.max(g.t0 - 90, Math.min(g.t0 + 90, target));   // one side at a time
+  if (target !== g.t0) SND.tap();
+  await bx.turnTo(target); await boxRest(b, wallAt(L, target));
+  busy = false;
+}
+$('scene').addEventListener('pointerup', boxLetGo); $('scene').addEventListener('pointercancel', boxLetGo);
 let opened = null;   // a lock just opened in this close-up: what it said, to say again on the wall when stepping back
 async function zoomOut() {
   const L = LV(), run = RUN(), up = L.views[run.view].up;
@@ -897,6 +996,7 @@ $('scene').addEventListener('pointerup', e => {
 $('scene').addEventListener('pointercancel', () => { drag = null; });
 $('scene').addEventListener('click', e => {
   if (tappedUp) { tappedUp = false; return; }   // done as the finger lifted
+  if (bxSwiped) { bxSwiped = false; return; }   // a box turned by a swipe: not a tap
   sceneTap(e.target);
 });
 $('inv').addEventListener('click', e => { const b = e.target.closest('[data-item]'); if (b) tapItem(b.dataset.item); });

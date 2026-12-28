@@ -10,7 +10,7 @@ const Box3D = (() => {
   const RECT = [50, 226, 260, 246], D = 260, EYE = [180, -392], PERSP = 1857;
   const SIDES = ['front', 'right', 'back', 'left'];
   // the light: from the candle, front left. A face turned towards it is lit, away from it shaded
-  const LIGHT = -50;
+  const LIGHT = -50, REST = Math.cos(LIGHT * Math.PI / 180);   // how lit a face is, face on
   const css = (el, o) => { for (const k in o) el.style.setProperty(k, o[k]); return el; };
   const div = (cls, parent) => { const d = document.createElement('div'); d.className = cls; if (parent) parent.append(d); return d; };
   const svg = (vb, inner) => `<svg viewBox="${vb.join(' ')}" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${inner}</svg>`;
@@ -102,7 +102,8 @@ const Box3D = (() => {
       lidG.style.transform = `rotateX(${(lidOpen * 104).toFixed(1)}deg)`;
       for (const o of faces) {
         const a = (theta + o.i * 90) * Math.PI / 180, lit = Math.max(0, Math.cos(a - LIGHT * Math.PI / 180));
-        o.sh.style.opacity = (0.62 - 0.62 * lit).toFixed(3);
+        // rel: the faces are pictures already lit as they are seen at rest; turned, a face only darkens from there as it turns from the light
+        o.sh.style.opacity = (spec.rel ? Math.max(0, (REST - lit) / REST * .55) : 0.62 - 0.62 * lit).toFixed(3);
         o.sh.style.setProperty('--sheen', (Math.max(0, Math.cos(a - LIGHT * Math.PI / 180)) ** 8 * .35).toFixed(3));
       }
       const ft = spec.feet;

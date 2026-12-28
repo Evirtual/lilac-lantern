@@ -11,6 +11,8 @@
  "css/fit.css",
  "css/safe-zone.css",
  "js/actions.js",
+ "js/box3d.js",
+ "js/boxart.js",
  "js/app.js",
  "js/art.js",
  "js/engine.js",
