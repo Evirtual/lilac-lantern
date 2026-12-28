@@ -67,10 +67,12 @@ const Engine = (() => {
   // a save from before that rule, stuck without a thing still needed: the thing back on the shelf, if it was found and not
   // joined into another
   function restore(L, run) {
+    // a thing made in a step that a newer version split in two: the later half done means the earlier one was too
+    for (const s of L.steps) if (s.kind === 'combine' && !run.done[s.id] && L.steps.some(x => run.done[x.id] && x.kind === 'combine' && x.items.includes(s.make))) run.done[s.id] = true;
     for (const it of Object.keys(L.items)) {
       if (run.items.includes(it) || !wanted(L, run, it)) continue;
       const found = (L.start.items || []).includes(it) || L.steps.some(s => run.done[s.id] && (s.kind === 'take' && s.item === it || s.make === it));
-      const joined = L.steps.some(s => run.done[s.id] && s.kind === 'combine' && s.items.includes(it));
+      const joined = L.steps.some(s => run.done[s.id] && s.kind === 'combine' && s.items.includes(it) && !(s.keep || []).includes(it));
       if (found && !joined) run.items.push(it);
     }
     return run;
@@ -83,7 +85,7 @@ const Engine = (() => {
     // only used up by the last of them
     if (s.kind === 'use') { if (!s.keep && !wanted(L, run, s.item)) run.items = run.items.filter(i => i !== s.item); if (run.held === s.item) run.held = null; }
     if (s.kind === 'use' && s.make) { run.items.push(s.make); run.held = s.make; }   // e.g. an empty can, filled at a tap
-    if (s.kind === 'combine') { const at = Math.min(...s.items.map(i => run.items.indexOf(i)).filter(i => i >= 0)); run.items = run.items.filter(i => !s.items.includes(i)); run.items.splice(Math.min(at, run.items.length), 0, s.make); run.held = s.make; }   // the made thing takes the first part's place on the shelf
+    if (s.kind === 'combine') { const at = Math.min(...s.items.map(i => run.items.indexOf(i)).filter(i => i >= 0)); run.items = run.items.filter(i => !s.items.includes(i) || (s.keep || []).includes(i)); run.items.splice(Math.min(at, run.items.length), 0, s.make); run.held = s.make; }   // the made thing takes the first part's place on the shelf
     if (s.escape) run.escaped = true;
     return s.say || '';
   }

@@ -772,14 +772,14 @@ const LevelData = [
     start: { items: ['matches'] },
     // a wall lamp, once lit, keeps its wall bright; the desk wall has none, and stays dark
     dark(run, view) { const w = this.views[view].up || view; return !(w === 'stove' && run.done.stoveLamp) && !(w === 'door' && run.done.doorLamp); },
-    light: { matches: 40, lamp: 110, projector: 120 },   // the card's four numbers fit in the projector's light
+    light: { matches: 40, lamp: 110, projector: 84 },   // the card in front of the flame holds back most of the lamp's light; its pricks throw the rest
     thumbBeam: [190, 330, 110],
     // the three ropes by the stove, left to right: how many knots each one has
     knots: [3, 5, 2],
     // what the pricked card throws on the plaster wall
     code: '4173',
     items: {
-      matches: { name: 'Matches' }, lampBody: { name: 'Oil lamp, no wick' }, wick: { name: 'Lamp wick' }, lamp: { name: 'Oil lamp' },
+      matches: { name: 'Matches' }, lampBody: { name: 'Oil lamp, no wick' }, wick: { name: 'Lamp wick' }, wickLamp: { name: 'Oil lamp, unlit' }, lamp: { name: 'Oil lamp' },
       stencil: { name: 'Pricked card' }, projector: { name: 'Lamp with the card' },
     },
     spots: [
@@ -806,8 +806,10 @@ const LevelData = [
         hints: ['A match lights very little. Find a proper light.', 'On the keeper\u2019s desk.', 'Take the oil lamp from the desk.'] },
       { id: 'wick', kind: 'take', spot: 'wickSpot', item: 'wick', say: 'A coil of lamp wick, in a tin',
         hints: ['The lamp is missing a part.', 'A tin on the shelf by the stove.', 'Take the lamp wick from the shelf by the stove.'] },
-      { id: 'lamp', kind: 'combine', items: ['lampBody', 'wick'], make: 'lamp', say: 'You thread the wick and light it. A wide warm glow',
+      { id: 'wickIn', kind: 'combine', items: ['lampBody', 'wick'], make: 'wickLamp', say: 'You thread the wick into the lamp. It is not lit yet',
         hints: ['The lamp and the wick belong together.', 'The oil lamp and the wick.', 'Tap the oil lamp, then the wick.'] },
+      { id: 'lamp', kind: 'combine', items: ['wickLamp', 'matches'], keep: ['matches'], make: 'lamp', say: 'You strike a match and light the wick. A wide warm glow',
+        hints: ['The lamp has its wick. It wants a flame.', 'The oil lamp and the matches.', 'Tap the oil lamp, then the matches.'] },
       { id: 'stoveLamp', kind: 'use', act: 'light', spot: 'sconceS', item: 'matches', keep: true, say: 'The wall lamp catches. The stove corner glows', locked: 'A wall lamp, unlit. Its wick wants a flame',
         hints: ['A lamp on the wall would keep a corner lit.', 'The wall lamp by the stove.', 'Hold the matches and tap the wall lamp by the stove.'] },
       { id: 'doorLamp', kind: 'use', act: 'light', spot: 'sconceD', item: 'matches', keep: true, say: 'The wall lamp catches. Now you can see the door', locked: 'A wall lamp, unlit. Its wick wants a flame',
@@ -819,7 +821,7 @@ const LevelData = [
         hints: ['The sea chest is open.', 'Inside the sea chest.', 'Take the pricked card.'] },
       { id: 'projector', kind: 'combine', items: ['lamp', 'stencil'], make: 'projector', say: 'You hold the card up to the lamp. Spots of light',
         hints: ['Light gets out where a prick goes right through.', 'The oil lamp and the pricked card.', 'Tap the oil lamp, then the pricked card.'] },
-      { id: 'shine', kind: 'open', spot: 'plaster', beam: true, lamp: 'projector', needs: ['projector'], say: 'Through the pricks, dots of light land on the wall: 4 1 7 3',
+      { id: 'shine', kind: 'open', spot: 'plaster', beam: true, lamp: 'projector', throws: [100, 164, 172, 252], needs: ['projector'], say: 'Through the pricks, dots of light land on the wall: 4 1 7 3',
         hints: ['A pattern of light needs a dark, bare wall.', 'The plaster wall over the keeper\u2019s desk.', 'Hold the lamp with the card and shine it on the plaster wall.'] },
       { id: 'bolts', kind: 'solve', view: 'bolts', needs: ['shine', 'doorLamp'], say: 'Clunk, clunk. The bolts slide back',
         pz: { type: 'keypad', answer: '4173' },

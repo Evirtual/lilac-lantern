@@ -265,6 +265,7 @@ const nightBox = () => { const ax = Math.max(VW - vb[0], vb[0] + vb[2]) + 24, ay
 function placeBeam() {
   const on = $('scene').classList.contains('beam'), k = $('stage').clientWidth / vb[2], t = on ? `translate(${((beam.x - VW / 2) * k).toFixed(2)}px,${((beam.y - VH / 2) * k).toFixed(2)}px)` : '';
   for (const id of ['night', 'warm', 'tint']) $(id).style.transform = t;
+  const pt = document.getElementById('pinThrow'); if (pt) pt.setAttribute('transform', `translate(${(beam.x - 136).toFixed(1)} ${(beam.y - 210).toFixed(1)})`);   // the pricked card's dots go where the lamp is aimed
 }
 function sceneMarkup(L, run, view, { thumb = false, tid = '', live = false } = {}) {
   const dark = E.isDark(L, run, view), r = lightR(L, run);
@@ -503,6 +504,9 @@ function drawScene() {
   $('scene').setAttribute('aria-label', L.views[run.view].name);
   // in the dark with a light, a finger drags the light: the browser must not take the drag as a scroll
   $('scene').classList.toggle('beam', E.isDark(L, run, run.view) && lightR(L, run) > 0);
+  // a match is the only light: it burns down, goes out, and the next is struck
+  const burn = !still() && E.isDark(L, run, run.view) && lightR(L, run) > 0 && Object.entries(L.light || {}).filter(([it]) => run.items.includes(it)).sort((a, b) => b[1] - a[1])[0]?.[0] === 'matches';
+  for (const id of ['night', 'warm', 'scene']) $(id).classList.toggle('burn', burn);
   $('scene').classList.toggle('boxw', L.type === 'boxes' && L.walls.includes(run.view));   // a finger turns the box: the browser must not take the swipe
   $('zoomOut').hidden = isWall(run.view);
   fitScene();
@@ -835,6 +839,8 @@ async function tapSpot(id) {
   if (busy || paused || run.escaped) return;
   const dark = E.isDark(L, run, sp.view);
   const lit = !dark || (lightR(L, run) > 0 && beamCovers(L, run, sp));
+  // a pattern thrown by a lamp is read where it lands: kept there, all of it on the wall
+  const th = L.steps.find(x => x.spot === id && x.throws && !run.done[x.id]); if (th && lit && E.ready(L, run, th) && run.held === th.lamp) { const [a, b, c, d] = th.throws; if (beam.x < a || beam.x > c || beam.y < b || beam.y > d) { SND.tap(); cap('Some of the dots fall off the plaster. Aim at the middle of it'); return; } run.flags.pinAt = [beam.x, beam.y]; }
   const view0 = run.view, r = E.tap(L, run, id, { lit });   // the view it was done in (an escape moves on from it)
   const [x, y, w, h] = E.spotHit(L, run, sp), mid = [x + w / 2, y + h / 2];
   switch (r.kind) {
@@ -996,10 +1002,10 @@ function setBeam(x, y) {
   beam = { x: Math.max(0, Math.min(VW, x)), y: Math.max(0, Math.min(VH, y)) };
   const c = $('bIn'); if (c && $('scene').querySelector('[mask="url(#mReveal)"]')) { c.setAttribute('cx', beam.x); c.setAttribute('cy', beam.y); }   // marks only the light shows, inside the room's picture
   placeBeam();
-  // marks that only show in the light are found by holding it on them
+  // marks that only show in the light are found by holding it on them (a thrown pattern: all of it on the wall)
   const L = LV(), run = RUN();
   clearTimeout(beamT);
-  const s = L.steps.find(x => x.beam && !run.done[x.id] && (!x.lamp || run.held === x.lamp) && E.spot(L, x.spot).view === run.view && E.ready(L, run, x) && beamCovers(L, run, E.spot(L, x.spot)));
+  const s = L.steps.find(x => x.beam && !run.done[x.id] && (!x.lamp || run.held === x.lamp) && E.spot(L, x.spot).view === run.view && E.ready(L, run, x) && beamCovers(L, run, E.spot(L, x.spot)) && (!x.throws || (beam.x >= x.throws[0] && beam.x <= x.throws[2] && beam.y >= x.throws[1] && beam.y <= x.throws[3])));
   if (s) beamT = setTimeout(() => { if (lightR(L, RUN())) tapSpot(s.spot); }, fast ? 0 : 650);
 }
 $('scene').addEventListener('pointerdown', e => {

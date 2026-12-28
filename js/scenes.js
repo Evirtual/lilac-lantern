@@ -818,7 +818,7 @@ const Scenes = (() => {
     right(st) {
       const seen = done(st, 'peepIn');
       let s = C(180, 322, 60, 'url(#gBrassRim)') + C(180, 322, 48, '#123a3a') + C(180, 322, 48, 'url(#gGlass)') + P('M146 296a40 40 0 0 1 30-16', 'none', 'stroke="#fff" stroke-opacity=".25" stroke-width="4"');
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; s += C(180 + 54 * Math.cos(a), 322 + 54 * Math.sin(a), 3, '#6a4a10'); }
+      for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4; s += C(180 + 54 * Math.cos(a), 322 + 54 * Math.sin(a), 3, '#6a4a10'); }   // the bolts between the marks, never on one
       st.L.rim.forEach((n, i) => { const a = (-120 + i * 30) * Math.PI / 180, x = 180 + 54 * Math.cos(a), y = 322 + 54 * Math.sin(a);
         // once seen through the glass, the tiny engraving catches the light and reads a little larger, still cut in the rim
         s += seen ? C(x, y, 8, '#ffe39a', 'opacity=".28"') + T(x, y, 10, '#3a2410', n, 'font-family="Georgia,serif" font-weight="700"') : Ln(x - 3, y - 1.2, x + 3, y + 1, '#3a2410', .9, 'stroke-opacity=".55"') + Ln(x - 1.4, y + 2.4, x + 1.8, y - 2.2, '#3a2410', .9, 'stroke-opacity=".55"'); });   // unseen: the same two scratches at every mark, nothing to read without the glass
@@ -946,8 +946,8 @@ const Scenes = (() => {
       }
       // the lighting board, fixed to the wall, its cable up to the grid; a locked cover over it until the key opens it
       s += dkConduit(222, 0, 196) + dkHung(116, 196, 118, 90, 6) + R(116, 196, 118, 90, '#1a1c20', 'rx="6"') + R(116, 196, 118, 90, 'none', 'rx="6" stroke="#4a5058" stroke-width="2"');
-      if (!done(st, 'cover')) s += R(116, 196, 118, 90, 'url(#gGrey)', 'rx="6"') + R(116, 196, 118, 90, '#000', 'rx="6" filter="url(#fGrain)"') + [204, 278].map(y => R(112, y, 6, 10, '#3a3e44', 'rx="1"')).join('') + T(175, 214, 8, '#2a2e32', 'HOUSE LIGHTS', 'letter-spacing="1.5"')
-        + R(164, 240, 22, 26, 'url(#gGold)', 'rx="3"') + P('M168 240v-8a7 7 0 0 1 14 0v8', 'none', 'stroke="#9aa4ae" stroke-width="3"') + keyhole(HOLE.theatre.cover.at[0], HOLE.theatre.cover.at[1], .62);
+      if (!done(st, 'cover')) s += '<g data-mv="cover">' + R(116, 196, 118, 90, 'url(#gGrey)', 'rx="6"') + R(116, 196, 118, 90, '#000', 'rx="6" filter="url(#fGrain)"') + [204, 278].map(y => R(112, y, 6, 10, '#3a3e44', 'rx="1"')).join('') + T(175, 214, 8, '#2a2e32', 'HOUSE LIGHTS', 'letter-spacing="1.5"')
+        + R(164, 240, 22, 26, 'url(#gGold)', 'rx="3"') + P('M168 240v-8a7 7 0 0 1 14 0v8', 'none', 'stroke="#9aa4ae" stroke-width="3"') + keyhole(HOLE.theatre.cover.at[0], HOLE.theatre.cover.at[1], .62) + '</g>';
       else {
         // the panel as in close-up: four coloured buttons, the faders below; the cover hangs open on its hinges
         s += T(175, 252, 5.5, '#9aa4ae', 'HOUSE LIGHTS', 'letter-spacing="1"') + [0, 1, 2, 3].map(i => C(140 + i * 23, 230, 8, '#0a0c0e') + C(140 + i * 23, 230, 6.4, ['#d83a2a', '#3aa84a', '#3a6ad8', '#f0a020'][i], `opacity="${up ? 1 : .7}"`)).join('')
@@ -1429,8 +1429,9 @@ const Scenes = (() => {
       s += R(196, 368, 128, 116, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + R(22, 470, 316, 30, '#000', 'opacity=".25"');
       if (!done(st, 'drawer')) s += R(58, 360, 116, 38, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(106, 372, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 379, .62);
       else {
-        s += dkDrawerOut(58, 360, 116, 38, 32) + R(106, 404, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 411, .62) + seatIn('drawerKey', [116, 411], HOLE.post.drawer.s, keyHang('drawerKey')) + E(84, 384, 12, 3, '#efe2c4', 'opacity=".6"');   // the key still in its lock, out with the drawer
+        s += '<g data-mv="drawerOut">' + dkDrawerOut(58, 360, 116, 38, 32) + R(106, 404, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 411, .62) + seatIn('drawerKey', [116, 411], HOLE.post.drawer.s, keyHang('drawerKey')) + E(84, 384, 12, 3, '#efe2c4', 'opacity=".6"');   // the key still in its lock, out with the drawer
         if (!done(st, 'uv')) s += item('uv', 122, 376, .62, 80);
+        s += '</g>';
       }
       return s + postLight(st) + vignette();
     },
@@ -1817,7 +1818,7 @@ const Scenes = (() => {
   // a knot in a hanging rope: a fat twist with the strand crossing it
   const ropeKnot = (x, y) => E(x, y, 5, 8, '#b8955a') + P(`M${x - 4.6} ${y - 4}c3 0 7 4 9 9`, 'none', 'stroke="#6a4a20" stroke-width="1.4"') + P(`M${x - 2} ${y - 7}c3 1 5 3 6 6`, 'none', 'stroke="#f0d8a0" stroke-opacity=".6" stroke-width="1"');
   // the pricks that go right through the card, thrown on the plaster as dots of warm light: the card's grid, 10 apart, rows 1.18 apart, centred at 136 210
-  const PIN_GAP = 7.5;   // close enough that all four sit well inside the lamp's light
+  const PIN_GAP = 6;   // close enough that all four sit inside the dimmed lamp's light
   const pinWall = code => { const g = Engine.pinGrid(code), x0 = 136 - (g.cols - 1) * PIN_GAP / 2, y0 = 210 - (g.rows - 1) * PIN_GAP * 1.18 / 2;
     return g.holes.map(([c, r]) => glow(x0 + c * PIN_GAP, y0 + r * PIN_GAP * 1.18, 9, 'Warm', .5) + C(x0 + c * PIN_GAP, y0 + r * PIN_GAP * 1.18, 2.8, '#ffe9b0', 'class="pin"')).join(''); };
   const lighthouse = {
@@ -1826,8 +1827,10 @@ const Scenes = (() => {
       // the bare plaster panel; what the stencil throws on it
       s += R(36, 128, 200, 160, '#d2cec2', 'filter="url(#fSoft)" opacity=".6"') + R(40, 132, 192, 152, '#d2cec2', 'opacity=".85"') + R(40, 132, 192, 152, '#000', 'opacity=".06" filter="url(#fGrain)"');
       // what the card throws on the wall, in warm lamplight, small enough to sit inside the lamp's light
-      const nums = R(36, 128, 200, 160, '#1a1408', 'opacity=".55"') + glow(136, 210, 100, 'Warm', .55) + pinWall(st.L.code);
-      if (done(st, 'shine')) s += `<g opacity=".85">${nums}</g>`;
+      // they land where the lamp is aimed (js/app.js placeBeam moves them with it), on the plaster only; read, they stay where they landed
+      const at = st.run.flags?.pinAt || [136, 210], dots = `<g clip-path="url(#cPlaster)"><g id="pinThrow" transform="translate(${at[0] - 136} ${at[1] - 210})">` + glow(136, 210, 80, 'Warm', .5) + pinWall(st.L.code) + '</g></g>';
+      const nums = '<defs><clipPath id="cPlaster"><rect x="40" y="132" width="192" height="152"/></clipPath></defs>' + R(36, 128, 200, 160, '#1a1408', 'opacity=".55"') + dots;
+      if (done(st, 'shine')) s += `<g opacity=".85">${nums.replace('id="pinThrow" ', '')}</g>`;
       else if (st.beam && st.run.held === 'projector') s += `<g mask="url(#mReveal)">${nums}</g>`;
       // the round window with the night sea, and a chart of the coast pinned under it
       s += C(298, 176, 34, '#2a2e34') + C(298, 176, 28, '#0a1426') + P('M270 186c10-4 18 2 28-2s18-4 28 0v14h-56z', '#081020') + C(306, 166, 2, '#f4efd8') + C(284, 160, 1, '#f4efd8') + Ln(298, 148, 298, 204, '#2a2e34', 3) + Ln(270, 176, 326, 176, '#2a2e34', 3) + C(298, 176, 34, 'none', 'stroke="#4a4e54" stroke-width="2"');

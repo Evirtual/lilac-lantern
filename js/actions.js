@@ -141,6 +141,9 @@ const Actions = (() => {
     // the honey plate slides away along its grooves into the slit, its end left in it
     slider: { ghost: { plate: { origin: [130, 270], dur: 800, ease: 'cubic-bezier(.4,0,.2,1)', clip: [126, 264, 104, 112], k: [[0, 'none'], [.12, 'translateX(-3px)'], [1, 'translateX(88px)']] } } } };
   A.compass = {
+    // the spyglass, its big end down, held close over the rim and moved along it mark by mark: each tiny mark reads as a number
+    peepIn: { pivot: [7, 34], size: 1.2, dur: 2600, arrive: .22, contact: .5, then: 'shelf',
+      keys: [{ t: 0, at: [140, 300], r: 0 }, { t: .22, at: [150, 282], r: 0 }, { t: .34, at: [154, 277], r: 0 }, { t: .5, at: [181, 270], r: 6 }, { t: .66, at: [207, 277], r: 12 }, { t: .82, at: [207, 277], r: 12 }, { t: 1, at: [226, 262], r: 12 }] },
     // one end drawn out of its ring: the rope drops from the other ring and swings, and the coin knotted in it falls to the table
     rope: { ghost: { ropeUp: { origin: [140, 298], dur: 200, k: [[0, 'none', 1], [1, 'none', 0]] } },
       parts: { ropeDown: { origin: [140, 298], dur: 900, ease: 'ease-out', k: [[0, 'rotate(-70deg) scaleY(.35)'], [.45, 'rotate(12deg)'], [.7, 'rotate(-6deg)'], [.86, 'rotate(2deg)'], [1, 'none']] },
@@ -215,7 +218,13 @@ const Actions = (() => {
   const SCISSORS = '<g data-tp="a"><circle cx="11" cy="17" r="6" fill="none" stroke="#c8402a" stroke-width="3"/><path d="M16 20l26 10" stroke="#9aa4ae" stroke-width="3" stroke-linecap="round"/></g>'
     + '<g data-tp="b"><circle cx="11" cy="31" r="6" fill="none" stroke="#c8402a" stroke-width="3"/><path d="M16 28l26-10" stroke="#c4ccd4" stroke-width="3" stroke-linecap="round"/></g><circle cx="26" cy="24" r="1.8" fill="#3a3e44"/>';
   const snips = (n, from, to) => { const k = [[0, 'none']], d = (to - from) / n; for (let i = 0; i < n; i++) k.push([from + d * (i + .5), 'rotate(22deg)'], [from + d * (i + 1), 'none']); return k; };
+  A.post = {
+    // the key turns in the drawer's lock; the drawer slides out towards you, the key still in it
+    drawer: { old: true, parts: { drawerOut: { origin: [116, 380], dur: 700, delay: 60, ease: 'cubic-bezier(.3,0,.2,1)', k: [[0, 'translateY(-32px) scaleY(.4)'], [.8, 'translateY(1px)'], [1, 'none']] } } },
+  };
   A.theatre = {
+    // the key turns in the padlock; the cover, lock and all, swings back on its hinges at the left
+    cover: { old: true, ghost: { cover: { origin: [116, 241], dur: 900, delay: 80, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'none', 1], [.1, 'translateX(1px)', 1], [.86, 'scaleX(-.17)', 1], [1, 'scaleX(-.17)', 0]] } } },
     // the scissors come to the bottom of the sack, open, and snip across it twice; at the second snip the cloth parts, the
     // sand runs out in a stream and heaps on the floor, the key drops with it; the scissors are laid down by the heap
     sandbag: {
