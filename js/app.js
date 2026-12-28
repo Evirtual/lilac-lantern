@@ -611,6 +611,10 @@ const mvAll = () => [...$('scene').querySelectorAll('[data-mv]'), ...(B3 && B3.h
 // a box's wall: the side of the box it is (or -1), and a point drawn on that side where the box at rest shows it
 function boxSide(L, view) { return L.type === 'boxes' && Scenes.box3d(L) ? L.walls.indexOf(view) : -1; }
 function lidUp(L, run) { const sp = Scenes.box3d(L); return sp && sp.lidOpen ? sp.lidOpen({ L, run }) : 0; }
+// where a used thing lands, on the box as the camera shows it: the point on the turned face, the size as the face is drawn there
+function useAtOn(L, id, vw = RUN().view) { return onBox(L, vw, Scenes.useAt(L, id)); }
+function onBox(L, vw, a) { if (!a || boxSide(L, vw) < 0) return a;
+  const p = boxAt(L, vw, [a[0], a[1]]), q = boxAt(L, vw, [a[0] + 10, a[1]]), k = Math.hypot(q[0] - p[0], q[1] - p[1]) / 10; return [p[0], p[1], a[2] == null ? null : a[2] * k, a[3]]; }
 function boxAt(L, view, p) { const i = boxSide(L, view); return i < 0 ? p : Box3D.boxPoint(i, p, undefined, lidUp(L, RUN())); }
 // the room changes, and its parts answer: the old ones leave (copies of them over the new room), the new ones come into place
 function answer(A, change) {
@@ -824,7 +828,7 @@ async function tapSpot(id) {
   if (busy || paused || run.escaped) return;
   const dark = E.isDark(L, run, sp.view);
   const lit = !dark || (lightR(L, run) > 0 && beamCovers(L, run, sp));
-  const r = E.tap(L, run, id, { lit });
+  const view0 = run.view, r = E.tap(L, run, id, { lit });   // the view it was done in (an escape moves on from it)
   const [x, y, w, h] = E.spotHit(L, run, sp), mid = [x + w / 2, y + h / 2];
   switch (r.kind) {
     case 'go': {
@@ -844,7 +848,7 @@ async function tapSpot(id) {
         if (r.step.show) { busy = true; await moveTo(r.step.show, 'in', mid); busy = false; cap(r.text); save(); return; }
         cap(r.text); break;
       }
-      let fin = null; if (r.kind === 'use' && r.step.item) { busy = true; fin = await useFx(r.step.item, sp, r.step.act, r.step.keep, onScreen(Scenes.useAt(L, r.step.id))); }
+      let fin = null; if (r.kind === 'use' && r.step.item) { busy = true; fin = await useFx(r.step.item, sp, r.step.act, r.step.keep, onScreen(useAtOn(L, r.step.id, view0))); }
       if (fin && !fin.stays) { await fin(); fin = null; }
       // the tool flies and turns as before (A.old), and the room's parts answer it: a wheel turning with its crank
       if (A) { const g0 = fin && fin(); fin = null; await Promise.all([answer(A, () => { SND.open(); drawAll(); }), g0]); busy = false; }
@@ -861,7 +865,7 @@ async function tapSpot(id) {
       // a ring hooked on comes to rest where, and as big as, it then stays on the hatch
       // a way out with its own movement (js/actions.js): the tool does it, and the room takes it over where it stops
       const A = Actions.of(L.id, r.step.id);
-      busy = true; const fin = A ? null : r.step.item ? await useFx(r.step.item, sp, r.step.act, false, onScreen(Scenes.exitAt(L))) : null;
+      busy = true; const fin = A ? null : r.step.item ? await useFx(r.step.item, sp, r.step.act, false, onScreen(onBox(L, view0, Scenes.exitAt(L)))) : null;
       if (A) await perform(A, r.step.item, drawAll);
       SND.open(); $('cap').classList.remove('on');   // the name of the key you held is no longer true; its own words come once it is open
       // you see the way out open: the door (lid, hatch) you unlocked opens, the key still turned in its lock on it,
@@ -869,7 +873,7 @@ async function tapSpot(id) {
       if (still()) { if (fin) fin(); drawAll(); }
       else {
         await wait(250); drawAll(); if (fin) fin();
-        if (boxLive(L, run.view)) await wait(1400);   // a box's door or lid swings open in 3D (js/box3d.js): seen open before the celebration
+        if (boxLive(L, run.view)) await wait(1950);   // a box's door or lid swings open in 3D (js/box3d.js): seen open before the celebration
         // the door you unlocked turns on its hinge as one piece, its lock and key on it, and stays where it stops: the same
         // layer the room keeps while the way stands open
         const p0 = leafPose(0), p1 = leafPose(1);
@@ -896,6 +900,9 @@ async function pressLock(key, dir = 1) {
   const r = E.press(L, run, s.id, s.pz.type === 'dial' || s.pz.type === 'switches' || s.pz.type === 'grid' ? +key : key, dir);
   SND.click();
   drawScene();
+  // the control pressed goes in under the finger and comes back to how the lock now draws it (a button that stays down, stays down)
+  if (!still()) { const el = document.querySelector(`#scene .pzk[data-pz="${key}"]`); if (el) { el.style.transformBox = "fill-box"; el.style.transformOrigin = "50% 50%";
+    anim(el, [{ transform: "none" }, { transform: "translateY(2px) scale(.93)", offset: .35 }, { transform: "none" }], { duration: 260, easing: "ease-out" }).then(() => { el.style.transformBox = el.style.transformOrigin = ""; }); } }
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
   // the answer is set before its clue is found: the lock waits for the clue (the player chose this over lucky guesses)
   if (r.early) { SND.wrong(); cap(s.pz.type === 'keypad' || s.pz.type === 'order' ? 'It won\u2019t open yet. Find its clue first' : 'Nothing gives yet. Find its clue first', 2200); }

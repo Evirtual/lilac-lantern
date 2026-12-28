@@ -103,6 +103,7 @@ const Box3D = (() => {
       const side = p.outer || p.wall, n0 = out.length, key = p.face + p.rect.join(','), back = U([0, 0, -e]);
       out.push({ id: 'dFloor', vb: [0, 0, w - 2 * wt, dd], o: F(wt, fy, e - dd), u: U([1, 0, 0]), v: U([0, 0, 1]), svg: p.floor, on: i });
       out.push({ id: 'dBack', vb: [0, 0, w - 2 * wt, fy - top], o: F(wt, top, e - dd + .5), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.wall, on: i });
+      if (p.stand) out.push({ id: 'dStand', vb: [0, 0, w - 2 * wt, 90], o: F(wt, fy - 90, e * .45), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.stand, both: true, on: i });
       out.push({ id: 'dLin', vb: [0, 0, dd, fy - top], o: F(wt, top, e), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: p.wall, on: i });
       out.push({ id: 'dRin', vb: [0, 0, dd, fy - top], o: F(w - wt, top, e - dd), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: p.wall, on: i });
       out.push({ id: 'dLout', vb: [0, 0, dd, hh], o: F(0, 0, e - dd), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: side, shade: i * 90 - 90, on: i });
@@ -221,7 +222,7 @@ const Box3D = (() => {
       // what has just opened moves open: a drawer slides out along its rails, the lid swings up on its hinges
       const out = new Set(els.filter(e => e._p.drawer || e._p.door).map(e => e._p.drawer || e._p.door)), was = seen; seen = out;
       if (was && !still) {
-        for (const e of els) if (e._p.door && !was.has(e._p.door) && e._p.at) e.animate([0, .12, .25, .37, .5, .62, .75, .87, 1].map(fr => ({ transform: mat(e._p.at(fr)) })), { duration: 1300, easing: 'cubic-bezier(.35,.1,.3,1)' });
+        for (const e of els) if (e._p.door && !was.has(e._p.door) && e._p.at) e.animate([0, .12, .25, .37, .5, .62, .75, .87, 1].map(fr => ({ transform: mat(e._p.at(fr)) })), { duration: 1300, delay: 520, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.3,1)' });   // after the bolt is drawn back
         for (const e of els) if (e._p.drawer && !was.has(e._p.drawer)) e.animate([{ transform: mat({ ...e._p, o: add(e._p.o, e._p.shut) }) }, { transform: mat(e._p) }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' });
         if (!lid0 && lidA) lidG.animate([{ transform: 'none' }, { transform: `rotateX(${lidA.toFixed(1)}deg)` }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' });
       }

@@ -32,10 +32,12 @@ const Scenes = (() => {
     inn: { wind: { at: [170, 203], s: .62, rot: 280 } },   // the clock's winding hole, low on the left of the face; the key rests bow to the left, clear of the hands, and turns in from below
     train: { cupboard: { at: [180, 404], s: .42, key: true }, vent: { at: [32, 110], s: .6 } },   // the keyhole on the cupboard doors (a small key for a small lock, left in it); the screwdriver to the vent's first screw
     post: { drawer: { at: [116, 379], s: .4, key: true } },   // the drawer's little lock; the key stays in it as the drawer comes out
-    compass: { plate: { at: [180, 332], s: 1 } },   // the wide screw in the middle of the plate
+    compass: { plate: { at: [180, 332], s: 1 }, out: { at: [180, 392], key: true } },   // the wide screw in the middle of the plate
     theatre: { cover: { at: [175, 254], s: .36, key: true } },   // the padlock's keyhole on the cover
     observatory: { dome: { at: [68, 294], s: 1.2, rot: 0 }, focus: { at: scopePt(KNOB), s: .5625 } },   // the dome wheel's hub; the knob's stub on the telescope
-    musicbox: { wind: { at: [180, 417], s: 1.6 } },   // the square winding hole on the side
+    musicbox: { wind: { at: [180, 417], s: 1.6 }, out: { at: [180, 426], key: true } },
+    // the boxes' last locks: the key goes into the keyhole drawn there, and stays in it as the door or lid opens
+    moonbox: { out: { at: [180, 404], key: true } }, hive: { out: { at: [180, 328], key: true } },   // the square winding hole on the side
     darkroom: { bulb: { at: [292, 156], s: .85, rot: 180 } },   // the safelight's empty socket: the bulb hangs from it, cap up
   };
   const hole = (L, id) => (HOLE[L.id] || {})[id];
@@ -45,7 +47,7 @@ const Scenes = (() => {
   function useAt(L, id) {
     const h = hole(L, id); if (!h) return null;
     // a key left in its lock: it lands lined up with the slot, shaft up, as it hangs there (the room draws it hanging, where its lock now is)
-    if (h.key) { const it = L.steps.find(s => s.id === id).item; return [h.at[0], h.at[1], 48 * h.s / .8, keyHang(it)]; }
+    if (h.key) { const sp = L.steps.find(s => s.id === id), s = h.s || keyScale(L, Engine.spot(L, sp.spot)); return [h.at[0], h.at[1], 48 * s / .8, keyHang(sp.item)]; }
     const st = L.steps.find(s => s.id === id), turn = !st.act || st.act === 'turn', crank = turn && !/key/i.test(st.item || '');
     return [h.at[0], h.at[1], h.s ? 48 * h.s / (turn ? .8 : 1) : null, h.rot == null ? null : h.rot - (crank ? 90 : 0)];
   }
@@ -236,13 +238,14 @@ const Scenes = (() => {
   const bxRest = (side = 'L') => shadow(side === 'L' ? 196 : 164, 490, 176, 20, .55) + shadow(180, 474, 136, 6, .85);
   // a drawer pulled out towards you, from its hole [x, y, w, h]: the hole's edges run down to the drawer's front, which is
   // the hole's size again a little nearer; what lies in it (inside) is drawn before the front, so it sits in the drawer
-  function bxDrawer(x, y, w, h, { deep = 60, front = '#3a2010', fx = '', wall = '#1a0c06', floor = '#3a1a2a', knob = 'url(#gBrassRim)', bar = false, inside = '', art = null } = {}) {
+  function bxDrawer(x, y, w, h, { deep = 60, front = '#3a2010', fx = '', wall = '#1a0c06', floor = '#3a1a2a', knob = 'url(#gBrassRim)', bar = false, inside = '', art = null, stand = '' } = {}) {
     if (P3) {   // for the 3D box: a real tray, out about 60 % of its depth; what lies in it on its floor
       const dd = Math.max(64, deep * 1.5), wt = 4;
-      P3.parts.push({ kind: 'drawer', face: P3.face, rect: [x, y, w, h], depth: dd, out: .6, wallTh: wt, top: 3, floorY: h - 5,
+      // stand: what stands up in the tray, in its part that is out of the box, drawn in a box as wide as the tray and 90 high, the floor at its foot
+      P3.parts.push({ kind: 'drawer', face: P3.face, rect: [x, y, w, h], depth: dd, out: .6, wallTh: wt, top: 3, floorY: h - 5, stand,
         front: R(0, 0, w, h, front, `rx="2" ${fx}`) + R(0, 0, w, 2.4, '#fff', 'opacity=".18"') + R(0, h - 2.4, w, 2.4, '#000', 'opacity=".4"') + R(1, 1, w - 2, h - 2, 'none', 'rx="2" stroke="#000" stroke-opacity=".35" stroke-width="1.4"')
           + (art ? art(w, h) : knob ? (bar ? R(w / 2 - 12, h / 2 - 4, 24, 8, knob, 'rx="3"') : C(w / 2, h / 2 + 1.4, 7, '#000', 'opacity=".4"') + C(w / 2, h / 2, 6, knob) + C(w / 2 - 2, h / 2 - 2, 1.8, '#fff', 'opacity=".55"')) : ''),
-        floor: R(0, 0, w - 2 * wt, dd, floor, 'filter="url(#fCloth)"') + R(0, 0, w - 2 * wt, dd * .3, '#000', 'opacity=".5"') + `<g transform="translate(${-x - wt} ${dd * .62 - (y + h / 2)})">${inside}</g>`,
+        floor: R(0, 0, w - 2 * wt, dd, floor, 'filter="url(#fCloth)"') + R(0, 0, w - 2 * wt, dd * .3, '#000', 'opacity=".5"') + `<g transform="translate(${-x - wt} ${dd * .62 - (y + h / 2)})">${stand ? "" : inside}</g>`,
         wall: R(0, 0, 400, 100, wall) + R(0, 0, 400, 1.6, '#fff', 'opacity=".25"'), outer: R(0, 0, 400, 100, front, fx) + R(0, 0, 400, 100, '#000', 'opacity=".25"') + R(0, 0, 400, 1.6, '#fff', 'opacity=".2"') });
       return R(x, y, w, h, '#05030a');
     }
@@ -294,7 +297,8 @@ const Scenes = (() => {
     return s;
   }
   // a pin or needle pushed into a hole, seen end on: only its head shows
-  const bxPinIn = (x, y, col = '#e8c86a') => C(x, y, 4.4, col) + C(x - 1.2, y - 1.2, 1.4, '#fff', 'opacity=".7"');
+  // a pin pushed into its hole and left there: as the hand left it, half its length in (the flight ends just so)
+  const bxPinIn = (id, x, y, pv) => `<g transform="translate(${x} ${y}) scale(.65) translate(${-pv[0]} ${-pv[1]})">` + Art.icon(id).replace(/<\/?svg[^>]*>/g, '') + '</g>';
   // a lid lifted on its hinges at the back: the inside of the box below, the lid's own inside leaning back above it (in a
   // close-up; on the box's four sides the 3D box draws its lid)
   function bxOpenLid({ inner = '#1a0c06', wall = 'url(#gWood)', lid = 'url(#gWoodLt)', lidFx = '', bands = [], glowCol = 'Warm' } = {}, st) {
@@ -332,10 +336,13 @@ const Scenes = (() => {
   const mbEngraved = (x, y, size, text) => T(x, y + .9, size, '#f3d68a', text, 'letter-spacing="2.5" font-family="Georgia,serif" opacity=".35"') + T(x, y - .5, size, '#000', text, 'letter-spacing="2.5" font-family="Georgia,serif" opacity=".7"')
     + T(x, y, size, '#8a6420', text, 'letter-spacing="2.5" font-family="Georgia,serif" opacity=".9"');
   // bolt: its tongue across the seam at the free edge, shot (shut and locked); drawn back once the key has turned
-  const bxSeam = ([x, y, w, h], hinge, col = 'url(#gGold)', bolt = true) => (bolt ? (hinge === 'bottom' ? R(x + w / 2 - 5, y - 5, 10, 9, col, 'rx="1.5"') + R(x + w / 2 - 5, y - 5, 10, 1.4, '#fff', 'opacity=".4"')
-      : R(hinge === 'right' ? x - 5 : x + w - 4, y + h / 2 - 5, 9, 10, col, 'rx="1.5"') + R(hinge === 'right' ? x - 5 : x + w - 4, y + h / 2 - 5, 9, 1.4, '#fff', 'opacity=".4"')) : '') + R(x - 1, y - 1, w + 2, h + 2, 'none', 'stroke="#000" stroke-opacity=".7" stroke-width="2"') + R(x + .6, y + .6, w - 1.2, h - 1.2, 'none', 'stroke="#fff" stroke-opacity=".12" stroke-width="1"')
+  const bxSeam = ([x, y, w, h], hinge, col = 'url(#gGold)', bolt = true) => (bolt ? (bolt === 'slide' ? `<g class="bx-bolt" style="--bx:${hinge === 'left' ? -10 : hinge === 'right' ? 10 : 0}px;--by:${hinge === 'bottom' ? 10 : 0}px">` : '<g>') + (hinge === 'bottom' ? R(x + w / 2 - 5, y - 5, 10, 9, col, 'rx="1.5"') + R(x + w / 2 - 5, y - 5, 10, 1.4, '#fff', 'opacity=".4"')
+      : R(hinge === 'right' ? x - 5 : x + w - 4, y + h / 2 - 5, 9, 10, col, 'rx="1.5"') + R(hinge === 'right' ? x - 5 : x + w - 4, y + h / 2 - 5, 9, 1.4, '#fff', 'opacity=".4"')) + '</g>' : '') + R(x - 1, y - 1, w + 2, h + 2, 'none', 'stroke="#000" stroke-opacity=".7" stroke-width="2"') + R(x + .6, y + .6, w - 1.2, h - 1.2, 'none', 'stroke="#fff" stroke-opacity=".12" stroke-width="1"')
     + (hinge === 'bottom' ? [x + 16, x + w - 34].map(hx => R(hx, y + h - 3, 18, 7, col, 'rx="2"') + R(hx, y + h, 18, 1.2, '#000', 'opacity=".5"')).join('')
       : [y + 10, y + h - 26].map(hy => R(hinge === 'right' ? x + w - 3 : x - 4, hy, 7, 16, col, 'rx="2"') + R(hinge === 'right' ? x + w : x - .6, hy, 1.2, 16, '#000', 'opacity=".5"')).join(''));
+  // a box's last bolt: across the seam while locked; when it opens, drawn back into the door before the door moves (the face's
+  // drawing has the door cut out of it then, so the bolt goes out of sight into the door's edge); the door's own picture, none
+  const boltOf = st => st.boltBack ? false : done(st, 'out') ? 'slide' : true;
   function boxScene(st, face, inner) {
     let s = R(0, 0, W, H, '#0c0814') + glow(180, 280, 360, 'Warm', .25)
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
@@ -367,7 +374,7 @@ const Scenes = (() => {
       // the lens's bore goes into the box: the brass ring, the bore's wall (lit on the right, as we look down into it), its far end
       let s = C(180, 297, 53, '#000', 'opacity=".4"') + C(180, 296, 52, 'url(#gBrassRim)') + C(180, 296, 46, '#3a2608') + C(180, 296, 44, '#1a1006')
         + P('M136 296a44 44 0 0 0 88 0a44 40 0 0 1 -88 0z', '#8a6420', 'opacity=".55"') + C(180, 291, 40, glass ? '#1e3a8a' : '#05040a');
-      if (glass) s += st.L.shown.map((k, i) => moon(k, 147 + i * 22, 291, 9, '#f4ecd0', '#0a1034')).join('') + C(180, 291, 40, 'url(#gGlass)') + glow(180, 296, 60, 'White', .1);
+      if (glass) s += '<g data-mv="moons">' + st.L.shown.map((k, i) => moon(k, 147 + i * 22, 291, 9, '#f4ecd0', '#0a1034')).join('') + '</g>' + C(180, 291, 40, 'url(#gGlass)') + C(180, 291, 38.4, 'none', 'stroke="#c99a3e" stroke-width="3.2"') + glow(180, 296, 60, 'White', .1);
       else s += C(180, 291, 40, '#000', 'opacity=".5"') + P('M150 274a38 38 0 0 1 30-18', 'none', 'stroke="#fff" stroke-opacity=".1" stroke-width="2"');
       s += R(106, 364, 148, 56, 'url(#gBrassBody)', 'rx="10"') + ['new', 'crescent', 'half', 'full'].map((k, i) => C(128 + i * 35, 392, 13, '#2a1a04') + moon(k, 128 + i * 35, 392, 10, 'url(#mbPearl)', '#1a1208') + C(128 + i * 35, 392, 10, 'none', 'stroke="#5a3e10" stroke-opacity=".6" stroke-width=".8"')).join('') + roomDots(st, 'phases', 180, 373, .42);
       // the turned foot lies on its side by the box, its hollow showing; the crescent it held beside it
@@ -382,16 +389,17 @@ const Scenes = (() => {
       if (!open) s += R(114, 336, 132, 56, '#05030a', 'rx="2"') + R(117, 339, 126, 50, 'url(#gLacquerSide)', 'rx="2"') + R(117, 339, 126, 2.2, '#fff', 'opacity=".16"') + R(117, 386.6, 126, 2.4, '#000', 'opacity=".4"')
         + `<g transform="translate(117 339)">${mbDrawerArt(126, 50)}</g>`;
       else s += bxDrawer(114, 336, 132, 56, { deep: 58, front: 'url(#gLacquerSide)', wall: '#140a22', floor: '#3a1a2a', art: mbDrawerArt,
+        stand: done(st, 'lens') ? '' : E(62, 88, 38, 3, '#000', 'opacity=".5"') + C(62, 52, 37, '#1e3a8a') + C(62, 52, 37, 'url(#gGlass)') + C(62, 52, 35.4, 'none', 'stroke="#c99a3e" stroke-width="3.2"') + P('M40 34a26 26 0 0 1 20-11', 'none', 'stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"'),   // the blue glass, as big as the bore it fits, stood on edge against the back: taller than the tray, its rim over the front
         inside: done(st, 'lens') ? '' : shadow(180, 374, 28, 5, .5) + E(180, 368, 26, 10, '#1e3a8a') + E(180, 368, 26, 10, 'url(#gGlass)') + E(180, 368, 26, 10, 'none', 'stroke="#c99a3e" stroke-width="2"') + E(172, 365, 8, 2.4, '#fff', 'opacity=".5"') });
       return boxScene(st, 'right', s);
     },
     back(st) {
       const poked = done(st, 'poke');
       let s = C(180, 276, 20, 'url(#gBrassRim)') + [0, 60, 120, 180, 240, 300].map(a => { const x = 180 + 22 * Math.cos(a * Math.PI / 180), y = 276 + 22 * Math.sin(a * Math.PI / 180); return E(x, y, 6, 4, '#d6a94a', `transform="rotate(${a} ${x} ${y})" opacity=".7"`); }).join('')
-        + C(180, 276, 3, '#05040a') + (poked ? bxPinIn(180, 276) : '');
+        + C(180, 276, 3, '#05040a') + (poked ? bxPinIn('pin', 180, 276, [10, 38]) : '');
       // the lock: a brass escutcheon with a crescent moon engraved round a real keyhole, sized to the moon key's bit
       s += R(156, 372, 48, 64, 'url(#gBrassBody)', 'rx="8"') + R(156, 372, 48, 64, 'none', 'rx="8" stroke="#5a3e10" stroke-width="1.2"') + P('M192 384A20 20 0 1 0 192 424A24 24 0 0 1 192 384z', 'url(#mbPearl)') + P('M192 384A20 20 0 1 0 192 424A24 24 0 0 1 192 384z', 'none', 'stroke="#3a2608" stroke-opacity=".7" stroke-width="1"') + keyhole(180, 404);   // the crescent inlaid in mother-of-pearl
-      s += mbEngraved(180, 334, 12, 'BY MOONLIGHT ONLY') + bxSeam(END3.moonbox.rect, 'left', 'url(#gGold)', !st.boltBack);
+      s += mbEngraved(180, 334, 12, 'BY MOONLIGHT ONLY') + bxSeam(END3.moonbox.rect, 'left', 'url(#gGold)', boltOf(st));
       return boxScene(st, 'back', s);
     },
     left(st) {
@@ -435,7 +443,8 @@ const Scenes = (() => {
       s += shadow(180, 352, 70, 7, .5) + '<g transform="rotate(-3 180 316)">' + R(105, 274, 150, 84, '#f1e6cc', 'rx="2"') + R(105, 274, 150, 84, '#000', 'filter="url(#fGrain)"')
         + T(180, 304, 13.5, '#4a3020', 'Three feet stand firm.', 'font-family="Georgia,serif" font-style="italic" font-weight="400"') + T(180, 330, 13.5, '#4a3020', 'One turns.', 'font-family="Georgia,serif" font-style="italic" font-weight="400"') + '</g>';
       // the key's groove in the velvet
-      s += R(110, 396, 140, 26, '#2a0a18', 'rx="10"');
+      const bed = d => `<g transform="translate(184 409) rotate(30) scale(2.75) translate(-24 -24)"><g transform="rotate(-30 24 24)">${d}</g></g>`;
+      s += bed(P('M3.4 20.9h37.9v5.4h-1.2v4.6h-4.9v-4.6h-1.2v6.2h-4.9v-6.2H3.4z', '#12040c') + P('M3.4 20.9h37.9', 'none', 'stroke="#000" stroke-width=".7" opacity=".7"') + P('M3.4 26.3h26.3M30.1 32.5h4.9M35.2 30.9h4.9', 'none', 'stroke="#a04068" stroke-width=".45" opacity=".55"'));
       if (!done(st, 'shaft')) s += item('shaft', 184, 409, 2.75, 30);   // the same key as on the shelf: threaded end, two teeth
       return s + glow(-60, 300, 460, 'Candle', .8) + vignette(1);
     },
@@ -834,7 +843,7 @@ const Scenes = (() => {
         : P('M140 298c0 20 80 20 80 0', 'none', 'stroke="#c8a86a" stroke-width="9" stroke-linecap="round"') + P('M140 298c0 20 80 20 80 0', 'none', 'stroke="#8a6a3a" stroke-width="9" stroke-dasharray="3 5" stroke-linecap="round"');
       if (pulled && !done(st, 'coin')) s += item('coin', 180, 502, .75);
       // and on its shank, where the anchor key's tip goes in, the keyhole itself
-      s += bxSeam(END3.compass.rect, 'bottom', 'url(#gGold)', !st.boltBack) + R(156, 360, 48, 64, 'url(#gBrassBody)', 'rx="8"') + engrave('M180 372v40M170 380h20M164 404c6 10 26 10 32 0') + engrave('M176 367.5a4 4 0 1 0 8 0a4 4 0 1 0-8 0') + keyhole(180, 392);
+      s += bxSeam(END3.compass.rect, 'bottom', 'url(#gGold)', boltOf(st)) + R(156, 360, 48, 64, 'url(#gBrassBody)', 'rx="8"') + engrave('M180 372v40M170 380h20M164 404c6 10 26 10 32 0') + engrave('M176 367.5a4 4 0 1 0 8 0a4 4 0 1 0-8 0') + keyhole(180, 392);
       return chestScene(st, s);
     },
     rose(st) {
@@ -1294,7 +1303,7 @@ const Scenes = (() => {
     },
     back(st) {
       let s = bees(st, 'back') + hex(180, 300, 30, 'none', 'stroke="#6a4210" stroke-width="4"') + C(180, 300, 3.4, '#140a02');
-      if (done(st, 'poke')) s += bxPinIn(180, 300, '#c8ccd0');
+      if (done(st, 'poke')) s += bxPinIn('needle', 180, 300, [10, 40]);
       // the slot the bee head dropped into: it sticks out of it, ready to pull
       s += R(140, 416, 80, 10, '#140a02', 'rx="3"') + R(140, 424, 80, 2, '#fff', 'opacity=".2"');
       // it stands up out of the slot, its lower half down inside it
@@ -1307,7 +1316,7 @@ const Scenes = (() => {
       if (!done(st, 'needle')) s += Ln(242, 428, 302, 414, '#d8dee4', 2.2) + C(300, 414, 2.4, 'none', 'stroke="#5a626c" stroke-width="1"') + P('M301 415c7 5 4 13-3 15', 'none', 'stroke="#d83a2a" stroke-width="1.4"');   // threaded red, as on the shelf
       // the honey plate runs in grooves; it slides away into the box through a slit at its right edge, leaving its end showing
       s += R(126, 264, 108, 5, '#6a4210', 'rx="2"') + R(126, 371, 108, 5, '#6a4210', 'rx="2"');
-      if (slid) s += R(130, 270, 100, 100, '#140a02', 'rx="4"') + R(130, 270, 100, 100, 'url(#bxDeep)', 'opacity=".5"') + bxSeam(END3.hive.rect, 'right', '#8a5a14', !st.boltBack)
+      if (slid) s += R(130, 270, 100, 100, '#140a02', 'rx="4"') + R(130, 270, 100, 100, 'url(#bxDeep)', 'opacity=".5"') + bxSeam(END3.hive.rect, 'right', '#8a5a14', boltOf(st))
         // the lock behind the plate: a brass escutcheon, a bee engraved on it over a real keyhole
         + R(158, 294, 44, 60, 'url(#gBrassBody)', 'rx="6"') + engrave('M180 304m-5 0a5 7 0 1 0 10 0a5 7 0 1 0-10 0M175.4 302h9.2M175.4 307h9.2M177.6 294.6a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0M175.5 299c-7-7-14-3-10 2 2 2 6 1 10-2zM184.5 299c7-7 14-3 10 2-2 2-6 1-10-2z', 1.1) + keyhole(180, 328)
         + R(218, 270, 12, 100, 'url(#gHoneyTop)') + R(218, 270, 12, 100, '#000', 'opacity=".3"');
@@ -2340,7 +2349,7 @@ const Scenes = (() => {
     return [h[0] - 14, h[1] - 12, h[2] + 28, h[3] + 24, 'swing', 66];
   }
   // the key turned in the shut lock, the moment before the way opens (where the open drawings put it on the leaf)
-  const KEYAT = { inn: [226, 335], lampshop: [187.5, 350], train: [239.5, 318], post: [223.5, 328], clocks: [179.5, 358], observatory: [210, 348], darkroom: [210, 348] };
+  const KEYAT = { moonbox: [180, 404], compass: [180, 392], hive: [180, 328], musicbox: [180, 426], inn: [226, 335], lampshop: [187.5, 350], train: [239.5, 318], post: [223.5, 328], clocks: [179.5, 358], observatory: [210, 348], darkroom: [210, 348] };
   // a thing hooked on rather than turned in a lock: where it hangs, and its scale (the attic's ring, on the hatch's staple)
   const HOOKAT = { attic: [180, 531, .5] };
   // where the thing that lets you out comes to rest, in the view's units: [x, y, size, angle]. A key ends where and as exitKey

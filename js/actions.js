@@ -119,16 +119,20 @@ const Actions = (() => {
   // a pin (or needle) pushed straight into a pinhole on a face that looks at you: its tip at the hole, then in, so less and less
   // of it shows; a click inside; drawn out again
   const poke = ([x, y]) => ({
-    pivot: [10, 38], size: 1.3, dur: 1700, arrive: .3, contact: .55,
-    keys: [{ t: 0, at: [x + 22, y - 22] }, { t: .3, at: [x, y] }, { t: .5, at: [x, y], k: .55 }, { t: .55, at: [x, y], k: .5 }, { t: .62, at: [x, y], k: .56 }, { t: .8, at: [x, y], k: 1 }, { t: 1, at: [x + 20, y - 20], o: 0 }],
+    pivot: [10, 38], size: 1.3, dur: 1600, arrive: .3, contact: .7,
+    // pushed in till it clicks, and left there, half its length in (the room draws it so)
+    then: 'stay', keys: [{ t: 0, at: [x + 22, y - 22] }, { t: .35, at: [x, y] }, { t: .62, at: [x, y], k: .52 }, { t: .7, at: [x, y], k: .47 }, { t: .8, at: [x, y], k: .5 }, { t: 1, at: [x, y], k: .5 }],
   });
   A.moonbox = {
       // the pale panel slides away to the right, along its grooves, into the slit in the lacquer (clip: seen only this side of it)
-      slide: { ghost: { panel: { origin: [112, 262], dur: 800, ease: 'cubic-bezier(.4,0,.2,1)', clip: [112, 256, 136, 142], k: [[0, 'none'], [.12, 'translateX(-3px)'], [1, 'translateX(136px)']] } } },
+      slide: { ghost: { panel: { origin: [112, 262], dur: 800, ease: 'cubic-bezier(.4,0,.2,1)', clip: [112, 256, 136, 142], k: [[0, 'none'], [.12, 'translateX(-3px)'], [1, 'translateX(124px)']] } } },   // its end stays in the slit
     poke: poke([180, 276]),
     // the blue lens set into the empty bezel: it comes face on, presses home, and is the eye's glass from then on
-    eye: { pivot: [24, 24], size: 2.72, dur: 1500, arrive: .3, contact: .7,
-      keys: [{ t: 0, at: [180, 250], r: -14, k: .85 }, { t: .45, at: [180, 296], r: 0, k: 1.05 }, { t: .7, at: [180, 296], k: 1 }, { t: .78, at: [180, 296], k: 1, o: 0 }, { t: 1, at: [180, 296], o: 0 }] },
+    // as big as the bore's glass (radius 40) all the way: held face on just in front of it, set down into it, and it is the
+    // eye's glass from then on, the four moons coming into it once it sits
+    eye: { pivot: [24, 24], size: 2.32, dur: 1500, arrive: .35, contact: 1, then: 'stay',
+      keys: [{ t: 0, at: [184, 278], r: -8 }, { t: .4, at: [181, 287], r: -2 }, { t: .75, at: [180, 291] }, { t: 1, at: [180, 291] }],
+      parts: { moons: { origin: [180, 291], dur: 600, k: [[0, 'none', 0], [1, 'none', 1]] } } },
   };
   A.hive = { poke: Object.assign(poke([180, 300]), { pivot: [10, 40] }) };
   A.compass = {

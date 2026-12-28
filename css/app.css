@@ -394,3 +394,8 @@ html[data-move=out]::view-transition-new(root){animation:stepReturn .5s cubic-be
 @keyframes stepArrive{from{transform:scale(.94);opacity:0}}
 @keyframes stepBack{to{transform:scale(.94);opacity:0}}
 @keyframes stepReturn{from{transform:scale(1.3);opacity:0}}
+
+/* a box's last bolt drawn back into its door, before the door swings (js/scenes.js bxSeam) */
+.bx-bolt{animation:bxBolt .42s .08s cubic-bezier(.4,0,.2,1) both}
+@keyframes bxBolt{to{transform:translate(var(--bx),var(--by))}}
+.fast .bx-bolt{animation:none;transform:translate(var(--bx),var(--by))}
