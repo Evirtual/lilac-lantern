@@ -12,7 +12,7 @@ table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;bor
 <h1>Lilac Lantern &mdash; UI tests</h1>
 <p>Plays the real app in a frame through its <code>?test</code> hook: the doorways on the main screen, the lantern path of
 levels, every level escaped by tapping through the screen, the celebration, light in the dark, the shelf, locks, hints, pause
-and the clock, reload and a damaged save, restart and reset with their confirm steps, sound and settings, the header and the
+and the clock, reload and a damaged save, restart and reset with their confirm steps, a puzzle box turning with the room and the shelf kept still, sound and settings, the header and the
 Menu (the whole screen up to 600 wide, a panel in the middle when wider), and layout at 28 screen sizes from 280&times;653 to 3440&times;1440 plus 7 with the phone's own bars set as the Android app reports them (a Pixel 10 Pro's 66/36, a thin swipe bar, three buttons, none, on its side, a desktop), including that nothing covers a thing you can tap (<code>?only=layout</code> runs just those).
 Your saved game is put back when the run ends. Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</code>.</p>
 <div id="sum">Running&hellip;</div>
@@ -1229,6 +1229,46 @@ function checkCard(sel, label) {
     ok(endsIn(c.backgroundImage, rgb) && c.bottom === '0px' && parseFloat(c.height) > 150, 'the celebration ends in the bar: ' + c.backgroundImage);
     eq(bar(), '#000000', 'the status bar goes black with the celebration'); $('cel').hidden = true; await sleep(20); eq(bar(), top, 'and comes back');
   });
+
+  // a puzzle box turns; the room and the shelf stay. Every side of every box, open or shut, at every point of the way out,
+  // with a caption of any length and after a close-up: one framing of the picture, one room behind it, one shelf
+  const BOX_SIZES = [[280, 653], [360, 740], [412, 919, 66, 36], [844, 390], [1280, 800]];
+  for (const [w, h, bt, bb] of BOX_SIZES) {
+    BARS = bt == null ? null : [bt, bb];
+    await t(`box turn ${w}\u00d7${h}${BARS ? ` with bars ${bt}/${bb}` : ''}: all four sides of every box keep the room's framing and the shelf, at every step, with a long caption, after a close-up`, async () => { soft = []; try {
+      await open(w, h);
+      const css = (el, p) => W.getComputedStyle(el)[p];
+      const look = () => [$('scene').getAttribute('viewBox'), ['bars', 'runon'].filter(c => W.document.body.classList.contains(c)).join('+'),
+        css($('backdrop'), 'display'), css($('backdrop'), 'filter'), q('#backdrop svg')?.getAttribute('viewBox') || '', css($('app'), 'backgroundImage'), css($('play'), 'backgroundColor'),
+        ['left', 'top', 'width', 'height'].map(k => rect(q('.shelf'))[k].toFixed(1)).join(' ')].join(' / ');
+      for (const id of LEVEL_IDS.filter(i => E().level(i).type === 'boxes')) {
+        const Lv = E().level(id), plan = E().plan(Lv);
+        let first = null;
+        const each = async tag => {
+          for (let n = 0; n < 4; n++) {
+            const now = look();
+            if (first === null) first = now;
+            ok(now === first, `${id} ${tag}, ${Lv.views[run().view].name}: ${now} (first side: ${first})`);
+            await click($('turnR'));
+          }
+        };
+        for (let i = 0; i <= plan.length; i++) {
+          const r = E().freshRun(Lv);
+          for (const sid of plan.slice(0, i)) E().apply(Lv, r, E().step(Lv, sid));
+          if (r.done.out) break;   // out of the box: the level is over
+          r.view = Lv.walls[0]; S().runs[id] = r; W.__ll.goPlay(id); await sleep(10);
+          await each(i ? 'after ' + plan[i - 1] : 'at the start');
+        }
+        // a caption of three lines, and a close-up stepped into and out of
+        $('cap').textContent = 'A long caption that runs on over three lines on a narrow phone, to see that the box stays where it is'; W.dispatchEvent(new W.Event('resize')); await sleep(10);
+        await each('with a long caption');
+        const up = Object.keys(Lv.views).find(v => !Lv.walls.includes(v) && E().route(Lv, v).taps.every(sp => E().spotShown(Lv, run(), E().spot(Lv, sp)) && E().canGo(run(), E().spot(Lv, sp))));
+        ok(up, `${id}: a close-up to step into`);
+        if (up) { await goTo(up); for (let n = 0; Lv.views[run().view].up && n < 5; n++) await click($('zoomOut')); await each('back from ' + Lv.views[up].name); }
+      }
+    } finally { const f = soft; soft = null; if (f.length) throw new Error(f.length + ' faults: ' + f.slice(0, 12).join(' | ') + (f.length > 12 ? ' | ...' : '')); } });
+    BARS = null;
+  }
 
   // phones upright, phones on their side, tablets and open folding phones, laptops and monitors
   const SIZES = [[280, 653], [320, 568], [344, 882], [355, 640], [360, 560], [360, 800], [393, 852], [412, 883], [412, 915], [430, 932], [480, 1040],

@@ -2344,7 +2344,7 @@ const Scenes = (() => {
     if (!fn) return R(0, 0, W, H, '#111');
     let s = fn({ ...st, L, v: id });
     const side = L.walls.indexOf(id), b3 = side >= 0 && box3d(L);
-    if (b3) { const sp = boxSplit(s); if (sp) s = runOn(sp.under, st) + '<!--box-->' + (st.live ? '' : Box3D.flat(box3full(L, st), { ...st, L }, Box3D.rest(side), st.thumb ? `bxt${st.tid || ''}_` : 'bxs')) + (st.thumb ? sp.over : sp.over.replace('<rect x="0" y="0" width="360" height="640" fill="url(#gVig)"', '<rect x="-360" y="0" width="1080" height="640" fill="url(#gVig)"')); }
+    if (b3) { const sp = boxSplit(s); if (sp) s = runOn(sp.under, st) + '<!--box-->' + (st.live ? '' : Box3D.flat(box3full(L, st), { ...st, L }, Box3D.rest(side), st.thumb ? `bxt${st.tid || ''}_` : 'bxs')) + (st.thumb ? sp.over : sp.over.replace('<rect x="0" y="0" width="360" height="640" fill="url(#gVig)"', '<rect x="-1080" y="0" width="2520" height="640" fill="url(#gVigW)"')); }
     // a box lets you out through a little door in its face: the piece around the keyhole, cut from the box's own picture,
     // swings open on its left hinge with the key still turned in it, and warm light shows inside
     const o = L.type === 'boxes' && !b3 && L.steps.find(x => x.id === 'out'), sp = o && Engine.spot(L, o.spot);
@@ -2510,10 +2510,14 @@ const Scenes = (() => {
   }
   // a box that opens by its lid: the key stays turned in its lock, on the face it went into (a door carries its key with it)
   const keyLeft = (L, st, v) => { const o = L.steps.find(x => x.id === 'out'); return !END3[L.id] && o && st.run && st.run.done.out && Engine.spot(L, o.spot).view === v ? exitKey(L) : ''; };
-  // the room runs on past the picture's sides on a wide screen: the wall and the table mirrored at each edge (they
-  // meet themselves, so there is no seam), over the room stretched wide (it fills what a slanted edge leaves), darkened
-  // by a vignette as wide as all three
-  const runOn = (under, st) => st.thumb ? under : `<use href="#bxRoom" transform="matrix(3 0 0 1 -360 0)"/><g id="bxRoom">${under}</g><use href="#bxRoom" transform="matrix(-1 0 0 1 0 0)"/><use href="#bxRoom" transform="matrix(-1 0 0 1 ${2 * W} 0)"/>`;
+  // the room runs on past the picture's sides (a wide screen, or a phone where the picture is fitted smaller): the wall
+  // and the table mirrored at each edge (they meet themselves, so there is no seam), and past those the room again as
+  // drawn (a phone on its side shows 460 units past the picture), over the room stretched wide (it fills what a slanted
+  // edge leaves). Each copy is cut to its own width: a glow or a line reaching past the edge would otherwise show twice
+  // next to it, a step in the light where the picture ends. Under the seams, the room moved 3 units each way: where two
+  // soft edges meet, that is what shows through, not the stretched room. The vignette over it all is gVigW: gVig as it
+  // lay over -360..720, in picture units, so it carries on past the copies without an edge
+  const runOn = (under, st) => st.thumb ? under : `<clipPath id="bxTile"><rect x="0" y="-640" width="${W}" height="1920"/></clipPath><use href="#bxRoom" transform="matrix(3 0 0 1 -360 0)"/><use href="#bxRoom" transform="translate(-3 0)"/><use href="#bxRoom" transform="translate(3 0)"/><g id="bxRoom" clip-path="url(#bxTile)">${under}</g><use href="#bxRoom" transform="matrix(-1 0 0 1 0 0)"/><use href="#bxRoom" transform="matrix(-1 0 0 1 ${2 * W} 0)"/><use href="#bxRoom" transform="translate(-720 0)"/><use href="#bxRoom" transform="translate(720 0)"/>`;
   const boxSplit = s => { const a = s.indexOf('<!--box-->'), b = s.indexOf('<!--/box-->'); return a < 0 || b < a ? null : { under: s.slice(0, a), box: s.slice(a, b), over: s.slice(b) }; };
   return { view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit };
 })();

@@ -138,11 +138,15 @@ function fitTitle() {
 function setTitle(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitTitle(); fitScene(); }   // the main screen has the name alone, one line like the other games
 
 // the picture fits the space it has. It fills the view where it can, but the header, the clock and the shelf never sit
-// over the part of a room you can tap (y 80 to 560): on a short screen it shrinks, with a blur of the room at its sides.
+// over the part of a room you can tap (y 80 to 560): on a short screen it shrinks, with a blur of the room at its sides
+// (a puzzle box's room runs on sharp instead: backRun).
 // Upright, the mapping keeps what the levels were drawn for: y 151 just under the clock, y 564 at the top of the shelf.
 // On a phone turned on its side the controls move to the sides, and y 80 to 560 fills the height.
 const SIDE = matchMedia('(orientation:landscape) and (max-height:620px)');
 let vb = [0, 0, VW, VH];
+// a box is framed round all four of its sides at rest, lid open: turning it moves nothing but the box, not the room or the shelf
+let boxAllB = null;
+const boxAll = () => boxAllB ||= [0, 1, 2, 3].map(i => Box3D.bounds(i, 1)).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 function fitScene() {
   if (S.screen !== 'play') return;
   const v = $('view').getBoundingClientRect(), w = v.width, h = v.height; if (!w || !h) return;
@@ -156,7 +160,7 @@ function fitScene() {
     // and in any close-up what is written or to tap there stays clear of the controls: shown smaller if it must
     // a box stands whole above the caption, its lid open or shut
     const Lb = LV(), sideB = boxSide(Lb, RUN().view);
-    if (sideB >= 0) { const bn = Box3D.bounds(sideB, 1), top = 8, bot = $('where').getBoundingClientRect().top - v.top - 50;
+    if (sideB >= 0) { const bn = boxAll(), top = 8, bot = $('where').getBoundingClientRect().top - v.top - 50;
       if (bot > top) { s = Math.min(s, (bot - top) / (bn[3] - bn[1])); oy = Math.min(Math.max(oy, top - bn[1] * s), bot - bn[3] * s); } }
     const lk = lockBounds(), nd = needBounds(), near = lk && nd ? [Math.min(lk[0], nd[0]), Math.min(lk[1], nd[1]), Math.max(lk[2], nd[2]), Math.max(lk[3], nd[3])] : lk || nd;
     if (near) {
@@ -186,7 +190,7 @@ function fitScene() {
     // within the screen's width: smaller where it must be (a narrow phone), lowered or raised to fit
     const L = LV(), side = boxSide(L, RUN().view);
     if (side >= 0) {
-      const bn = Box3D.bounds(side, 1), top = c + 6,   // open or shut, the box keeps its size: fitted with its lid open
+      const bn = boxAll(), top = c + 6,   // open or shut, on any side, the box keeps its size: fitted round all four sides, lid open
         bot = $('where').getBoundingClientRect().top - v.top - (w < 340 ? 78 : 50);   // three lines of caption on a narrow phone
       s = Math.min(s, (w - 8) / (bn[2] - bn[0]), (bot - top) / (bn[3] - bn[1]));
       oy = Math.min(Math.max(oy, top - bn[1] * s), bot - bn[3] * s);
@@ -201,6 +205,7 @@ function fitScene() {
   document.body.classList.toggle('bars', s < cover - .001);
   $('app').style.setProperty('--pw', pw.toFixed(1) + 'px');
   poseLeaf(1);
+  boxFit();
   backRun();
   if ($('nRect')) { const b = nightBox(); for (const id of ['nRect', 'nMask']) ['x', 'y', 'width', 'height'].forEach((a, i) => $(id).setAttribute(a, b[i])); }
   placeBeam();
@@ -481,7 +486,7 @@ let tuneAt = null;   // the music box's tune plays as you come to look through i
 function backRun() {
   const bd = $('backdrop'); if (!S || !S.cur || document.body.dataset.screen !== 'play') return;
   const L = LV(), run = RUN();
-  const on = !!(L.type === 'boxes' && L.walls.includes(run.view) && $('stage').getBoundingClientRect().width < innerWidth - 1);
+  const on = !!(L.type === 'boxes' && L.walls.includes(run.view) && ($('stage').getBoundingClientRect().width < innerWidth - 1 || document.body.classList.contains('bars')));
   bd.classList.toggle('run', on); document.body.classList.toggle('runon', on);
   if (!on) { if (bd._run) { bd._run = 0; bd.innerHTML = thumbSvg(L, 'bd'); } return; }
   const r = $('scene').getBoundingClientRect(), vw = $('view').getBoundingClientRect(); if (!r.width) return;
@@ -490,8 +495,8 @@ function backRun() {
   const box = [x0, y0, innerWidth / k, innerHeight / k].map(n => +n.toFixed(2)).join(' ');
   if (bd._run !== key) {
     bd._run = key;
-    const sp = Scenes.boxSplit(Scenes.view(L, run.view, { run, thumb: true, tid: 'bk' })), under = sp ? sp.under : '', over = sp ? sp.over.replace('<rect x="0" y="0" width="360" height="640" fill="url(#gVig)"', '<rect x="-360" y="0" width="1080" height="640" fill="url(#gVig)"') : '';
-    bd.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true"><use href="#bkRoom" transform="matrix(3 0 0 1 -360 0)"/><g id="bkRoom">${under}</g><use href="#bkRoom" transform="matrix(-1 0 0 1 0 0)"/><use href="#bkRoom" transform="matrix(-1 0 0 1 720 0)"/>${over}</svg>`;
+    const sp = Scenes.boxSplit(Scenes.view(L, run.view, { run, thumb: true, tid: 'bk' })), under = sp ? sp.under : '', over = sp ? sp.over.replace('<rect x="0" y="0" width="360" height="640" fill="url(#gVig)"', '<rect x="-1080" y="0" width="2520" height="640" fill="url(#gVigW)"') : '';
+    bd.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true"><clipPath id="bkTile"><rect x="0" y="-640" width="360" height="1920"/></clipPath><use href="#bkRoom" transform="matrix(3 0 0 1 -360 0)"/><use href="#bkRoom" transform="translate(-3 0)"/><use href="#bkRoom" transform="translate(3 0)"/><g id="bkRoom" clip-path="url(#bkTile)">${under}</g><use href="#bkRoom" transform="matrix(-1 0 0 1 0 0)"/><use href="#bkRoom" transform="matrix(-1 0 0 1 720 0)"/><use href="#bkRoom" transform="translate(-720 0)"/><use href="#bkRoom" transform="translate(720 0)"/>${over}</svg>`;
   } else bd.firstChild.setAttribute('viewBox', box);
 }
 function roomNow(L, run) {
@@ -766,15 +771,22 @@ function boxMake(L) {
 }
 function boxDrop() { if (B3) { B3.host.remove(); B3.over.remove(); B3 = null; } }
 // after each picture: on a box's wall, the box set up for what it now shows, at rest on that side; elsewhere, put away
-function boxShow(L, run, over) {
-  if (S.screen !== 'play' || !boxLive(L, run.view)) { if (B3) { if (S.screen !== 'play' || B3.level !== L.id) boxDrop(); else B3.host.style.display = B3.over.style.display = 'none'; } return; }
-  if (!B3 || B3.level !== L.id) { boxDrop(); B3 = boxMake(L); }
-  const b = B3, k = stageK(), vbs = vb.join(' ');
-  b.host.style.display = ''; b.over.style.display = '';
+// the 3D box and what lies over it, placed on the picture as it is framed now (again whenever the framing changes: the
+// first framing of a box comes before the fonts and the controls under it have their final size)
+function boxFit() {
+  const b = B3; if (!b || b.host.style.display === 'none') return;
+  const k = stageK(), vbs = vb.join(' ');
   if (b.k !== k || b.vb !== vbs) {
     Object.assign(b.host.style, { left: (-vb[0] * k).toFixed(1) + 'px', top: (-vb[1] * k).toFixed(1) + 'px', width: (VW * k).toFixed(1) + 'px', height: (VH * k).toFixed(1) + 'px' });
     b.over.setAttribute('viewBox', vbs); b.k = k; b.vb = vbs; b.bx.layout(k);
   }
+}
+function boxShow(L, run, over) {
+  if (S.screen !== 'play' || !boxLive(L, run.view)) { if (B3) { if (S.screen !== 'play' || B3.level !== L.id) boxDrop(); else B3.host.style.display = B3.over.style.display = 'none'; } return; }
+  if (!B3 || B3.level !== L.id) { boxDrop(); B3 = boxMake(L); }
+  const b = B3;
+  b.host.style.display = ''; b.over.style.display = '';
+  boxFit();
   const sig = boxSig(L, run); if (sig !== b.sig) { b.sig = sig; b.bx.draw({ L, run }, Scenes.box3full(L, { L, run })); }
   b.over.innerHTML = over;
   if (!bxDrag) b.bx.set(Box3D.rest(L.walls.indexOf(run.view)));
