@@ -350,7 +350,7 @@ const Scenes = (() => {
   // drawing has the door cut out of it then, so the bolt goes out of sight into the door's edge); the door's own picture, none
   const boltOf = st => st.boltBack ? false : done(st, 'out') ? 'slide' : true;
   function boxScene(st, face, inner) {
-    let s = R(0, 0, W, H, '#0c0814') + glow(180, 280, 360, 'Warm', .25)
+    let s = R(0, 0, W, H, '#0c0814') + once(glow(180, 280, 360, 'Warm', .25))
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
       + P('M-40 448h440v192H-40z', 'url(#gVelvet)', 'filter="url(#fCloth)"') + P('M-40 448h440', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
     s += bxDefs + '<!--box-->' + shadow(196, 500, 160, 22, .75);
@@ -781,10 +781,10 @@ const Scenes = (() => {
   // ------------------------------------------------------------------ THE COMPASS BOX
   // an old sea chest on a chart table; a ship's lamp to one side
   function chestScene(st, inner) {
-    let s = R(0, 0, W, H, '#0a0c14') + glow(180, 280, 360, 'Warm', .22)
+    let s = R(0, 0, W, H, '#0a0c14') + once(glow(180, 280, 360, 'Warm', .22))
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
-      + P('M14 452h332l14 188H0z', '#d8c8a0') + P('M14 452h332l14 188H0z', '#000', 'filter="url(#fGrain)" opacity=".7"')
-      + P('M40 500c40-20 80 10 120-6s70-14 110 4 40 30 60 20', 'none', 'stroke="#6a5a40" stroke-opacity=".5" stroke-width="2"') + P('M60 560c50-10 90 8 150-2s90 4 130-6', 'none', 'stroke="#6a5a40" stroke-opacity=".4" stroke-width="2" stroke-dasharray="4 4"');
+      + once(P('M14 452h332l14 188H0z', '#d8c8a0') + P('M14 452h332l14 188H0z', '#000', 'filter="url(#fGrain)" opacity=".7"')
+      + P('M40 500c40-20 80 10 120-6s70-14 110 4 40 30 60 20', 'none', 'stroke="#6a5a40" stroke-opacity=".5" stroke-width="2"') + P('M60 560c50-10 90 8 150-2s90 4 130-6', 'none', 'stroke="#6a5a40" stroke-opacity=".4" stroke-width="2" stroke-dasharray="4 4"'));
     s += bxDefs + '<!--box-->' + bxRest('R');
     // the chest: lid seen from above (lifted once its lock is open), then the face; brass corners and bands
     if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1208', wall: 'url(#gWoodLt)', lid: 'url(#gWood)', lidFx: 'filter="url(#fWood)"', bands: [118, 242] }, st);
@@ -1271,7 +1271,7 @@ const Scenes = (() => {
   // ------------------------------------------------------------------ THE BEEHIVE BOX
   // a honey-gold box on green baize, carved with a honeycomb and with bees; count them as you turn
   function hiveScene(st, inner) {
-    let s = R(0, 0, W, H, '#120c06') + glow(180, 280, 360, 'Warm', .3)
+    let s = R(0, 0, W, H, '#120c06') + once(glow(180, 280, 360, 'Warm', .3))
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
       + P('M-40 448h440v192H-40z', '#24442a', 'filter="url(#fCloth)"') + P('M-40 448h440', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
     s += bxDefs + '<!--box-->' + bxRest('L');
@@ -1697,7 +1697,7 @@ const Scenes = (() => {
   // a blue lacquered box painted with gold stars, on a dark cloth, a candle to one side
   const deco = [[72, 246], [286, 260], [64, 452], [300, 444], [120, 236], [250, 236]];
   function starScene(st, inner, plain) {
-    let s = R(0, 0, W, H, '#0a0a16') + glow(180, 280, 360, 'Warm', .22)
+    let s = R(0, 0, W, H, '#0a0a16') + once(glow(180, 280, 360, 'Warm', .22))
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#2a1a10')
       + P('M-40 448h440v192H-40z', '#3a2244', 'filter="url(#fCloth)"') + P('M-40 448h440', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
     s += bxDefs + '<!--box-->' + shadow(196, 500, 160, 22, .75);
@@ -2118,7 +2118,7 @@ const Scenes = (() => {
   // ------------------------------------------------------------------ THE MUSIC BOX
   // a walnut box with brass corners on a dark cloth; a glass window on its works, a candle to one side
   function mbScene(st, inner) {
-    let s = R(0, 0, W, H, '#0e0a10') + glow(180, 280, 360, 'Warm', .22)
+    let s = R(0, 0, W, H, '#0e0a10') + once(glow(180, 280, 360, 'Warm', .22))
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#2a1a10')
       + P('M-40 448h440v192H-40z', '#2a3a2e', 'filter="url(#fCloth)"') + P('M-40 448h440', 'none', 'stroke="#d6a94a" stroke-opacity=".4" stroke-width="2"');
     s += bxDefs + '<!--box-->' + shadow(196, 500, 160, 22, .75);
@@ -2517,7 +2517,12 @@ const Scenes = (() => {
   // next to it, a step in the light where the picture ends. Under the seams, the room moved 3 units each way: where two
   // soft edges meet, that is what shows through, not the stretched room. The vignette over it all is gVigW: gVig as it
   // lay over -360..720, in picture units, so it carries on past the copies without an edge
-  const runOn = (under, st) => st.thumb ? under : `<clipPath id="bxTile"><rect x="0" y="-640" width="${W}" height="1920"/></clipPath><use href="#bxRoom" transform="matrix(3 0 0 1 -360 0)"/><use href="#bxRoom" transform="translate(-3 0)"/><use href="#bxRoom" transform="translate(3 0)"/><g id="bxRoom" clip-path="url(#bxTile)">${under}</g><use href="#bxRoom" transform="matrix(-1 0 0 1 0 0)"/><use href="#bxRoom" transform="matrix(-1 0 0 1 ${2 * W} 0)"/><use href="#bxRoom" transform="translate(-720 0)"/><use href="#bxRoom" transform="translate(720 0)"/>`;
+  const once = s => `<!--once-->${s}<!--/once-->`;
+  const runOn = (under, st) => {
+    if (st.thumb) return under;
+    const tiles = (id, p) => `<use href="#${id}" transform="matrix(3 0 0 1 -360 0)"/><use href="#${id}" transform="translate(-3 0)"/><use href="#${id}" transform="translate(3 0)"/><g id="${id}" clip-path="url(#bxTile)">${p}</g><use href="#${id}" transform="matrix(-1 0 0 1 0 0)"/><use href="#${id}" transform="matrix(-1 0 0 1 ${2 * W} 0)"/><use href="#${id}" transform="translate(-720 0)"/><use href="#${id}" transform="translate(720 0)"/>`;
+    return `<clipPath id="bxTile"><rect x="0" y="-640" width="${W}" height="1920"/></clipPath>` + under.split(/<!--once-->([\s\S]*?)<!--\/once-->/).map((p, i) => i % 2 ? p : p.trim() ? tiles('bxRoom' + i, p) : '').join('');
+  };
   const boxSplit = s => { const a = s.indexOf('<!--box-->'), b = s.indexOf('<!--/box-->'); return a < 0 || b < a ? null : { under: s.slice(0, a), box: s.slice(a, b), over: s.slice(b) }; };
   return { view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit };
 })();

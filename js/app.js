@@ -482,7 +482,7 @@ let tuneAt = null;   // the music box's tune plays as you come to look through i
 // the room's picture now; with a box in 3D, the room under it and what you tap (in #scene), and the light and the glints
 // that go over the box
 // a box's room runs on round the picture on a wide screen: where the blurred backdrop would be, the same wall and
-// table, lined up with the picture and mirrored at its sides (no seam), a little darker
+// table, lined up with the picture and mirrored at its sides (no seam)
 function backRun() {
   const bd = $('backdrop'); if (!S || !S.cur || document.body.dataset.screen !== 'play') return;
   const L = LV(), run = RUN();
@@ -495,8 +495,11 @@ function backRun() {
   const box = [x0, y0, innerWidth / k, innerHeight / k].map(n => +n.toFixed(2)).join(' ');
   if (bd._run !== key) {
     bd._run = key;
-    const sp = Scenes.boxSplit(Scenes.view(L, run.view, { run, thumb: true, tid: 'bk' })), under = sp ? sp.under : '', over = sp ? sp.over.replace('<rect x="0" y="0" width="360" height="640" fill="url(#gVig)"', '<rect x="-1080" y="0" width="2520" height="640" fill="url(#gVigW)"') : '';
-    bd.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true"><clipPath id="bkTile"><rect x="0" y="-640" width="360" height="1920"/></clipPath><use href="#bkRoom" transform="matrix(3 0 0 1 -360 0)"/><use href="#bkRoom" transform="translate(-3 0)"/><use href="#bkRoom" transform="translate(3 0)"/><g id="bkRoom" clip-path="url(#bkTile)">${under}</g><use href="#bkRoom" transform="matrix(-1 0 0 1 0 0)"/><use href="#bkRoom" transform="matrix(-1 0 0 1 720 0)"/><use href="#bkRoom" transform="translate(-720 0)"/><use href="#bkRoom" transform="translate(720 0)"/>${over}</svg>`;
+    // the same room as the picture, drawn the same way (a thumbnail's simpler drawing would show a step where they meet);
+    // without what is tapped or glints on the box, which the picture covers here anyway. What lies over the box is a
+    // layer of its own in the picture (its glow screens onto nothing there): kept apart here too, or the light differs
+    const { m, over } = roomNow(L, run), room = (m.s + `<g style="isolation:isolate">${over}</g>`).replace(/<path class="(hit|glint)"[^>]*\/>/g, '').replace(/\bbx(Room\d*|Tile)\b/g, 'bk$1');
+    bd.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true">${room}</svg>`;
   } else bd.firstChild.setAttribute('viewBox', box);
 }
 function roomNow(L, run) {
