@@ -652,7 +652,7 @@ const LevelData = [
     },
     spots: [
       // the workbench
-      { id: 'gears', view: 'bench', hit: [36, 196, 150, 112], sayAfter: { gears: 'The gears turn freely now' } },
+      { id: 'gears', view: 'bench', hit: [36, 196, 150, 112], sayAfter: { gears: 'The gears, freed now, wet with oil' } },
       { id: 'lampB', view: 'bench', hit: [236, 118, 96, 150], say: 'A bench lamp, bent low over the work' },
       { id: 'loupeSpot', view: 'bench', hit: [218, 294, 80, 56], glint: [244, 312] },
       { id: 'tray', view: 'bench', hit: [26, 334, 136, 47], say: 'Tiny screws, sorted by size' },
@@ -990,7 +990,7 @@ const LevelData = [
       // the door
       { id: 'noteSpot', view: 'door', hit: [24, 214, 82, 104], go: 'note' },
       { id: 'socket', view: 'door', hit: [258, 122, 70, 70], sayAfter: { bulb: 'The red safelight, glowing' } },
-      { id: 'frameSpot', view: 'door', hit: [196, 86, 60, 47] },   // the top of the door frame at its right end, clear of the safelight's socket,
+      { id: 'frameSpot', view: 'door', hit: [211, 96, 46, 46] },   // the top of the door frame at its right end, clear of the safelight's socket,
       { id: 'keyhole', view: 'door', hit: [186, 318, 48, 60] },
       // the note, close
       { id: 'noteWords', view: 'note', hit: [40, 200, 280, 260], say: 'A note under bright scribble', sayAfter: { bulb: 'In the red light the scribble is gone: 4 6 1 9' } },
