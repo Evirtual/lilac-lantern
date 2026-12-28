@@ -14,11 +14,11 @@ The main screen is a row of three lit doorways: swipe (or use the arrow keys) to
 
 | Kind | How it plays | Levels built |
 | --- | --- | --- |
-| Rooms | Turn between the walls of a room, step into close-ups (a tea caddy, a suitcase, the lock by the door), find and combine things | 1: The Lantern Inn<br>2: The Night Train<br>3: The Painter’s Attic<br>4: The Clockmaker’s Shop |
-| Puzzle boxes | Turn one box to its four sides; slides, drawers, plates and feet open into more of the box | 1: The Moon Box<br>2: The Compass Box<br>3: The Beehive Box<br>4: The Star Box |
-| Lights out | The lights are off. A small flame lights a small circle where you point; a lantern or a torch reaches further. Get the lights on, then find the way out | 1: The Lamp Shop<br>2: The Little Theatre<br>3: The Post Office<br>4: The Lighthouse |
+| Rooms | Turn between the walls of a room, step into close-ups (a tea caddy, a suitcase, the lock by the door), find and combine things | 1: The Lantern Inn<br>2: The Night Train<br>3: The Painter’s Attic<br>4: The Clockmaker’s Shop<br>5: The Observatory |
+| Puzzle boxes | Turn one box to its four sides: it turns in 3D on its table, by the arrows or with a finger; slides, drawers, plates and feet open into more of the box | 1: The Moon Box<br>2: The Compass Box<br>3: The Beehive Box<br>4: The Star Box<br>5: The Music Box |
+| Lights out | The lights are off. A small flame lights a small circle where you point; a lantern or a torch reaches further. Get the lights on, then find the way out | 1: The Lamp Shop<br>2: The Little Theatre<br>3: The Post Office<br>4: The Lighthouse<br>5: The Darkroom |
 
-Six levels per kind are planned; four per kind are built so far. The path, the stats and the escaped card all say so.
+Six levels per kind are planned; five per kind are built so far. The path, the stats and the escaped card all say so.
 
 ## Playing
 
