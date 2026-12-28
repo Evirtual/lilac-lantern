@@ -134,8 +134,16 @@ const Actions = (() => {
       keys: [{ t: 0, at: [184, 278], r: -8 }, { t: .4, at: [181, 287], r: -2 }, { t: .75, at: [180, 291] }, { t: 1, at: [180, 291] }],
       parts: { moons: { origin: [180, 291], dur: 600, k: [[0, 'none', 0], [1, 'none', 1]] } } },
   };
-  A.hive = { poke: Object.assign(poke([180, 300]), { pivot: [10, 40] }) };
+  A.hive = { poke: Object.assign(poke([180, 300]), { pivot: [10, 40] }),
+    // the slip drawn out of its slot by its tab, coming down out of it and curling
+    tab: { parts: { card: { origin: [180, 422], dur: 700, ease: 'cubic-bezier(.3,0,.2,1)', k: [[0, 'scaleY(.12)'], [.7, 'scaleY(1.05)'], [1, 'none']] } } },
+    // the honey plate slides away along its grooves into the slit, its end left in it
+    slider: { ghost: { plate: { origin: [130, 270], dur: 800, ease: 'cubic-bezier(.4,0,.2,1)', clip: [126, 264, 104, 112], k: [[0, 'none'], [.12, 'translateX(-3px)'], [1, 'translateX(88px)']] } } } };
   A.compass = {
+    // one end drawn out of its ring: the rope drops from the other ring and swings, and the coin knotted in it falls to the table
+    rope: { ghost: { ropeUp: { origin: [140, 298], dur: 200, k: [[0, 'none', 1], [1, 'none', 0]] } },
+      parts: { ropeDown: { origin: [140, 298], dur: 900, ease: 'ease-out', k: [[0, 'rotate(-70deg) scaleY(.35)'], [.45, 'rotate(12deg)'], [.7, 'rotate(-6deg)'], [.86, 'rotate(2deg)'], [1, 'none']] },
+        coinDrop: { origin: [180, 502], dur: 700, delay: 120, ease: 'ease-in', k: [[0, 'translateY(-190px)', 0], [.15, 'translateY(-180px)', 1], [.8, 'none'], [.9, 'translateY(-8px)'], [1, 'none']] } } },
     // the coin turned edge on and set in the screw's wide slot; turned, the screw with it, three quarters and more; the screw
     // comes loose and the plate swings away on its hinge
     plate: { whole: true, pivot: [24, 24], size: 1, dur: 2800, arrive: .25, contact: .2,
@@ -145,7 +153,16 @@ const Actions = (() => {
         plateShut: { origin: [100, 332], dur: 2000, k: [[0, 'none'], [.66, 'none'], [1, 'scaleX(-.1)', .4]] } },
       parts: { plateEdge: { origin: [92, 332], dur: 2000, k: [[0, 'none', 0], [.94, 'none', 0], [1, 'none', 1]] } } },
   };
+  A.musicbox = {
+    // the flap, hinged at its foot, falls open towards you and comes to rest on its stops
+    flap: { ghost: { flap: { origin: [180, 388], dur: 650, ease: 'cubic-bezier(.5,0,.6,1)', k: [[0, 'none'], [.85, 'scaleY(-.42)'], [.93, 'scaleY(-.5)'], [1, 'scaleY(-.48)', 0]] } },
+      parts: { flapOpen: { origin: [180, 388], dur: 650, k: [[0, 'none', 0], [.9, 'none', 0], [1, 'none', 1]] } } },
+    // the panel slides away along its grooves into the slit, its end left in it
+    slide: { ghost: { panel: { origin: [98, 256], dur: 800, ease: 'cubic-bezier(.4,0,.2,1)', clip: [94, 250, 168, 98], k: [[0, 'none'], [.12, 'translateX(-3px)'], [1, 'translateX(146px)']] } } },
+  };
   A.starbox = {
+    // the slat slides away along its grooves into the slit at its right end, its end left showing
+    slat: { ghost: { slat: { origin: [88, 250], dur: 800, ease: 'cubic-bezier(.4,0,.2,1)', clip: [84, 246, 188, 64], k: [[0, 'none'], [.12, 'translateX(-3px)'], [1, 'translateX(170px)']] } } },
     // the cloth wiped over the soot in strokes, left to right and back, lower each time; the soot comes away a stroke at a time
     sky: { pivot: [24, 26], size: 1.4, dur: 2600, arrive: .2, contact: .05,
       keys: [{ t: 0, at: [96, 268] }, { t: .18, at: [264, 266], r: 8 }, { t: .34, at: [96, 304], r: -8 }, { t: .52, at: [264, 316], r: 8 }, { t: .7, at: [96, 352], r: -8 }, { t: .88, at: [264, 370], r: 6 }, { t: 1, at: [270, 360], o: 0 }],
