@@ -795,6 +795,10 @@ const Scenes = (() => {
       + R(0, 404, W, 236, 'url(#gWoodDk)', 'filter="url(#fWood)"') + R(0, 404, W, 6, '#3a2010')
       + once(P('M14 452h332l14 188H0z', '#d8c8a0') + P('M14 452h332l14 188H0z', '#000', 'filter="url(#fGrain)" opacity=".7"')
       + P('M40 500c40-20 80 10 120-6s70-14 110 4 40 30 60 20', 'none', 'stroke="#6a5a40" stroke-opacity=".5" stroke-width="2"') + P('M60 560c50-10 90 8 150-2s90 4 130-6', 'none', 'stroke="#6a5a40" stroke-opacity=".4" stroke-width="2" stroke-dasharray="4 4"'));
+    // the foot of the picture fades into the dark under it (the pale paper would end there in a hard line); in the room run
+    // on beside the picture as well
+    s += '<linearGradient id="chFoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000"/></linearGradient>'
+      + R(0, 566, W, 75, 'url(#chFoot)');
     s += bxDefs + '<!--box-->' + bxRest('R');
     // the chest: lid seen from above (lifted once its lock is open), then the face; brass corners and bands
     if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1208', wall: 'url(#gWoodLt)', lid: 'url(#gWood)', lidFx: 'filter="url(#fWood)"' }, st);
@@ -1297,10 +1301,23 @@ const Scenes = (() => {
     s += bxShade('L') + inner;
     return s + '<!--/box-->' + glow(-60, 300, 420, 'Candle', .9) + vignette(1.1);
   }
-  // a carved bee: striped body, two wings
-  const bee = (x, y, k = 1.2, rot = 0) => `<g class="bee" transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">` + E(-4, -7, 6, 4, '#f4ecd0', 'opacity=".85" transform="rotate(-30 -4 -7)"') + E(4, -7, 6, 4, '#f4ecd0', 'opacity=".85" transform="rotate(30 4 -7)"')
-    + E(0, 0, 9, 6, '#f0b020') + R(-4, -5.6, 2.6, 11.2, '#2a1a04') + R(1.6, -5.6, 2.6, 11.2, '#2a1a04') + C(-9, 0, 3.4, '#2a1a04') + E(0, 0, 9, 6, 'none', 'stroke="#2a1a04" stroke-width="1"') + '</g>';
-  const bees = (st, side) => ({ right: [[96, 268, 10], [262, 262, -15], [180, 304, 0], [104, 366, 20], [252, 372, -10]], back: [[114, 280, 15], [256, 382, -20]], left: [[86, 262, -10], [276, 270, 25], [84, 404, 5], [182, 432, -15]], front: [] })[side]
+  // a bee seen from above, as it sits on the comb: four wings spread (fore and hind), a striped body, head and feelers
+  // forward; its own soft shadow under it. Centred on its thorax-and-body, 37 across the wings and 31 long, head up
+  const BEE = '<ellipse cx="1" cy="3" rx="6.6" ry="12" fill="#2a1604" opacity=".3"/>' + [1, -1].map(q => `<g transform="scale(${q} 1)">`
+      + '<path d="M2 -3.4C8 -12 18 -13 18.6 -7.6C18.6 -2.6 9 -.6 2.4 -1.6Z" fill="#fffaea" fill-opacity=".9" stroke="#5a3a10" stroke-width=".7"/>'
+      + '<path d="M2.4 -1C9 -.6 14 3 12.4 6.4C10 9 4.6 4.6 2 .8Z" fill="#fff8e2" fill-opacity=".75" stroke="#5a3a10" stroke-width=".7"/>'
+      + '<path d="M3 -3.2Q9 -8 15.6 -8.8M3 -.4Q7.4 1.4 10.4 5" fill="none" stroke="#a88a50" stroke-width=".5"/></g>').join('')
+    + '<path d="M0 -.6C5.4 -.6 6.2 5 4.8 9C3.6 12.4 1.6 14.6 0 15.4C-1.6 14.6 -3.6 12.4 -4.8 9C-6.2 5 -5.4 -.6 0 -.6Z" fill="#f0b428" stroke="#3a2408" stroke-width=".8"/>'
+    + '<path d="M-5.4 3.2Q0 5.2 5.4 3.2L5.4 5.6Q0 7.6 -5.4 5.6ZM-4.8 8.2Q0 10.2 4.8 8.2L3.9 10.7Q0 12.4 -3.9 10.7Z" fill="#2e1a08"/>'
+    + '<circle cy="-3.4" r="4.3" fill="#8a5a1a" stroke="#3a2408" stroke-width=".8"/><path d="M-2.6 -5.4Q0 -7 2.6 -5.4" stroke="#d8a850" stroke-width="1.1" fill="none"/>'
+    + '<circle cy="-9.2" r="3.1" fill="#3a2408"/><path d="M-1.4 -11.8Q-2.4 -14.8 -5 -15.4M1.4 -11.8Q2.4 -14.8 5 -15.4" fill="none" stroke="#3a2408" stroke-width=".9" stroke-linecap="round"/>';
+  // the same bee as lines, for engraving
+  const BEE_LINES = 'M2 -3.4C8 -12 18 -13 18.6 -7.6C18.6 -2.6 9 -.6 2.4 -1.6ZM2.4 -1C9 -.6 14 3 12.4 6.4C10 9 4.6 4.6 2 .8ZM-2 -3.4C-8 -12 -18 -13 -18.6 -7.6C-18.6 -2.6 -9 -.6 -2.4 -1.6ZM-2.4 -1C-9 -.6 -14 3 -12.4 6.4C-10 9 -4.6 4.6 -2 .8Z'
+    + 'M0 -.6C5.4 -.6 6.2 5 4.8 9C3.6 12.4 1.6 14.6 0 15.4C-1.6 14.6 -3.6 12.4 -4.8 9C-6.2 5 -5.4 -.6 0 -.6ZM-5 4.4Q0 6.4 5 4.4M-4.4 9.4Q0 11.4 4.4 9.4'
+    + 'M4.3 -3.4A4.3 4.3 0 1 0 -4.3 -3.4A4.3 4.3 0 1 0 4.3 -3.4ZM3.1 -9.2A3.1 3.1 0 1 0 -3.1 -9.2A3.1 3.1 0 1 0 3.1 -9.2ZM-1.4 -11.8Q-2.4 -14.8 -5 -15.4M1.4 -11.8Q2.4 -14.8 5 -15.4';
+  const bee = (x, y, k = 1.2, rot = 0) => `<g class="bee" transform="translate(${x} ${y}) rotate(${rot}) scale(${f(k * .95)})">${BEE}</g>`;
+  // where they sit: clear of the joints (y 300 and 386) and of the hinges, the counts the puzzle's (L.bees)
+  const bees = (st, side) => ({ right: [[98, 268, 10], [260, 266, -15], [180, 350, 0], [90, 432, 14], [268, 432, -12]], back: [[106, 272, 14], [254, 350, -16]], left: [[90, 266, -10], [272, 268, 18], [90, 432, 6], [184, 432, -12]], front: [] })[side]
     .slice(0, st.L.bees[side]).map(([x, y, r]) => bee(x, y, 1.3, r)).join('');
   // a flat-topped hexagon, and the ring of six round a middle one (clockwise from the top)
   const hex = (x, y, r, fill, ex = '') => P('M' + [0, 60, 120, 180, 240, 300].map(a => `${f(x + r * Math.cos(a * Math.PI / 180))} ${f(y + r * Math.sin(a * Math.PI / 180))}`).join('L') + 'z', fill, ex);
@@ -1344,7 +1361,7 @@ const Scenes = (() => {
       s += R(126, 264, 108, 5, '#6a4210', 'rx="2"') + R(126, 371, 108, 5, '#6a4210', 'rx="2"');
       if (slid) s += R(130, 270, 100, 100, '#140a02', 'rx="4"') + R(130, 270, 100, 100, 'url(#bxDeep)', 'opacity=".5"') + bxSeam(END3.hive.rect, 'right', '#8a5a14', boltOf(st))
         // the lock behind the plate: a brass escutcheon, a bee engraved on it over a real keyhole
-        + R(158, 294, 44, 60, 'url(#gBrassBody)', 'rx="6"') + engrave('M180 304m-5 0a5 7 0 1 0 10 0a5 7 0 1 0-10 0M175.4 302h9.2M175.4 307h9.2M177.6 294.6a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0M175.5 299c-7-7-14-3-10 2 2 2 6 1 10-2zM184.5 299c7-7 14-3 10 2-2 2-6 1-10-2z', 1.1) + keyhole(180, 328)
+        + R(158, 294, 44, 60, 'url(#gBrassBody)', 'rx="6"') + '<g transform="translate(180 305) scale(.62)">' + engrave(BEE_LINES, 1.8) + '</g>' + keyhole(180, 328)
         + R(218, 270, 12, 100, 'url(#gHoneyTop)') + R(218, 270, 12, 100, '#000', 'opacity=".3"');
       else s += '<g data-mv="plate">' + R(130, 270, 100, 100, 'url(#gHoneyTop)', 'rx="4"') + R(130, 270, 100, 100, 'none', 'rx="4" stroke="#6a4210" stroke-width="3"') + R(132, 272, 96, 3, '#fff', 'opacity=".25"')
         // a drop of honey carved in it, in a cell of the comb (not a bee: the bees on the sides are for counting)
@@ -1420,7 +1437,6 @@ const Scenes = (() => {
     counter(st) {
       const on = postOn(st);
       let s = postRoom() + pendant(180, on);
-      s += dkHung(124, 96, 112, 28) + R(124, 96, 112, 28, '#7a1a1a', 'rx="4"') + R(126, 98, 108, 24, 'none', 'stroke="#d6a94a" stroke-opacity=".5" rx="3"') + T(180, 110, 12, '#f4e8c8', 'POST OFFICE', 'letter-spacing="3" font-family="Georgia,serif"');
       // the sheet of stamps, framed under glass on the wall; the stamp lamp makes some glow
       s += Ln(56, 157, 100, 134, '#2a1a10', 1.2) + Ln(144, 157, 100, 134, '#2a1a10', 1.2) + C(100, 134, 2.4, '#8a6420') + dkHung(30, 156, 140, 116, 3) + R(30, 156, 140, 116, '#3a2414', 'rx="3"') + R(36, 162, 128, 104, '#efe6d0');
       const at = i => [40 + (i % 4) * 31, 166 + Math.floor(i / 4) * 33];
@@ -1437,6 +1453,9 @@ const Scenes = (() => {
       // the counter and its drawer
       s += shadow(180, 504, 180, 10, .7) + R(14, 336, 332, 16, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(14, 350, 332, 4, '#0008') + R(22, 354, 316, 146, 'url(#gWood)', 'filter="url(#fWoodV)"');
       s += R(196, 368, 128, 116, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + R(22, 470, 316, 30, '#000', 'opacity=".25"');
+      // the sign, a plate on the counter's front panel (clear of the clock at the top on any phone): two lines, room round the letters
+      s += shadow(261, 452, 50, 4, .5) + R(212, 402, 98, 48, '#7a1a1a', 'rx="4"') + R(215, 405, 92, 42, 'none', 'stroke="#d6a94a" stroke-opacity=".55" rx="3"') + R(212, 402, 98, 2, '#fff', 'opacity=".15"')
+        + T(262, 421, 13, '#f4e8c8', 'POST', 'letter-spacing="4" font-family="Georgia,serif"') + T(262, 438, 13, '#f4e8c8', 'OFFICE', 'letter-spacing="3" font-family="Georgia,serif"');
       if (!done(st, 'drawer')) s += R(58, 360, 116, 38, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(106, 372, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 379, .62);
       else {
         s += '<g data-mv="drawerOut">' + dkDrawerOut(58, 360, 116, 38, 32) + R(106, 404, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 411, .62) + seatIn('drawerKey', [116, 411], HOLE.post.drawer.s, keyHang('drawerKey')) + E(84, 384, 12, 3, '#efe2c4', 'opacity=".6"');   // the key still in its lock, out with the drawer
@@ -1931,8 +1950,8 @@ const Scenes = (() => {
       // a mechanical bolt box, no power in it: brass push buttons, and four number wheels behind little windows that click
       // round as each button goes in (blank until pressed)
       const v = (st.pz.v || '').padEnd(4, ' ');
-      s += R(70, 112, 220, 84, 'url(#gBrassBody)', 'rx="8"') + R(70, 112, 220, 84, 'none', 'rx="8" stroke="#5a3e10" stroke-width="2"');
-      for (let i = 0; i < 4; i++) { const x = 96 + i * 56; s += R(x - 2, 124, 40, 60, '#3a2a10', 'rx="3"') + R(x, 126, 36, 56, '#14120e', 'rx="2"') + R(x, 126, 36, 14, '#000', 'opacity=".5"') + R(x, 168, 36, 14, '#000', 'opacity=".5"') + T(x + 18, 155, 32, '#efe4c8', v[i].trim() || '\u00b7') + R(x, 126, 36, 6, '#fff', 'opacity=".08"'); }
+      s += R(70, 112, 220, 84, 'url(#gBrassBody)', 'rx="8"') + R(70, 112, 220, 84, 'none', 'rx="8" stroke="#5a3e10" stroke-width="2"') + '<g data-read="">';   // its windows: read whole (data-read), so a close-up keeps them clear of the controls
+      for (let i = 0; i < 4; i++) { const x = 84 + i * 52; s += R(x - 2, 124, 40, 60, '#3a2a10', 'rx="3"') + R(x, 126, 36, 56, '#14120e', 'rx="2"') + R(x, 126, 36, 14, '#000', 'opacity=".5"') + R(x, 168, 36, 14, '#000', 'opacity=".5"') + T(x + 18, 155, 32, '#efe4c8', v[i].trim() || '\u00b7') + R(x, 126, 36, 6, '#fff', 'opacity=".08"'); } s += '</g>';
       s += pad(118, 236, { gap: 62, size: 48, face: 'url(#gBrassBody)', rim: '#5a3e10', ink: '#2a1a08', ok: '#2a1a08', clear: '#2a1a08', round: true });
       // the bolt's tongue in its keeper: shot out while locked, drawn back once open
       s += R(120, 506, 120, 22, '#1a1c1e', 'rx="3"') + R(open ? 124 : 176, 510, 60, 14, 'url(#gSteel)', 'rx="2"') + T(180, 544, 9, '#c8ccd0', open ? 'BOLT DRAWN' : 'BOLT SHOT', 'font-weight="700" letter-spacing="1.5"');
@@ -2459,7 +2478,7 @@ const Scenes = (() => {
       lidEdge: () => edge3('url(#gWood)', 'url(#gGold)', 'filter="url(#fWood)"'), ...in3('#2a1208', 'url(#gWoodLt)'), lidOpen: st => done(st, 'lidDial') ? 1 : 0 }),
     // the lid: comb carved all over, one cell in the middle deeper, a bee crawling out of it
     hive: () => ({ top: () => lid3({ paint: 'url(#gHoneyTop)', inlay: '#5a3a0a', motif: R(0, 0, LW3, LD3, 'url(#pHex)') + hex(135, 135, 42, '#7a4c0e', 'stroke="#5a3a0a" stroke-width="3.4"') + hex(135, 137, 34, '#2a1804')
-      + `<g transform="translate(135 140) scale(1.7)">` + E(0, 0, 8, 11, '#f0b020') + [-6, 0, 6].map(y => R(-8, y - 1.4, 16, 2.8, '#2a1804')).join('') + E(-8, -9, 7.4, 4.6, '#fff8e0', 'opacity=".85" transform="rotate(-30 -8 -9)"') + E(8, -9, 7.4, 4.6, '#fff8e0', 'opacity=".85" transform="rotate(30 8 -9)"') + C(0, -12, 4.6, '#2a1804') + '</g>' }), under: () => R(0, 0, LW3, LD3, '#2a1804'),
+      + `<g transform="translate(135 132) scale(1.25)">${BEE}</g>` }), under: () => R(0, 0, LW3, LD3, '#2a1804'),
       lidEdge: () => edge3('url(#gHoney)', '#6a4210'), ...in3('#2a1804', 'url(#gHoney)'), lidOpen: st => done(st, 'lidDial') ? 1 : 0 }),
     // the lid: a star chart, its stars joined in figures, inside a ring of the twelve months
     starbox: () => ({ top: () => lid3({ paint: 'url(#gStarTop)', motif: C(135, 135, 92, 'none', 'stroke="#d6a94a" stroke-opacity=".85" stroke-width="2.2"') + C(135, 135, 80, 'none', 'stroke="#d6a94a" stroke-opacity=".5" stroke-width="1.2"')

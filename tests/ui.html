@@ -250,7 +250,8 @@ function checkCard(sel, label) {
   });
 
   // the phone's back gesture is the page's history going back one entry: here W.history.back(), waited for
-  const ours = () => !!(W.history.state && W.history.state.ll);
+  // one entry for every step there is to go back: a list, a level, each close-up deeper, and what is open over them
+  const ours = () => !!(W.history.state && W.history.state.ll), kept = () => (W.history.state && W.history.state.ll) || 0;
   const gesture = async () => { const p = new Promise(r => W.addEventListener('popstate', r, { once: true })); W.history.back(); await p; await sleep(60); };
   // into the first close-up a fresh run can open: a spot that leads to one, tried wall by wall (a locked one only speaks)
   async function closeUp() {
@@ -272,11 +273,12 @@ function checkCard(sel, label) {
       const base = W.history.length;
       ok(!ours(), 'the main screen keeps no entry of its own, so Back there leaves');
       await pickKind(type); await sleep(30);
-      ok(ours(), 'on a list, one entry to go back with');
+      eq(kept(), 1, 'on a list, one entry to go back with');
       const id = E().levelsOf(type)[0].id; W.__ll.goPlay(id); await sleep(30);
       const Lv = L(), up = (await closeUp()) || run().view;
       await goTo(up);
-      $('menuBtn').click(); await sleep(15); ok($('menu').open, 'the Menu opens');
+      const deep = 2 + (Lv.views[up].up ? 1 : 0); eq(kept(), deep, 'in the level' + (deep > 2 ? ', in a close-up' : '') + ': ' + deep + ' entries');
+      $('menuBtn').click(); await sleep(15); ok($('menu').open, 'the Menu opens'); eq(kept(), deep + 1, 'the Menu: one more');
       await gesture(); ok(!$('menu').open, 'Back closes the Menu'); eq(run().view, up, 'and nothing else');
       W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'h', bubbles: true })); await sleep(15); ok(!$('hints').hidden, 'hints open');
       await gesture(); ok($('hints').hidden, 'Back closes the hints'); eq(run().view, up, 'and nothing else');
@@ -288,7 +290,7 @@ function checkCard(sel, label) {
       eq(Object.keys(S().runs[id].done).length, done, 'what was found stays saved'); ok(S().runs[id].elapsed >= t0, 'and the clock');
       await gesture(); eq(S().screen, 'home', 'Back from the list: the main screen');
       ok(!ours(), 'nothing left to go back to: the next Back leaves');
-      ok(W.history.length <= base + 1, 'no extra entries left behind (' + (W.history.length - base) + ')');
+      ok(W.history.length <= base + deep + 1, 'no more entries than steps (' + (W.history.length - base) + ')');
     }
   });
 
@@ -301,8 +303,8 @@ function checkCard(sel, label) {
     await click($('backBtn')); await sleep(30); ok(!L().views[run().view].up, 'the arrow steps out of the close-up');
     await click($('backBtn')); await sleep(30); eq(S().screen, 'levels', 'the arrow: the list');
     await click($('backBtn')); await sleep(60); eq(S().screen, 'home', 'the arrow: the main screen');
-    ok(!ours(), 'the arrow took the entry away with it');
-    ok(W.history.length <= base + 1, 'no extra entries (' + (W.history.length - base) + ')');
+    ok(!ours(), 'the arrow took the entries away with it');
+    ok(W.history.length <= base + 3, 'no more entries than steps (' + (W.history.length - base) + ')');
     await pickKind('dark'); W.__ll.goPlay(E().levelsOf('dark')[0].id); await sleep(30);
     await click($('backBtn')); await sleep(30); eq(S().screen, 'levels', 'the arrow from the level');
     await gesture(); eq(S().screen, 'home', 'then Back: one step, to the main screen, not out');
@@ -312,7 +314,7 @@ function checkCard(sel, label) {
     ok(!ours(), 'nothing left over');
     $('menuBtn').click(); await sleep(15); await closeMenu(); await sleep(60);
     ok(!ours(), 'the Menu closed with its X: its entry is gone too');
-    ok(W.history.length <= base + 1, 'no extra entries (' + (W.history.length - base) + ')');
+    ok(W.history.length <= base + 3, 'no more entries than steps (' + (W.history.length - base) + ')');
   });
 
   await t('the Menu: the game\'s name and version at the end of every tab, readable, under everything else, upright and sideways', async () => {

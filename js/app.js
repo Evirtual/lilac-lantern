@@ -66,14 +66,24 @@ const unlocked = L => L.n === 1 || !!S.esc[prevOf(L)?.id];
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 // ---------- sound: a few made-up tones, nothing downloaded ----------
-let actx = null;
-// quiet as soon as the game is out of sight: another tab, another app, the screen off
-document.addEventListener('visibilitychange', () => { if (actx) document.hidden ? actx.suspend() : actx.resume(); });
+let actx = null, quietT = 0, soundsTill = 0;   // soundsTill: when (on the sound's own clock) the last sound set going ends
+// The phone's sound stays switched on for as long as this is awake, silent or not, and that costs battery. So it sleeps
+// after 4 quiet seconds (a tune still playing keeps it awake to its end); a touch wakes it before the sound that comes of it
+function wakeSound() {
+  clearTimeout(quietT); if (!actx) return;
+  if (actx.state !== 'running' && !document.hidden) actx.resume();
+  quietT = setTimeout(() => { if (actx.currentTime < soundsTill) wakeSound(); else actx.suspend(); }, 4000 + Math.max(0, soundsTill - actx.currentTime) * 1000);
+}
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (S.sound) wakeSound(); }, true);
+// quiet as soon as the game is out of sight: another tab, another app, the screen off; back in sight, awake only if a tune
+// was still playing (else at the next touch)
+document.addEventListener('visibilitychange', () => { if (!actx) return; if (document.hidden) { clearTimeout(quietT); actx.suspend(); } else if (actx.currentTime < soundsTill) wakeSound(); });
 function tone(freqs, { dur = .12, type = 'sine', vol = .12, gap = .07, noise = false, delay = 0 } = {}) {
   if (!S.sound || TEST) return;
   try {
     actx ||= new (window.AudioContext || window.webkitAudioContext)();
-    const t0 = actx.currentTime;
+    const t0 = actx.currentTime + .005;   // asleep, its clock stands still: the sound starts as it wakes, none of it lost
+    soundsTill = Math.max(soundsTill, t0 + delay + (freqs.length - 1) * gap + dur + .02); wakeSound();
     freqs.forEach((fq, i) => {
       const g = actx.createGain(), t = t0 + delay + i * gap;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
@@ -120,9 +130,18 @@ function fitOne(el, min = 10) {   // one line, smaller if it must: never a word 
   let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
   while (el.scrollWidth > el.clientWidth + .5 && fs > min && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
 }
-// the title stays on one line while it can (down to 13px); a long name on a narrow phone goes onto two balanced lines;
+// the title stays on one line while it can (down to 13px), at least 14px clear of the buttons on each side (its own 8 and the
+// header's gap of 6: only long names get smaller); a long name on a narrow phone goes onto two balanced lines;
 // on a phone on its side it gets two lines at most in its column
-function fitTitle() {
+function fitTitle() { fitTitleText(); belowTitle(); }
+// the clock and Step back start under the name and the line under it, however tall they are (large phone text can put a
+// long name on two lines): never over them
+function belowTitle() {
+  const c = document.querySelector('.chips'), p = c && c.offsetParent; if (!p) return;
+  const t = document.querySelector('.title').getBoundingClientRect(), b = t.height ? t.bottom - p.getBoundingClientRect().top + 8 : 0;
+  $('app').style.setProperty('--tb', Math.max(0, b).toFixed(1) + 'px');
+}
+function fitTitleText() {
   const h = $('tTitle'); h.classList.remove('two');
   if (SIDE.matches && S.screen === 'play') {   // on its side the title has a narrow column of its own: two lines at most, above the clock
     h.style.fontSize = ''; let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;
@@ -132,8 +151,8 @@ function fitTitle() {
   fitOne(h, 13);
   if (h.scrollWidth <= h.clientWidth + .5) return;
   h.classList.add('two');
-  let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;   // smaller until no word sticks out and it takes two lines at most
-  while ((h.scrollWidth > h.clientWidth + .5 || h.offsetHeight > fs * 2.6) && fs > 10 && k++ < 20) { fs -= .5; h.style.fontSize = fs + 'px'; }
+  let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;   // smaller until no word sticks out and it takes two lines at most (down to 8px: a long word with large phone text)
+  while ((h.scrollWidth > h.clientWidth + .5 || h.offsetHeight > fs * 2.6) && fs > 8 && k++ < 30) { fs -= .5; h.style.fontSize = fs + 'px'; }
 }
 function setTitle(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitTitle(); fitScene(); }   // the main screen has the name alone, one line like the other games
 
@@ -165,11 +184,14 @@ function fitScene() {
     const lk = lockBounds(), nd = needBounds(), near = lk && nd ? [Math.min(lk[0], nd[0]), Math.min(lk[1], nd[1]), Math.max(lk[2], nd[2]), Math.max(lk[3], nd[3])] : lk || nd;
     if (near) {
       const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), lft = Math.max(rr($('pauseBtn')).right, z.hidden ? 0 : rr(z).right) - v.left + 8;
-      const rgt = rr(document.querySelector('.shelf')).left - v.left - 8, top = 8, bot = rr($('viewName')).top - v.top - 4;
+      const rgt = rr(document.querySelector('.shelf')).left - v.left - 8, top = 8, bot = rr($('where')).top - v.top - capRoom(Lb);
       const mid = w / 2, half = Math.min(mid - lft, rgt - mid);   // in the middle of the screen, as everything else: as wide as the narrower side allows
       const zs = Math.min(2 * half / (near[2] - near[0]), (bot - top) / (near[3] - near[1]), s * 1.35);
       const ox0 = (w - VW * s) / 2, fits = near[1] * s + oy >= top && near[3] * s + oy <= bot && near[0] * s + ox0 >= lft && near[2] * s + ox0 <= rgt;
-      if (half > 0 && bot > top && (lk && zs > s * 1.05 || !fits)) { s = lk && zs > s * 1.05 ? zs : Math.min(s, zs); ox = mid - (near[0] + near[2]) / 2 * s; oy = (top + bot) / 2 - (near[1] + near[3]) / 2 * s; }
+      if (half > 0 && bot > top && (lk && zs > s * 1.05 || !fits)) {
+        const s2 = lk && zs > s * 1.05 ? zs : Math.min(s, zs), sk = Math.min(s, keyScale());   // keys a finger can hit come first: then the top stays whole, and its foot (a bolt, a label) may lie under the caption while it shows
+        s = Math.max(s2, sk); ox = mid - (near[0] + near[2]) / 2 * s; oy = sk > s2 ? top - near[1] * s : (top + bot) / 2 - (near[1] + near[3]) / 2 * s;
+      }
     }
   }
   else {
@@ -177,13 +199,14 @@ function fitScene() {
     s = Math.min(cover, (sh - c) / 413);
     oy = Math.min(Math.max((h - VH * s) / 2, c - 151 * s), sh - 564 * s);
     // a close-up draws its lock or thing higher than a wall does: what is there to read or tap starts below Step back and the
-    // clock, and ends above the view's name. Moved down if there is room, else shown a little smaller (blurred room at the sides)
+    // clock, and ends above the caption's room over the view's name (capRoom), so no words lie on it. Moved up or down if
+    // there is room, else shown a little smaller (blurred room at the sides)
     const need = needBounds();
     if (need) {
-      const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), top = Math.max(c, z.hidden ? 0 : rr(z).bottom - v.top) + 6, bot = rr($('where')).top - v.top - 4;
-      if (oy + need[1] * s < top) {
-        if (top - need[1] * s + need[3] * s <= bot) oy = top - need[1] * s;
-        else { s = Math.min(s, (bot - top) / (need[3] - need[1])); oy = top - need[1] * s; }
+      const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), top = Math.max(c, z.hidden ? 0 : rr(z).bottom - v.top) + 6, bot = rr($('where')).top - v.top - capRoom(LV());
+      if (oy + need[1] * s < top || oy + need[3] * s > bot) {
+        if ((need[3] - need[1]) * s <= bot - top) oy = Math.min(Math.max(oy, top - need[1] * s), bot - need[3] * s);
+        else { s = Math.max(Math.min(s, (bot - top) / (need[3] - need[1])), Math.min(s, keyScale())); oy = top - need[1] * s; }
       }
     }
     // a box, its lid open or shut, stands whole between the clock and two lines of caption above the view's name, and
@@ -213,18 +236,36 @@ function fitScene() {
 // in a close-up with a lock: what must be seen and tapped there (the lock's controls and the things to tap), in picture units, with a margin
 // what in a close-up must stay in sight, clear of the controls over the picture: what can be tapped, the words and numbers
 // written there, and a lock's display or face above its keys (as lockBounds, without its room for the caption). null on a wall
+// the caption's room over the view's name, in px: its gap, the 20 px it stands higher, and as many lines as the level's
+// longest caption takes at this width and the phone's text size (measured once for each; anything can be said in a close-up:
+// what is held, what a pair makes). A close-up keeps what is read or tapped above it
+const capLinesAt = {};
+function capRoom(L) {
+  const c = $('cap'), cs = getComputedStyle(c), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4, key = [L.id, c.clientWidth || cs.maxWidth, cs.fontSize].join('|');
+  if (!(key in capLinesAt)) {
+    const t = [L.intro, 'Turn the wheels. When they are right, it opens by itself', 'It won\u2019t open yet. Find its clue first', 'Nothing gives yet. Find its clue first', 'Too dark to see. Bring the light closer'],
+      walk = o => { if (o && typeof o === 'object') for (const [k, x] of Object.entries(o)) typeof x === 'string' ? /^(say|locked|text|later|name)$/.test(k) && t.push(x) : walk(x); };
+    walk(L);
+    const m = c.cloneNode(); m.removeAttribute('id'); m.setAttribute('aria-hidden', 'true'); Object.assign(m.style, { position: 'absolute', visibility: 'hidden', opacity: 0, transition: 'none' });
+    c.after(m); let n = 1; for (const x of t) if (x) { m.textContent = x; n = Math.max(n, Math.round(m.getBoundingClientRect().height / lh)); } m.remove();
+    capLinesAt[key] = n;
+  }
+  return 8 + parseFloat(cs.marginBottom) + capLinesAt[key] * lh + 4;
+}
 function needBounds() {
   const L = LV(), run = RUN();
   if (!L.views[run.view]?.up) return null;
-  // a lock's keys and what is written on it (a keypad's display is written as "_ _ _ _" before you type: the same room), and
+  // a lock's keys and what is written on it, or a plate of number windows marked data-read, read whole (a keypad's display is written as "_ _ _ _" before you type: the same room), and
   // above a clock lock's wheels its face; else what is written there
   const st = L.steps.find(x => x.kind === 'solve' && x.view === run.view), up = st && Array.isArray(st.pz.syms?.[0]) ? 200 : 0;
   const sc = $('scene'), box = e => { const b = e.getBBox(); return [b.x, b.y, b.width, b.height]; };
-  const bs = [...sc.querySelectorAll('[data-pz]'), ...sc.querySelectorAll('text')].map(box)
+  const bs = [...sc.querySelectorAll('[data-pz]'), ...sc.querySelectorAll('text, [data-read]')].map(box)
     .concat(E.spotsIn(L, run, run.view).map(sp => E.spotHit(L, run, sp))).filter(b => b[2] > 0 && b[3] > 0 && b[1] < VH && b[1] + b[3] > 0);
   if (!bs.length) return null;
   return [Math.min(...bs.map(b => b[0])), Math.max(0, Math.min(...bs.map(b => b[1])) - up), Math.max(...bs.map(b => b[0] + b[2])), Math.min(VH, Math.max(...bs.map(b => b[1] + b[3])))];
 }
+// how small the picture may get before a lock's key is under 32px on screen (keys come before the caption's room)
+const keyScale = () => { const m = Math.min(...[...$('scene').querySelectorAll('[data-pz]')].map(e => { const b = e.getBBox(); return Math.min(b.width, b.height); }).filter(n => n > 0)); return isFinite(m) ? 33 / m : 0; };
 function lockBounds() {
   const L = LV(), run = RUN();
   if (!L.views[run.view]?.up || !L.steps.some(x => x.kind === 'solve' && x.view === run.view)) return null;
@@ -296,6 +337,13 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '', live = false } = {
     glow = `<circle ${thumb ? '' : 'id="bWarm"'} cx="${bx}" cy="${by}" r="${br * 1.3}" fill="url(#gGlowBeam${thumb ? '' : lightTint(L, run)})" ${thumb ? 'style="mix-blend-mode:screen" ' : ''}pointer-events="none"/>`;
   }
   if (thumb) return s + night + glow;
+  // in the dark, the picture's sides fade into the dark beside it (on a phone wider than the picture, and sideways), so the
+  // light held near a side falls off over the join as it does in the room, with no edge where the picture ends
+  // Under it all, the dark ground beside the picture: the tint is multiplied into what lies under it, and over nothing its amber
+  // would show as it is (bright bars at the sides)
+  if (beamOn) s = `<rect x="-${VW * 4}" y="-${VH * 4}" width="${VW * 9}" height="${VH * 9}" fill="#030208" pointer-events="none"/>` + s
+    + '<defs><linearGradient id="dkSide"><stop offset="0" stop-color="#030208"/><stop offset="1" stop-color="#030208" stop-opacity="0"/></linearGradient></defs>'
+    + `<rect width="22" height="${VH}" fill="url(#dkSide)" pointer-events="none"/><rect width="22" height="${VH}" fill="url(#dkSide)" transform="translate(${VW} 0) scale(-1 1)" pointer-events="none"/>`;
   // glints on things still to be picked up, now and then
   if (S.glint && !dark) for (const sp of E.spotsIn(L, run, view)) {
     if (!sp.glint) continue;
@@ -323,6 +371,7 @@ function move(dir, go) {
 }
 function show(screen) {
   S.screen = screen; document.body.dataset.screen = screen;
+  $('cap').classList.remove('on'); clearTimeout(capT);   // words said in one room never stay into the next screen or room
   for (const id of ['home', 'levels', 'play']) $(id).hidden = id !== screen;
   // Back, and the ? beside it, only where there is somewhere to go back from: the main screen has the rules in the Menu (and the ? key)
   for (const id of ['backBtn', 'rulesBtn']) $(id).classList.toggle('gone', screen === 'home');
@@ -508,7 +557,7 @@ function roomNow(L, run) {
   return { m, over };
 }
 function drawScene() {
-  const L = LV(), run = RUN();
+  const L = LV(), run = RUN(); queueMicrotask(syncBack);
   const here = L.id + ':' + run.view; if (L.tune && run.view === 'comb' && tuneAt !== here) SND.tune(L.tune); tuneAt = here;
   const { m, over } = roomNow(L, run);
   $('scene').innerHTML = m.s; $('leaf').innerHTML = m.leaf || ''; $('leaf').toggleAttribute('hidden', !m.leaf); $('night').innerHTML = m.night; $('warm').innerHTML = m.glow; $('tint').innerHTML = m.tint || ''; $('tint').toggleAttribute('hidden', !m.tint);
@@ -1208,10 +1257,11 @@ function celebrate(L, run, before, isBest) {
     const tap = () => {
       if (counting) { rate = Math.max(rate, (1 - pos) / 600); return; }
       if (!fast && performance.now() - shownAt < 700) return;   // the time stays up a moment before a tap can close it
-      alive = false; el.hidden = true; statusBar(PAGE_BAR); el.onclick = null; removeEventListener('keydown', key, true); resolve();
+      alive = false; el.hidden = true; statusBar(PAGE_BAR); el.onclick = null; removeEventListener('keydown', key, true); celEnd = null; resolve();
     };
     const key = e => { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); tap(); } };
     el.onclick = tap; addEventListener('keydown', key, true);
+    celEnd = () => { alive = false; el.hidden = true; statusBar(PAGE_BAR); el.onclick = null; removeEventListener('keydown', key, true); celEnd = null; };
   });
 }
 $('dLevels').onclick = () => { $('done').hidden = true; goLevels(LV().type); };
@@ -1325,33 +1375,52 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- the phone's back gesture (and a browser's Back): one step back, as the arrow ----------
-// While there is a step to go back to, the page keeps one history entry of its own over where it started; Back takes
-// it, and the page goes that one step. When nothing is left (the main screen, nothing open over it) the entry is
-// gone, so the next Back leaves. A step taken with the arrow, Esc or a tap takes the entry away again when it is no
-// longer needed, so no extra entries are left behind. Not in the Android app: there app/native.js takes Back itself
-const canBack = () => $('menu').open || !$('hints').hidden || !$('inspect').hidden || paused || S.screen !== 'home';
-const ours = () => !!(history.state && history.state.ll);
-let dropping = false;   // our entry is being taken away: the Back that does it is not the player's
+// The page keeps one history entry for every step there is to go back: a list, a level, each close-up deeper, and one
+// more for what is open over them (Menu, hints, a picture looked at, the pause). Back takes the top one, and the page
+// follows. An entry is only added in answer to a tap or a key (a browser passes over entries a page adds by itself, and
+// Back would leave the game): a level carried on at start adds its entries at the first touch. Steps taken with the
+// arrow, Esc or a tap take their entries away again, so nothing is left behind and on the main screen Back leaves.
+// Not in the Android app: there app/native.js takes Back itself
 const NATIVE = document.documentElement.classList.contains('native');
+function depth() {   // close-ups in from the wall
+  if (S.screen !== 'play' || !S.cur) return 0;
+  const L = LV(); let v = RUN().view, n = 0;
+  while (L.views[v] && L.views[v].up && n < 9) { v = L.views[v].up; n++; }
+  return n;
+}
+const ended = () => !$('done').hidden || !$('cel').hidden;   // a level's end: Back goes to its list
+const steps = () => (S.screen === 'levels' ? 1 : S.screen === 'play' ? 2 + (ended() ? 0 : depth()) : 0)
+  + $('menu').open + !$('hints').hidden + !$('inspect').hidden + !!paused;
+const kept = () => (history.state && history.state.ll) || 0;
+const touching = () => TEST || !navigator.userActivation || navigator.userActivation.isActive;
+let dropping = 0;   // entries are being taken away: the Back that does it is not the player's
 function syncBack() {
   if (dropping || NATIVE) return;
-  if (canBack() && !ours()) history.pushState({ ll: 1 }, '');
-  else if (!canBack() && ours()) { dropping = true; history.back(); }
+  const want = steps(); let have = kept();
+  if (have < want && touching()) while (have < want) history.pushState({ ll: ++have }, '');
+  if (have > want) { dropping = setTimeout(() => { dropping = 0; syncBack(); }, 1000); history.go(want - have); }
 }
+let celEnd = null;   // set while a level's end shows: closes it without going on to the next level
 function stepBack() {
   if ($('menu').open) return $('menu').close();
   if (!$('hints').hidden) return closeHints();
   if (!$('inspect').hidden) { $('inspect').hidden = true; return; }
+  if (!$('cel').hidden && celEnd) { celEnd(); return goLevels(LV().type); }
+  if (!$('done').hidden) return $('dLevels').click();
   if (paused) return setPause(false);
-  back();   // the arrow's step: a close-up to its wall, a level to its list, a list to the main screen (none while a level's end shows)
+  back();   // the arrow's step: a close-up to its wall, a level to its list, a list to the main screen
 }
-addEventListener('popstate', () => {
-  if (dropping) { dropping = false; return syncBack(); }
-  if (ours()) return;   // Forward, back onto our entry: nothing to do
-  stepBack(); syncBack();
-});
+if (!NATIVE) {
+  addEventListener('popstate', () => {
+    if (dropping) { clearTimeout(dropping); dropping = 0; return syncBack(); }
+    for (let n = 0; n < 3; n++) { const w = steps(); if (w <= kept()) break; stepBack(); if (steps() === w) break; }   // a step that takes a while (a close-up sliding out) counts when it lands
+    syncBack();
+  });
+  for (const e of ['pointerup', 'keydown']) addEventListener(e, () => setTimeout(syncBack), true);   // the first touch adds what a carried-on level needs
+}
 const watch = new MutationObserver(syncBack);
-for (const id of ['hints', 'inspect', 'pauseCover']) watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+for (const id of ['hints', 'inspect', 'pauseCover', 'done', 'cel']) watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+watch.observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
 watch.observe($('menu'), { attributes: true, attributeFilter: ['open'] });
 
 addEventListener('resize', () => { fitTitle(); fitScene(); if (S.screen === 'home') { centreDoor(door, false); shapeDoors(); } });

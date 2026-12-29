@@ -34,8 +34,8 @@ body.runon[data-screen=play] #app,body.runon[data-screen=play] #play{background:
   /* the left side: Menu and Back, the level's name, the clock and Step back; the right side: Rules and Sound, the shelf, the hint */
   body[data-screen=play] .top .side.r{grid-column:3}
   body[data-screen=play] .title{position:absolute;left:var(--sl);top:calc(var(--top) - 4px);width:var(--col);padding:0}
-  body[data-screen=play] .title h1{white-space:normal;font-size:14px;line-height:1.15;text-wrap:balance}
-  body[data-screen=play] .chips{left:var(--sl);right:auto;width:var(--col);top:calc(var(--top) + 52px);flex-direction:column;align-items:center;gap:6px}
+  body[data-screen=play] .title h1{margin:0;white-space:normal;font-size:14px;line-height:1.15;text-wrap:balance}
+  body[data-screen=play] .chips{left:var(--sl);right:auto;width:var(--col);top:max(calc(var(--top) + 52px),var(--tb,0px));flex-direction:column;align-items:center;gap:6px}
   body[data-screen=play] .edge{z-index:6;bottom:var(--sb);height:56px;border-radius:16px;border:1px solid #ffffff1f}   /* over the shelf's column, which runs down to the corner */
   body[data-screen=play] .edge.l{left:var(--sl)}body[data-screen=play] .edge.r{right:var(--sr)}
   body[data-screen=play] .under{left:var(--g);right:var(--g);bottom:calc(var(--safe-bottom) + 14px);padding:0 8px}   /* clear of the fade into the bar colour at the foot of the screen */
