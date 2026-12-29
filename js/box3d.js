@@ -1,6 +1,6 @@
 // Lilac Lantern: a puzzle box as a real box on its table, seen by one camera. No game rules here.
 // The box is a set of flat drawings (SVG), each laid on a plane of the box: four faces, the lid as a slab (top, underside,
-// four edges) on hinges at the back with a stay, the rim and the inside under it, drawers that come out of a face, feet,
+// four edges) on two strap hinges at the back, the rim and the inside under it, drawers that come out of a face, feet,
 // and its shadow on the table. The same planes are drawn two ways, through the same camera:
 //   flat(): one SVG picture, each plane set on its projected corners. The room shows this at rest, so all that is tapped
 //           and all that moves (a tool, a drawer) is where the eye sees it on the box.
@@ -14,7 +14,7 @@ const Box3D = (() => {
   // the camera: a little above the box, looking down at it (pitch), from far enough that it does not bend (persp); the box
   // at rest is turned a little (turn), so a strip of the next side shows and you can tell there is more to it
   const CAM = { pitch: 17, persp: 3600, s: .72, cx: 180, cy: 395, turn: -13 };
-  const LIDA = 108;   // how far an open lid leans back, on its stay
+  const LIDA = 108;   // how far an open lid leans back on its hinges
   const LIGHT = -50;  // the candle, front left: a face turned to it is lit, away from it shaded
   const rad = a => a * Math.PI / 180, f2 = n => +n.toFixed(2), f5 = n => +n.toFixed(5);   // f5: a matrix's factors (two places bend a plane by units)
   const ry = ([x, y, z], a) => { const c = Math.cos(rad(a)), s = Math.sin(rad(a)); return [x * c + z * s, y, -x * s + z * c]; };
@@ -43,30 +43,47 @@ const Box3D = (() => {
     SIDES.forEach((s, i) => { const d = doors.find(p => p.face === s), svg = spec.faces[s](st);
       out.push({ id: 'face' + i, vb: RECT, o: ry([-W / 2, -H / 2, D / 2], i * 90), u: ry([1, 0, 0], i * 90), v: [0, 1, 0], shade: i * 90, cut: d && d.rect,
         svg: d ? `<clipPath id="bxCut${i}"><path clip-rule="evenodd" d="M${RX} ${RY}h${W}v${H}h${-W}z M${d.rect[0]} ${d.rect[1]}v${d.rect[3]}h${d.rect[2]}v${-d.rect[3]}z"/></clipPath><g clip-path="url(#bxCut${i})">${svg}</g>` : svg }); });
-    // the lid: its top, its underside and its four edges, all on the hinge
-    out.push({ id: 'lidTop', vb: [0, 0, LW, LD], o: [-W / 2 - o, -H / 2 - h, -D / 2 - o], u: [1, 0, 0], v: [0, 0, 1], svg: spec.top(st), lid: true });
-    out.push({ id: 'lidUnder', vb: [0, 0, LW, LD], o: [-W / 2 - o, -H / 2, D / 2 + o], u: [1, 0, 0], v: [0, 0, -1], svg: spec.under(st), lid: true });
-    for (let i = 0; i < 4; i++) out.push({ id: 'lidEdge' + i, vb: [0, 0, LW, h], o: ry([-W / 2 - o, -H / 2 - h, D / 2 + o], i * 90), u: ry([1, 0, 0], i * 90), v: [0, 1, 0], svg: spec.lidEdge(i, st), lid: true, shade: i * 90 });
-    // two hinges at the back: their knuckles on the box, a leaf on the lid's back edge
-    const hg = `<rect width="30" height="16" rx="2" fill="url(#gGold)"/><rect y="5" width="30" height="6" fill="#ffe9a8" opacity=".35"/><rect width="30" height="16" rx="2" fill="none" stroke="#3a2508" stroke-width="1"/><circle cx="7" cy="12.5" r="1.6" fill="#3a2508"/><circle cx="23" cy="12.5" r="1.6" fill="#3a2508"/><rect x="9" width="12" height="16" fill="#000" opacity=".15"/>`;
-    for (const hx of [-W / 2 + 40, W / 2 - 70]) {
-      out.push({ id: 'hinge', vb: [0, 0, 30, 16], o: [hx + 30, -H / 2 - 2, -D / 2 - .6], u: [-1, 0, 0], v: [0, 1, 0], svg: hg, shade: 180, on: 2 });
-      out.push({ id: 'hingeLeaf', vb: [0, 0, 30, h], o: [hx + 30, -H / 2 - h, -D / 2 - o - .6], u: [-1, 0, 0], v: [0, 1, 0], lid: true, shade: 180,
-        svg: `<rect width="30" height="${h}" rx="1.5" fill="url(#gGold)"/><rect width="30" height="2" fill="#fff" opacity=".3"/><circle cx="7" cy="${h / 2}" r="1.4" fill="#3a2508"/><circle cx="23" cy="${h / 2}" r="1.4" fill="#3a2508"/>` });
+    // the lid: its top, its underside and its four edges, all on the hinges. Its back edge is flush with the box's back,
+    // over the line it turns on, so it swings up clear of the box (the other three overhang the box by o)
+    out.push({ id: 'lidTop', vb: [0, o, LW, LD - o], o: [-W / 2 - o, -H / 2 - h, -D / 2], u: [1, 0, 0], v: [0, 0, 1], svg: spec.top(st), lid: true });
+    out.push({ id: 'lidUnder', vb: [0, 0, LW, LD - o], o: [-W / 2 - o, -H / 2, D / 2 + o], u: [1, 0, 0], v: [0, 0, -1], svg: spec.under(st), lid: true });
+    for (let i = 0; i < 4; i++) out.push({ id: 'lidEdge' + i, vb: i === 1 ? [0, 0, LW - o, h] : i === 3 ? [o, 0, LW - o, h] : [0, 0, LW, h],
+      o: i === 2 ? [W / 2 + o, -H / 2 - h, -D / 2] : i === 3 ? [-W / 2 - o, -H / 2 - h, -D / 2] : ry([-W / 2 - o, -H / 2 - h, D / 2 + o], i * 90),
+      u: ry([1, 0, 0], i * 90), v: [0, 1, 0], svg: spec.lidEdge(i, st), lid: true, shade: i * 90 });
+    // two strap hinges at the back, each one piece of brass: a long strap screwed to the lid's underside, rolled round a pin
+    // on the line the lid turns on, a leaf down the lid's back edge and a plate down the box's back; inside, a plate over the
+    // rim and down the inner wall. The pin is drawn as its two halves: the one behind shows from the back (an open lid hides
+    // most of it); the one in front stands on the rim's inner edge, so the lid's underside, swinging up past it, stays
+    // behind it the whole way. As the lid swings only the strap and the leaf move, with it: the pin and the plates stay
+    const hw = 38, sl = 100, ink = '#3a2508', pinY = -H / 2 - 2.5, pr = 5.5;
+    const screw = (x, y) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#6b4a14"/><circle cx="${x - .5}" cy="${y - .6}" r="1.2" fill="#d9a94a"/>`;
+    const pin = hh => `<rect width="${hw}" height="${hh}" rx="3" fill="#7d5416"/><rect y=".6" width="${hw}" height="${f2(hh * .7)}" rx="3" fill="#d9a53e"/><rect y="1.6" width="${hw}" height="2.2" rx="1" fill="#fff0b8"/>`
+      + [1, 2, 3, 4].map(i => `<rect x="${f2(hw * i / 5 - .5)}" width="1" height="${hh}" fill="${ink}"/>`).join('');
+    for (const hx of [-W / 2 + 32, W / 2 - 32 - hw]) {
+      out.push({ id: 'hBack', vb: [0, 0, hw, 16], o: [hx + hw, -H / 2, -D / 2 - .7], u: [-1, 0, 0], v: [0, 1, 0], shade: 180, on: 2,   // short: what a back has under it (a door) stays clear
+        svg: `<rect width="${hw}" height="16" rx="2.5" fill="url(#gGold)" stroke="${ink}" stroke-width=".9"/>` + screw(8, 10.5) + screw(19, 10.5) + screw(30, 10.5) });
+      out.push({ id: 'hLeaf', vb: [0, 0, hw, h], o: [hx + hw, -H / 2 - h, -D / 2 - .7], u: [-1, 0, 0], v: [0, 1, 0], shade: 180, on: 2, lid: true,
+        svg: `<rect width="${hw}" height="${h}" rx="2" fill="url(#gGold)" stroke="${ink}" stroke-width=".9"/>` });
+      out.push({ id: 'hPin', vb: [0, 0, hw, 2 * pr], o: [hx + hw, pinY - pr, -D / 2 - pr + 1], u: [-1, 0, 0], v: [0, 1, 0], shade: 180, on: 2, svg: pin(2 * pr) });
+      if (!open) continue;
+      out.push({ id: 'hStrap', vb: [0, 0, hw, sl], o: [hx, -H / 2 + .8, -D / 2 + sl], u: [1, 0, 0], v: [0, 0, -1], lid: true, on: 'lidUnder',
+        svg: `<path d="M19 1C26 6 27 14 24 21L28 62C30 74 38 76 38 84V${sl}H0V84C0 76 8 74 10 62L14 21C11 14 12 6 19 1Z" fill="url(#gGold)" stroke="${ink}" stroke-width="1"/>` + screw(19, 13) + screw(19, 44) + screw(9, 87) + screw(29, 87) });
+      out.push({ id: 'hRim', vb: [0, 0, hw, th + 1], o: [hx, -H / 2 - .8, -D / 2], u: [1, 0, 0], v: [0, 0, 1], on: 'rim', svg: `<rect width="${hw}" height="${th + 1}" fill="#e2b04a"/>` });
+      out.push({ id: 'hIn', vb: [0, 0, hw, 20], o: [hx, -H / 2 - .8, -D / 2 + th + 1], u: [1, 0, 0], v: [0, 1, 0], on: 'rim',
+        svg: `<path d="M0 0H${hw}V17Q${hw} 20 ${hw - 3} 20H3Q0 20 0 17Z" fill="url(#gGold)"/><path d="M0 0V17Q0 20 3 20H${hw - 3}Q${hw} 20 ${hw} 17V0" fill="none" stroke="${ink}" stroke-width=".9"/>` + screw(8, 11) + screw(30, 11) });
+      out.push({ id: 'hPin', vb: [0, 0, hw, pr + 3.5], o: [hx, pinY - pr - 1, -D / 2 + th - .5], u: [1, 0, 0], v: [0, 1, 0], on: 'rim', svg: pin(pr + 3.5) });
     }
     if (open) {
-      // the rim, the walls' thickness seen from above; the inside: its floor deep down and its four walls; the stay
+      // the rim, the walls' thickness seen from above; the inside: its floor deep down and its four walls (each between
+      // the two it meets, so none shows past a corner)
       out.push({ id: 'rim', vb: [0, 0, W, D], o: [-W / 2, -H / 2, -D / 2], u: [1, 0, 0], v: [0, 0, 1],
         svg: `<path d="M0 0H${W}V${D}H0Z M${th} ${th}V${D - th}H${W - th}V${th}Z" fill-rule="evenodd" fill="${spec.rimPaint || '#2a1a10'}"/><path d="M${th} ${th}V${D - th}H${W - th}V${th}Z" fill="none" stroke="url(#gGold)" stroke-width="1.6"/><rect width="${W}" height="${D}" fill="none" stroke="#000" stroke-opacity=".5"/>` });
       out.push({ id: 'floor', vb: [0, 0, W, D], o: [-W / 2, -H / 2 + dep, -D / 2], u: [1, 0, 0], v: [0, 0, 1], svg: spec.inside(st), z: -2 });
-      const iw = (i, o3, u3, n) => out.push({ id: 'wall' + i, vb: [0, 0, n, dep], o: o3, u: u3, v: [0, 1, 0], svg: spec.innerWall(i, st), z: -1 });
+      const iw = (i, o3, u3, n) => out.push({ id: 'wall' + i, vb: [th, 0, n - 2 * th, dep], o: o3, u: u3, v: [0, 1, 0], svg: spec.innerWall(i, st), z: -1 });
       iw(0, [-W / 2 + th, -H / 2, -D / 2 + th], [1, 0, 0], W);       // back, seen from the front
       iw(1, [-W / 2 + th, -H / 2, D / 2 - th], [0, 0, -1], D);       // left, seen from the right
       iw(2, [W / 2 - th, -H / 2, -D / 2 + th], [0, 0, 1], D);        // right, seen from the left
       iw(0, [W / 2 - th, -H / 2, D / 2 - th], [-1, 0, 0], W);        // front, seen from the back
-      const a = [-W / 2 + th + 3, -H / 2 + 24, -D / 2 + 100], b = lidT([-W / 2 + th + 3, -H / 2 - .5, -D / 2 + 72], LIDA), len = Math.hypot(...sub(b, a));
-      out.push({ id: 'stay', vb: [0, 0, 5, len], o: [a[0] - 2.5, a[1], a[2]], u: [1, 0, 0], v: unit(sub(b, a)), both: true,
-        svg: `<rect width="5" height="${f2(len)}" rx="2.5" fill="url(#gGold)"/><rect x="1" width="1.4" height="${f2(len)}" fill="#fff" opacity=".45"/><circle cx="2.5" cy="2.5" r="2.6" fill="#5a3e10"/><circle cx="2.5" cy="${f2(len - 2.5)}" r="2.6" fill="#5a3e10"/>` });
     }
     // drawers, straight out of their faces along their rails: a front, two sides (outside and in), a back and a floor
     // a door in a face, on its hinges (left, right, or at its foot): the room behind it, and the door standing open, its
@@ -145,7 +162,7 @@ const Box3D = (() => {
     for (const p of all) {
       const [x0, y0, w, h] = p.vb, c = [p.o, add(p.o, mul(p.u, w)), add(add(p.o, mul(p.u, w)), mul(p.v, h)), add(p.o, mul(p.v, h))].map(q => world(q, theta));
       const n = cross(sub(c[1], c[0]), sub(c[3], c[0])), toEye = sub(eye, c[0]), z = (c[0][2] + c[1][2] + c[2][2] + c[3][2]) / 4;
-      if (/^face/.test(p.id)) faceZ[p.id.slice(4)] = z;
+      if (/^face/.test(p.id)) faceZ[p.id.slice(4)] = z; else if (p.id === 'rim' || p.id === 'lidUnder') faceZ[p.id] = z;
       if (!p.both && n[0] * toEye[0] + n[1] * toEye[1] + n[2] * toEye[2] <= 0) continue;   // turned away
       items.push({ p, z, draw: () => {
         const strips = Math.max(1, Math.min(6, Math.round(h / 45))); let s = '';
@@ -162,8 +179,10 @@ const Box3D = (() => {
         return s;
       } });
     }
-    // what lies on a face, or comes out of it, is drawn just after it, nearest last
-    for (const t of items) t.key = t.p.z ? t.p.z * 1e4 + t.z : t.p.on != null ? (faceZ[t.p.on] ?? t.z) + .001 + (t.z + 500) * 1e-6 : t.z;
+    // what lies on a face, or comes out of it, is drawn just after it, nearest last; what lies on the rim or on the lid's
+    // underside (a hinge's plate, its strap), after that and no sooner than its own depth, a pin last
+    for (const t of items) t.key = t.p.z ? t.p.z * 1e4 + t.z : typeof t.p.on === 'string' ? Math.max(t.z, (faceZ[t.p.on] ?? t.z) + .5) + (t.p.id === 'hPin' ? .2 : 0)
+      : t.p.on != null ? (faceZ[t.p.on] ?? t.z) + .001 + (t.z + 500) * 1e-6 : t.z;
     for (const f of feetOf(spec, st)) {
       const w = world(f.c, theta), [sx, sy] = screen(w), k = CAM.s * CAM.persp / (CAM.persp - w[2]), r = f.r * k;
       items.push({ key: w[2], draw: () => `<svg x="${f2(sx - r)}" y="${f2(sy - r)}" width="${f2(2 * r)}" height="${f2(2 * r)}" overflow="visible">${f.svg.replace(/^<svg/, '<svg width="100%" height="100%"')}</svg>` });
