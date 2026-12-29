@@ -171,8 +171,12 @@ const Box3D = (() => {
           const b0 = h * k / strips, b1 = h * (k + 1) / strips, A = S(0, b0), B = S(w, b0), C = S(0, b1), Dd = S(w, b1), id = `${idp}${++N}`;
           const m = [(B[0] - A[0]) / w, (B[1] - A[1]) / w, (C[0] - A[0]) / (b1 - b0), (C[1] - A[1]) / (b1 - b0)];
           m.push(A[0] - m[0] * x0 - m[2] * (y0 + b0), A[1] - m[1] * x0 - m[3] * (y0 + b0));
-          const g = k > 0 ? .9 : 0, g2 = k < strips - 1 ? .9 : 0;   // strips overlap a hair, so no seam shows
-          s += `<clipPath id="${id}"><path d="M${f2(A[0])} ${f2(A[1] - g)}L${f2(B[0])} ${f2(B[1] - g)}L${f2(Dd[0])} ${f2(Dd[1] + g2)}L${f2(C[0])} ${f2(C[1] + g2)}Z"/></clipPath>`
+          // strips overlap a hair, so no seam shows: each reaches on into the next along its own way down the plane (on screen
+          // that may run up, as on a lid leaning back seen from behind: pushed straight down, the overlap was a gap and showed
+          // the dark behind as a line)
+          const g = k > 0 ? .9 : 0, g2 = k < strips - 1 ? .9 : 0, ln = Math.hypot(C[0] - A[0], C[1] - A[1]) || 1, ex = (C[0] - A[0]) / ln, ey = (C[1] - A[1]) / ln;
+          const P = (q, d) => `${f2(q[0] + ex * d)} ${f2(q[1] + ey * d)}`;
+          s += `<clipPath id="${id}"><path d="M${P(A, -g)}L${P(B, -g)}L${P(Dd, g2)}L${P(C, g2)}Z"/></clipPath>`
             + `<g clip-path="url(#${id})"><g transform="matrix(${m.map(f5).join(' ')})">${p.svg}</g></g>`;
         }
         if (p.shade != null) { const sh = shadeAt(theta + p.shade); if (sh > .005) { const q = [S(0, 0), S(w, 0), S(w, h), S(0, h)], c2 = p.cut ? [[0, 0], [0, 1], [1, 1], [1, 0]].map(([a, b]) => S(p.cut[0] - x0 + a * p.cut[2], p.cut[1] - y0 + b * p.cut[3])) : null; s += `<path fill-rule="evenodd" d="M${q.map(r => r.map(f2).join(' ')).join('L')}Z${c2 ? 'M' + c2.map(r => r.map(f2).join(' ')).join('L') + 'Z' : ''}" fill="#000" opacity="${sh.toFixed(3)}" pointer-events="none"/>`; } }
