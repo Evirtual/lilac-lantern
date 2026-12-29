@@ -130,7 +130,7 @@ function fitOne(el, min = 10) {   // one line, smaller if it must: never a word 
   let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
   while (el.scrollWidth > el.clientWidth + .5 && fs > min && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
 }
-// the title stays on one line while it can (down to 13px), at least 14px clear of the buttons on each side (its own 8 and the
+// the title stays on one line while it can (down to 10px: smaller letters first, as chosen), at least 14px clear of the buttons on each side (its own 8 and the
 // header's gap of 6: only long names get smaller); a long name on a narrow phone goes onto two balanced lines;
 // on a phone on its side it gets two lines at most in its column
 function fitTitle() { fitTitleText(); belowTitle(); }
@@ -148,7 +148,7 @@ function fitTitleText() {
     while ((h.offsetHeight > fs * 2.6 || h.scrollWidth > h.clientWidth + .5) && fs > 10 && k++ < 20) { fs -= .5; h.style.fontSize = fs + 'px'; }
     return;
   }
-  fitOne(h, 13);
+  fitOne(h, 10);
   if (h.scrollWidth <= h.clientWidth + .5) return;
   h.classList.add('two');
   let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;   // smaller until no word sticks out and it takes two lines at most (down to 8px: a long word with large phone text)
@@ -204,7 +204,10 @@ function fitScene() {
     const need = needBounds();
     if (need) {
       const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), top = Math.max(c, z.hidden ? 0 : rr(z).bottom - v.top) + 6, bot = rr($('where')).top - v.top - capRoom(LV());
-      if (oy + need[1] * s < top || oy + need[3] * s > bot) {
+      const ci = capInfo(LV()), wh = rr($('where')), capBot = wh.top - v.top - 8 - ci.mb, cx = (wh.left + wh.right) / 2 - v.left;
+      const pl = capPlace(need, s, oy, w, top, bot, capBot, cx, ci.w / 2 + 8);
+      capPlace.last = pl ? pl.slice(2) : ['neither']; if (pl) [s, oy] = pl;
+      else if (oy + need[1] * s < top || oy + need[3] * s > bot) {
         if ((need[3] - need[1]) * s <= bot - top) oy = Math.min(Math.max(oy, top - need[1] * s), bot - need[3] * s);
         else { s = Math.max(Math.min(s, (bot - top) / (need[3] - need[1])), Math.min(s, keyScale())); oy = top - need[1] * s; }
       }
@@ -236,21 +239,70 @@ function fitScene() {
 // in a close-up with a lock: what must be seen and tapped there (the lock's controls and the things to tap), in picture units, with a margin
 // what in a close-up must stay in sight, clear of the controls over the picture: what can be tapped, the words and numbers
 // written there, and a lock's display or face above its keys (as lockBounds, without its room for the caption). null on a wall
-// the caption's room over the view's name, in px: its gap, the 20 px it stands higher, and as many lines as the level's
-// longest caption takes at this width and the phone's text size (measured once for each; anything can be said in a close-up:
-// what is held, what a pair makes). A close-up keeps what is read or tapped above it
-const capLinesAt = {};
-function capRoom(L) {
+// the caption at its biggest in this level: as many lines, and as wide, as the level's longest words take at this width and
+// the phone's text size (measured once for each, in a copy with the caption's own font and width; anything can be said in a
+// close-up: what is held, what a pair makes)
+const capAt = {};
+function capInfo(L) {
   const c = $('cap'), cs = getComputedStyle(c), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4, key = [L.id, c.clientWidth || cs.maxWidth, cs.fontSize].join('|');
-  if (!(key in capLinesAt)) {
+  if (!(key in capAt)) {
     const t = [L.intro, 'Turn the wheels. When they are right, it opens by itself', 'It won\u2019t open yet. Find its clue first', 'Nothing gives yet. Find its clue first', 'Too dark to see. Bring the light closer'],
       walk = o => { if (o && typeof o === 'object') for (const [k, x] of Object.entries(o)) typeof x === 'string' ? /^(say|locked|text|later|name)$/.test(k) && t.push(x) : walk(x); };
     walk(L);
-    const m = c.cloneNode(); m.removeAttribute('id'); m.setAttribute('aria-hidden', 'true'); Object.assign(m.style, { position: 'absolute', visibility: 'hidden', opacity: 0, transition: 'none' });
-    c.after(m); let n = 1; for (const x of t) if (x) { m.textContent = x; n = Math.max(n, Math.round(m.getBoundingClientRect().height / lh)); } m.remove();
-    capLinesAt[key] = n;
+    const m = document.createElement('p'); m.setAttribute('aria-hidden', 'true');
+    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', margin: 0, font: cs.font, letterSpacing: cs.letterSpacing, maxWidth: cs.maxWidth, textWrap: cs.textWrap || 'balance', textAlign: 'center', whiteSpace: 'normal' });
+    c.after(m); let n = 1, wd = 0;
+    for (const x of t) if (x) { m.textContent = x; n = Math.max(n, Math.round(m.getBoundingClientRect().height / lh)); const r = document.createRange(); r.selectNodeContents(m); for (const q of r.getClientRects()) wd = Math.max(wd, q.width); }
+    m.remove(); capAt[key] = { n, wd };
   }
-  return 8 + parseFloat(cs.marginBottom) + capLinesAt[key] * lh + 4;
+  return { lines: capAt[key].n, w: capAt[key].wd, lh, mb: parseFloat(cs.marginBottom) };
+}
+// the caption's room over the view's name, in px: its gap, the 20 px it stands higher, its lines, and 10 px free above them
+const capRoom = L => { const ci = capInfo(L); return 8 + ci.mb + ci.lines * ci.lh + 10; };
+// what is drawn in a close-up, as the caption sees it (in the picture's units): small things (a hole, a knob, letters) whole,
+// a big panel by its edges, and all of it where one of its sides runs down through the caption's column. Not the room's
+// own walls and floor (as wide as the picture), shadows, glows or what is hardly there
+const obsAt = {};
+function obstacles() {
+  const L = LV(), run = RUN(), key = [L.id, run.view, Object.keys(run.done).length, run.items.length, run.held || ''].join('|');
+  if (obsAt[key]) return obsAt[key];
+  const sc = $('scene'), inv = sc.getScreenCTM().inverse(), out = [];
+  for (const e of sc.querySelectorAll('rect,circle,ellipse,path,line,polyline,polygon,text,image')) {
+    if (e.closest('defs,clipPath,mask,pattern,marker,symbol') || e.classList.contains('hit') || e.classList.contains('glint')) continue;
+    const op = e.getAttribute('opacity') ?? e.parentNode.getAttribute?.('opacity'), fl = (e.getAttribute('filter') || '') + (e.getAttribute('fill') || '') + (e.getAttribute('style') || '');
+    if (op != null && +op < .3 || /fSoft|blur|Glow|Shade|blend/i.test(fl) || e.getAttribute('fill') === 'none' && !e.getAttribute('stroke')) continue;
+    let b; try { b = e.getBBox(); } catch { continue; } if (b.width < .5 && b.height < .5) continue;
+    const m = inv.multiply(e.getScreenCTM()), p = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+    const x0 = Math.min(...p.map(q => q.x)), x1 = Math.max(...p.map(q => q.x)), y0 = Math.min(...p.map(q => q.y)), y1 = Math.max(...p.map(q => q.y));
+    if (x1 - x0 >= 330 || y1 - y0 >= 600) continue;
+    out.push([x0, y0, x1, y1, e.tagName === 'text' || (x1 - x0 < 80 && y1 - y0 < 80)]);
+  }
+  return obsAt[key] = out;
+}
+// where a close-up stands so the caption lies on nothing: all of it above the caption if it can (a little smaller at most),
+// else the caption on a plain stretch of it (wood, brass) with no edge, hole or letters under it; what is read or tapped
+// always above. null: neither, at any size down to keys a finger can hit
+function capPlace(need, s0, oy0, w, top, capTop, capBot, cx, hw) {
+  const obs = obstacles(), fl = keyScale() ? Math.min(s0, keyScale()) : 0;
+  const at = (sc, lastOnly) => {
+    const ox = (w - VW * sc) / 2, xa = (cx - hw - ox) / sc, xb = (cx + hw - ox) / sc, iv = [];
+    for (const [x0, y0, x1, y1, small] of obs) {
+      if (x1 < xa || x0 > xb) continue;
+      if (small || x0 > xa || x1 < xb) iv.push([y0, y1]); else iv.push([y0 - 1.5, y0 + 1.5], [y1 - 1.5, y1 + 1.5]);
+    }
+    iv.sort((a, b) => a[0] - b[0]); const mg = [];
+    for (const q of iv) { const l = mg[mg.length - 1]; if (l && q[0] <= l[1]) l[1] = Math.max(l[1], q[1]); else mg.push(q.slice()); }
+    const gaps = []; let a = -Infinity; for (const [p0, p1] of mg) { gaps.push([a, p0]); a = Math.max(a, p1); } gaps.push([a, Infinity]);
+    const lo = top - need[1] * sc, hi = capTop - need[3] * sc; let best = null;
+    for (const [ga, gb] of lastOnly ? gaps.slice(-1) : gaps) {
+      const l2 = Math.max(lo, capBot - gb * sc), h2 = Math.min(hi, capTop - ga * sc);
+      if (l2 <= h2) { const o = Math.min(Math.max(oy0, l2), h2); if (!best || Math.abs(o - oy0) < Math.abs(best - oy0)) best = o; }
+    }
+    return best;
+  };
+  for (const [lastOnly, lim] of [[true, .85], [false, .75], [true, .5]])   // last: all of it above, smaller, but keys a finger can hit
+    for (let sc = s0; sc >= Math.max(fl, s0 * lim) - 1e-6; sc -= s0 * .025) { const o = at(sc, lastOnly); if (o != null) return [sc, o, lastOnly ? 'above' : 'on a plain stretch', sc / s0]; }
+  return null;
 }
 function needBounds() {
   const L = LV(), run = RUN();
@@ -1435,7 +1487,7 @@ document.fonts?.ready.then(() => { fitTitle(); fitScene(); });
 if (TEST) window.__ll = {
   pw: () => parseFloat($('app').style.getPropertyValue('--pw')) || 0,
   get S() { return S; }, E, save, load,
-  get L() { return LV(); }, get run() { return RUN(); }, get paused() { return paused; }, get busy() { return busy; }, get beam() { return beam; }, get door() { return door; },
+  get L() { return LV(); }, get run() { return RUN(); }, get paused() { return paused; }, get place() { return capPlace.last; }, get busy() { return busy; }, get beam() { return beam; }, get door() { return door; },
   set fast(v) { fast = !!v; document.documentElement.classList.toggle('fast', fast); },
   setBeam, goHome, goLevels, goPlay,
   // what the room would draw now, fresh: the tools check the screen shows it (no stale picture left after a step)

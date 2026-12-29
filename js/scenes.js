@@ -797,8 +797,8 @@ const Scenes = (() => {
       + P('M40 500c40-20 80 10 120-6s70-14 110 4 40 30 60 20', 'none', 'stroke="#6a5a40" stroke-opacity=".5" stroke-width="2"') + P('M60 560c50-10 90 8 150-2s90 4 130-6', 'none', 'stroke="#6a5a40" stroke-opacity=".4" stroke-width="2" stroke-dasharray="4 4"'));
     // the foot of the picture fades into the dark under it (the pale paper would end there in a hard line); in the room run
     // on beside the picture as well
-    s += '<linearGradient id="chFoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000"/></linearGradient>'
-      + R(0, 566, W, 75, 'url(#chFoot)');
+    s += '<linearGradient id="chFoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".3" stop-color="#000" stop-opacity=".1"/><stop offset=".6" stop-color="#000" stop-opacity=".4"/><stop offset=".85" stop-color="#000" stop-opacity=".78"/><stop offset="1" stop-color="#000"/></linearGradient>'
+      + R(0, 491, W, 150, 'url(#chFoot)');   // the paper fades out over about twice the height, gently, with no dark band
     s += bxDefs + '<!--box-->' + bxRest('R');
     // the chest: lid seen from above (lifted once its lock is open), then the face; brass corners and bands
     if (done(st, 'lidDial')) s += bxOpenLid({ inner: '#2a1208', wall: 'url(#gWoodLt)', lid: 'url(#gWood)', lidFx: 'filter="url(#fWood)"' }, st);
@@ -1317,7 +1317,7 @@ const Scenes = (() => {
     + 'M4.3 -3.4A4.3 4.3 0 1 0 -4.3 -3.4A4.3 4.3 0 1 0 4.3 -3.4ZM3.1 -9.2A3.1 3.1 0 1 0 -3.1 -9.2A3.1 3.1 0 1 0 3.1 -9.2ZM-1.4 -11.8Q-2.4 -14.8 -5 -15.4M1.4 -11.8Q2.4 -14.8 5 -15.4';
   const bee = (x, y, k = 1.2, rot = 0) => `<g class="bee" transform="translate(${x} ${y}) rotate(${rot}) scale(${f(k * .95)})">${BEE}</g>`;
   // where they sit: clear of the joints (y 300 and 386) and of the hinges, the counts the puzzle's (L.bees)
-  const bees = (st, side) => ({ right: [[98, 268, 10], [260, 266, -15], [180, 350, 0], [90, 432, 14], [268, 432, -12]], back: [[106, 272, 14], [254, 350, -16]], left: [[90, 266, -10], [272, 268, 18], [90, 432, 6], [184, 432, -12]], front: [] })[side]
+  const bees = (st, side) => ({ right: [[98, 268, 10], [260, 266, -15], [180, 350, 0], [90, 432, 14], [268, 432, -12]], back: [[104, 343, 14], [254, 350, -16]], left: [[90, 266, -10], [272, 268, 18], [90, 432, 6], [184, 432, -12]], front: [] })[side]
     .slice(0, st.L.bees[side]).map(([x, y, r]) => bee(x, y, 1.3, r)).join('');
   // a flat-topped hexagon, and the ring of six round a middle one (clockwise from the top)
   const hex = (x, y, r, fill, ex = '') => P('M' + [0, 60, 120, 180, 240, 300].map(a => `${f(x + r * Math.cos(a * Math.PI / 180))} ${f(y + r * Math.sin(a * Math.PI / 180))}`).join('L') + 'z', fill, ex);
@@ -1455,7 +1455,7 @@ const Scenes = (() => {
       s += R(196, 368, 128, 116, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + R(22, 470, 316, 30, '#000', 'opacity=".25"');
       // the sign, a plate on the counter's front panel (clear of the clock at the top on any phone): two lines, room round the letters
       s += shadow(261, 452, 50, 4, .5) + R(212, 402, 98, 48, '#7a1a1a', 'rx="4"') + R(215, 405, 92, 42, 'none', 'stroke="#d6a94a" stroke-opacity=".55" rx="3"') + R(212, 402, 98, 2, '#fff', 'opacity=".15"')
-        + T(262, 421, 13, '#f4e8c8', 'POST', 'letter-spacing="4" font-family="Georgia,serif"') + T(262, 438, 13, '#f4e8c8', 'OFFICE', 'letter-spacing="3" font-family="Georgia,serif"');
+        + T(262, 416, 13, '#f4e8c8', 'POST', 'letter-spacing="4" font-family="Georgia,serif"') + T(262, 433, 13, '#f4e8c8', 'OFFICE', 'letter-spacing="3" font-family="Georgia,serif"');
       if (!done(st, 'drawer')) s += R(58, 360, 116, 38, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(106, 372, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 379, .62);
       else {
         s += '<g data-mv="drawerOut">' + dkDrawerOut(58, 360, 116, 38, 32) + R(106, 404, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 411, .62) + seatIn('drawerKey', [116, 411], HOLE.post.drawer.s, keyHang('drawerKey')) + E(84, 384, 12, 3, '#efe2c4', 'opacity=".6"');   // the key still in its lock, out with the drawer
