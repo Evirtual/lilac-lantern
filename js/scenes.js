@@ -1455,7 +1455,7 @@ const Scenes = (() => {
       s += R(196, 368, 128, 116, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + R(22, 470, 316, 30, '#000', 'opacity=".25"');
       // the sign, a plate on the counter's front panel (clear of the clock at the top on any phone): two lines, room round the letters
       s += shadow(261, 452, 50, 4, .5) + R(212, 402, 98, 48, '#7a1a1a', 'rx="4"') + R(215, 405, 92, 42, 'none', 'stroke="#d6a94a" stroke-opacity=".55" rx="3"') + R(212, 402, 98, 2, '#fff', 'opacity=".15"')
-        + T(262, 416, 13, '#f4e8c8', 'POST', 'letter-spacing="4" font-family="Georgia,serif"') + T(262, 433, 13, '#f4e8c8', 'OFFICE', 'letter-spacing="3" font-family="Georgia,serif"');
+        + T(262, 417.8, 13, '#f4e8c8', 'POST', 'letter-spacing="4" font-family="Georgia,serif"') + T(262, 434.8, 13, '#f4e8c8', 'OFFICE', 'letter-spacing="3" font-family="Georgia,serif"');
       if (!done(st, 'drawer')) s += R(58, 360, 116, 38, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + R(106, 372, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 379, .62);
       else {
         s += '<g data-mv="drawerOut">' + dkDrawerOut(58, 360, 116, 38, 32) + R(106, 404, 20, 15, 'url(#gGold)', 'rx="2"') + keyhole(116, 411, .62) + seatIn('drawerKey', [116, 411], HOLE.post.drawer.s, keyHang('drawerKey')) + E(84, 384, 12, 3, '#efe2c4', 'opacity=".6"');   // the key still in its lock, out with the drawer

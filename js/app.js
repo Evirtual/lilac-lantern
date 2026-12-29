@@ -205,7 +205,7 @@ function fitScene() {
     if (need) {
       const rr = el => el.getBoundingClientRect(), z = $('zoomOut'), top = Math.max(c, z.hidden ? 0 : rr(z).bottom - v.top) + 6, bot = rr($('where')).top - v.top - capRoom(LV());
       const ci = capInfo(LV()), wh = rr($('where')), capBot = wh.top - v.top - 8 - ci.mb, cx = (wh.left + wh.right) / 2 - v.left;
-      const pl = capPlace(need, s, oy, w, top, bot, capBot, cx, ci.w / 2 + 8);
+      const pl = capPlace(need, s, oy, w, top, bot, capBot, cx, ci.w / 2 + 8) || capPlace(need, s, oy, w, top, bot, capBot, cx, ci.w / 2 + 8, false);   // failing that, only what is read or tapped stays clear of the top
       capPlace.last = pl ? pl.slice(2) : ['neither']; if (pl) [s, oy] = pl;
       else if (oy + need[1] * s < top || oy + need[3] * s > bot) {
         if ((need[3] - need[1]) * s <= bot - top) oy = Math.min(Math.max(oy, top - need[1] * s), bot - need[3] * s);
@@ -282,8 +282,8 @@ function obstacles() {
 // where a close-up stands so the caption lies on nothing: all of it above the caption if it can (a little smaller at most),
 // else the caption on a plain stretch of it (wood, brass) with no edge, hole or letters under it; what is read or tapped
 // always above. null: neither, at any size down to keys a finger can hit
-function capPlace(need, s0, oy0, w, top, capTop, capBot, cx, hw) {
-  const obs = obstacles(), fl = keyScale() ? Math.min(s0, keyScale()) : 0;
+function capPlace(need, s0, oy0, w, top, capTop, capBot, cx, hw, tops = true) {
+  const obs = obstacles(), fl = keyScale() ? Math.min(s0, keyScale()) : 0, topSmall = !tops ? Infinity : Math.min(Infinity, ...obs.filter(o => o[4] && o[1] > -20).map(o => o[1]));
   const at = (sc, lastOnly) => {
     const ox = (w - VW * sc) / 2, xa = (cx - hw - ox) / sc, xb = (cx + hw - ox) / sc, iv = [];
     for (const [x0, y0, x1, y1, small] of obs) {
@@ -293,7 +293,7 @@ function capPlace(need, s0, oy0, w, top, capTop, capBot, cx, hw) {
     iv.sort((a, b) => a[0] - b[0]); const mg = [];
     for (const q of iv) { const l = mg[mg.length - 1]; if (l && q[0] <= l[1]) l[1] = Math.max(l[1], q[1]); else mg.push(q.slice()); }
     const gaps = []; let a = -Infinity; for (const [p0, p1] of mg) { gaps.push([a, p0]); a = Math.max(a, p1); } gaps.push([a, Infinity]);
-    const lo = top - need[1] * sc, hi = capTop - need[3] * sc; let best = null;
+    const lo = top - Math.min(need[1], topSmall) * sc, hi = capTop - need[3] * sc; let best = null;   // holes and letters stay clear of Step back and the clock too
     for (const [ga, gb] of lastOnly ? gaps.slice(-1) : gaps) {
       const l2 = Math.max(lo, capBot - gb * sc), h2 = Math.min(hi, capTop - ga * sc);
       if (l2 <= h2) { const o = Math.min(Math.max(oy0, l2), h2); if (!best || Math.abs(o - oy0) < Math.abs(best - oy0)) best = o; }
@@ -301,7 +301,7 @@ function capPlace(need, s0, oy0, w, top, capTop, capBot, cx, hw) {
     return best;
   };
   for (const [lastOnly, lim] of [[true, .85], [false, .75], [true, .5]])   // last: all of it above, smaller, but keys a finger can hit
-    for (let sc = s0; sc >= Math.max(fl, s0 * lim) - 1e-6; sc -= s0 * .025) { const o = at(sc, lastOnly); if (o != null) return [sc, o, lastOnly ? 'above' : 'on a plain stretch', sc / s0]; }
+    for (let sc = s0; sc >= Math.max(fl, s0 * lim) - 1e-6; sc -= s0 * .025) { const o = at(sc, lastOnly); if (o != null) return [sc, o, (lastOnly ? 'above' : 'on a plain stretch') + (tops ? '' : ', top: tapped only'), sc / s0]; }
   return null;
 }
 function needBounds() {
