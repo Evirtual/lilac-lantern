@@ -253,20 +253,42 @@ function fitScene() {
 // the phone's text size (measured once for each, in a copy with the caption's own font and width; anything can be said in a
 // close-up: what is held, what a pair makes)
 const capAt = {};
+// its key: what the measure depends on: the width the words have (the caption's own, or less where the room has less beside
+// it), font and spacing; the same whether the room is shown or not (free: the room's width from the caption's left on)
+const capKey = (L, cs, free = Infinity) => [L.id, Math.min(parseFloat(cs.maxWidth) || 1e9, free).toFixed(1), cs.font, cs.letterSpacing].join('|');
+const capFree = c => (c.offsetParent ? c.offsetParent.clientWidth - c.offsetLeft : Infinity);
+function capMeasure(L, cs, at) {   // at: the caption, to measure beside it in the room; none: in the page, at the caption's own width
+  const t = [L.intro, 'Turn the wheels. When they are right, it opens by itself', 'It won\u2019t open yet. Find its clue first', 'Nothing gives yet. Find its clue first', 'Too dark to see. Bring the light closer'],
+    walk = o => { if (o && typeof o === 'object') for (const [k, x] of Object.entries(o)) typeof x === 'string' ? /^(say|locked|text|later|name)$/.test(k) && t.push(x) : walk(x); };
+  walk(L);
+  // all of them at once, each in its own copy, so the page is laid out once for all (not once for each, a long frame)
+  const ms = t.filter(Boolean).map(x => { const m = document.createElement('p'); m.textContent = x; m.setAttribute('aria-hidden', 'true');
+    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', pointerEvents: 'none', margin: 0, ...(at ? {} : { left: 0, top: 0 }), font: cs.font, letterSpacing: cs.letterSpacing, maxWidth: cs.maxWidth, textWrap: cs.textWrap || 'balance', textAlign: 'center', whiteSpace: 'normal' }); return m; });
+  at ? at.after(...ms) : document.body.append(...ms); let n = 1, wd = 0; const lh = parseFloat(getComputedStyle(ms[0]).lineHeight) || parseFloat(cs.fontSize) * 1.4;
+  for (const m of ms) { n = Math.max(n, Math.round(m.getBoundingClientRect().height / lh)); const r = document.createRange(); r.selectNodeContents(m); for (const q of r.getClientRects()) wd = Math.max(wd, q.width); }
+  ms.forEach(m => m.remove()); return { n, wd };
+}
 function capInfo(L) {
-  const c = $('cap'), cs = getComputedStyle(c), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4, key = [L.id, c.clientWidth || cs.maxWidth, cs.fontSize].join('|');
-  if (!(key in capAt)) {
-    const t = [L.intro, 'Turn the wheels. When they are right, it opens by itself', 'It won\u2019t open yet. Find its clue first', 'Nothing gives yet. Find its clue first', 'Too dark to see. Bring the light closer'],
-      walk = o => { if (o && typeof o === 'object') for (const [k, x] of Object.entries(o)) typeof x === 'string' ? /^(say|locked|text|later|name)$/.test(k) && t.push(x) : walk(x); };
-    walk(L);
-    // all of them at once, each in its own copy, so the page is laid out once for all (not once for each, a long frame)
-    const ms = t.filter(Boolean).map(x => { const m = document.createElement('p'); m.textContent = x; m.setAttribute('aria-hidden', 'true');
-      Object.assign(m.style, { position: 'absolute', visibility: 'hidden', margin: 0, font: cs.font, letterSpacing: cs.letterSpacing, maxWidth: cs.maxWidth, textWrap: cs.textWrap || 'balance', textAlign: 'center', whiteSpace: 'normal' }); return m; });
-    c.after(...ms); let n = 1, wd = 0;
-    for (const m of ms) { n = Math.max(n, Math.round(m.getBoundingClientRect().height / lh)); const r = document.createRange(); r.selectNodeContents(m); for (const q of r.getClientRects()) wd = Math.max(wd, q.width); }
-    ms.forEach(m => m.remove()); capAt[key] = { n, wd };
-  }
+  const c = $('cap'), cs = getComputedStyle(c), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4, key = capKey(L, cs, capFree(c));
+  if (!(key in capAt)) capAt[key] = capMeasure(L, cs, c);
   return { lines: capAt[key].n, w: capAt[key].wd, lh, mb: parseFloat(cs.marginBottom) };
+}
+// measured ahead: while a kind's list is open and nothing moves, one level in each idle moment, the levels you can open first,
+// so a level starts with its answer ready. Only when the caption's width is known here (on its side, or at another text size,
+// the room sets its own: the key differs, and the level measures as before). A touch or a scroll puts it off for a while
+let capIdle = 0, capTouch = 0;
+for (const ev of ['pointerdown', 'scroll', 'wheel']) addEventListener(ev, () => { capTouch = performance.now(); }, { capture: true, passive: true });
+function capAhead() {
+  if (capIdle || S.screen !== 'levels') return;
+  const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 20 }), 300));
+  capIdle = ric(dl => {
+    capIdle = 0; if (S.screen !== 'levels' || document.hidden) return;
+    if (performance.now() - capTouch < 600 || dl.timeRemaining() < 15) { setTimeout(capAhead, 250); return; }
+    const cs = getComputedStyle($('cap')); if (!/px$/.test(cs.maxWidth)) return;
+    const ls = E.levelsOf(S.type), L = [...ls.filter(unlocked), ...ls.filter(x => !unlocked(x))].find(x => !(capKey(x, cs) in capAt));
+    if (!L) return;
+    capAt[capKey(L, cs)] = capMeasure(L, cs); capAhead();
+  });
 }
 // the caption's room over the view's name, in px: its gap, the 20 px it stands higher, its lines, and 10 px free above them
 const capRoom = L => { const ci = capInfo(L); return 8 + ci.mb + ci.lines * ci.lh + 10; };
@@ -380,6 +402,26 @@ function placeBeam() {
   for (const id of ['night', 'warm', 'tint']) $(id).style.transform = t;
   const pt = document.getElementById('pinThrow'); if (pt) pt.setAttribute('transform', `translate(${(beam.x - 136).toFixed(1)} ${(beam.y - 210).toFixed(1)})`);   // the pricked card's dots go where the lamp is aimed
 }
+// a box's tap areas, larger than what they cover: the box is drawn smaller to keep clear of the words, its tap areas not.
+// Each side of an area grows on its own: up to half the gap to the next area that way (a thin seam kept between), the rest
+// of 0.6 of its size on a side that is free; first up and down, then sideways (by the heights they have then). An area lying
+// on a bigger one (drawn over it) keeps off that one's middle, so both stay tappable. An area on the lid keeps off the face
+// and one on the face off the lid (the two are mapped differently onto the box); one reaching from the lid onto the face may
+// grow either way
+function boxGrow(rs) {
+  const RY = Box3D.RECT[1], n = rs.length, G = .6, meet = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+  const mid = r => [r[0] + r[2] * .3, r[1] + r[3] * .3, r[2] * .4, r[3] * .4], ov = (a0, a1, b0, b1) => a0 < b1 && b0 < a1;
+  // what each keeps off: an area it did not touch (half the gap each: j), or the middle of a bigger one it lies on (all the gap)
+  const obs = rs.map((r, i) => rs.flatMap((q, j) => j === i ? [] : !meet(r, q) ? [{ j, q }] : q[2] * q[3] > r[2] * r[3] && !meet(r, mid(q)) ? [{ q: mid(q) }] : []));
+  const grow = (i, a0, a1, want, cLo, cHi, list) => {   // list: [lo, hi, half] of what faces this side or that
+    for (const [lo, hi, half] of list) { if (lo >= a1) cHi = Math.min(cHi, Math.max(0, lo - a1 - 2) / (half ? 2 : 1)); else if (hi <= a0) cLo = Math.min(cLo, Math.max(0, a0 - hi - 2) / (half ? 2 : 1)); }
+    const gLo = Math.max(0, Math.min(cLo, Math.max(want / 2, want - cHi))), gHi = Math.max(0, Math.min(cHi, Math.max(want / 2, want - gLo))); return [a0 - gLo, a1 + gHi]; };
+  const ys = rs.map((r, i) => grow(i, r[1], r[1] + r[3], G * r[3], r[1] >= RY ? r[1] - RY : 1e9, r[1] + r[3] <= RY ? RY - r[1] - r[3] : 1e9,
+    obs[i].filter(o => ov(r[0], r[0] + r[2], o.q[0], o.q[0] + o.q[2])).map(o => [o.q[1], o.q[1] + o.q[3], o.j != null])));
+  const xs = rs.map((r, i) => grow(i, r[0], r[0] + r[2], G * r[2], 1e9, 1e9,
+    obs[i].filter(o => { const [y0, y1] = o.j != null ? ys[o.j] : [o.q[1], o.q[1] + o.q[3]]; return ov(ys[i][0], ys[i][1], y0, y1); }).map(o => [o.q[0], o.q[0] + o.q[2], o.j != null])));
+  return rs.map((r, i) => [xs[i][0], ys[i][0], xs[i][1] - xs[i][0], ys[i][1] - ys[i][0]]);
+}
 function sceneMarkup(L, run, view, { thumb = false, tid = '', live = false } = {}) {
   const dark = E.isDark(L, run, view), r = lightR(L, run);
   const beamOn = !thumb && dark && r > 0;
@@ -417,8 +459,8 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '', live = false } = {
   }
   // the spots: biggest first, so a small thing on a big one stays tappable
   const spots = E.spotsIn(L, run, view).map(sp => [sp, E.spotHit(L, run, sp)]).sort((a, b) => b[1][2] * b[1][3] - a[1][2] * a[1][3]);
-  const side = boxSide(L, view);
-  for (const [sp, [x, y, w, h]] of spots) s += side >= 0 ? `<path class="hit" data-spot="${sp.id}" d="${Box3D.hitPath(side, [x, y, w, h], lidUp(L, run))}"/>` : `<rect class="hit" data-spot="${sp.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
+  const side = boxSide(L, view), big = side >= 0 ? boxGrow(spots.map(q => q[1])) : null;
+  spots.forEach(([sp, r], i) => { const [x, y, w, h] = big ? big[i] : r; s += side >= 0 ? `<path class="hit" data-spot="${sp.id}" d="${Box3D.hitPath(side, [x, y, w, h], lidUp(L, run))}"/>` : `<rect class="hit" data-spot="${sp.id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`; });
   return { s, night, glow, leaf, tint };
 }
 const thumbSvg = (L, tid) => `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneMarkup(L, E.freshRun(L), L.walls[0], { thumb: true, tid })}</svg>`;
@@ -572,6 +614,7 @@ function goLevels(type) {
   fireflies(type, w, nodes.length, xs, ys);
   const nowEl = now && $('path').querySelector(`[data-level="${now.id}"]`);
   $('pathwrap').scrollTop = nowEl ? Math.max(0, nowEl.offsetTop - 120) : 0;
+  capAhead();
 }
 $('path').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b && !b.disabled) { SND.tap(); goPlay(b.dataset.level); } });
 
@@ -1556,7 +1599,8 @@ if (TEST) window.__ll = {
   set fast(v) { fast = !!v; document.documentElement.classList.toggle('fast', fast); },
   setBeam, goHome, goLevels, goPlay,
   // what the room would draw now, fresh: the tools check the screen shows it (no stale picture left after a step)
-  redraw: () => drawScene(),   // the room drawn again as it is (after fast is turned off: a box comes up in 3D)
+  redraw: () => drawScene(),
+  capInfo: L => capInfo(L), capAt: () => capAt, capKey: L => { const c = $('cap'); return capKey(L, getComputedStyle(c), S.screen === 'play' ? capFree(c) : Infinity); },   // the room drawn again as it is (after fast is turned off: a box comes up in 3D)
   fresh: () => { const L = LV(), run = RUN(); return { ...roomNow(L, run).m, shelf: run.items.join(',') }; },
 };
 try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already

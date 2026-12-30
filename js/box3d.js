@@ -262,7 +262,8 @@ const Box3D = (() => {
   }
   function boxPoint(side, [x, y], theta = rest(side), lidOpen = 0) {
     if (y < RY && !lidOpen) {
-      const t = Math.max(0, Math.min(1, (y - 150) / 76)), u = (x - (66 - 16 * t)) / (228 + 32 * t), o = 5, LW = W + 2 * o, LD = D + 2 * o;
+      // (t below 0: a tap area may reach on past the lid's far edge, into the air over it)
+      const t = Math.max(-.6, Math.min(1, (y - 150) / 76)), u = (x - (66 - 16 * t)) / (228 + 32 * t), o = 5, LW = W + 2 * o, LD = D + 2 * o;
       return proj(ry([-W / 2 - o + u * LW, -H / 2 - 12, -D / 2 - o + t * LD], side * 90), theta);
     }
     return proj(ry([x - RX - W / 2, y - RY - H / 2, D / 2], side * 90), theta);

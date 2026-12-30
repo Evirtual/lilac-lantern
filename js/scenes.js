@@ -80,10 +80,31 @@ const Scenes = (() => {
   // the tea caddy, shut or with its lid up and the clock key inside: the one drawing for the room and the close-up
   // a coat's two sleeves as it hangs: from each shoulder [l, r] at y down its side to a cuff at cy, a shade darker than the
   // body (they lie over it, in its shadow), a seam, the cuff band, the dark of the opening
-  const sleeves = (l, r, y, cy, w = 14, fill = 'url(#gCoat)', ink = '#141a26') => [[l, 1], [r, -1]].map(([x, d]) => {
-    const xc = x - d * 5, h = cy - y, xi = xc + d * w, xt = x + d * w * .85, p = `M${x} ${y}C${x - d * 4} ${y + h * .4} ${xc} ${cy - h * .3} ${xc} ${cy}L${xi} ${cy}C${xi} ${cy - h * .45} ${xt} ${y + h * .3} ${xt} ${y + 6}z`;
-    return P(p, fill) + P(p, '#000', 'opacity=".22"') + P(p, 'none', `stroke="${ink}" stroke-opacity=".6" stroke-width="1.4"`)
-      + Ln(xc, cy - 7, xi, cy - 7, ink, 2.4, 'stroke-opacity=".8"') + E((xc + xi) / 2, cy, w / 2, 1.8, '#07080c'); }).join('');
+  // a coat hanging from a peg or a loop, body and sleeves one piece of cloth (one shape: one light, one weave). A sleeve is sewn
+  // on at the shoulder seam on the coat's outer edge, rounds over the shoulder with no point or gap, and hangs down the side, most
+  // of it behind the front, a little outside it; soft folds, a crease at the elbow, the cuff open at the bottom.
+  // cx: the middle; s: the shoulder line; sw: half the width there; hw: half the width at the hem (y b); k: how the sides run
+  // (over 1: a narrow chest flaring to the hem; under 1: steep from a loop); ts: where down the side a sleeve is sewn (0: the
+  // shoulder); sl: a sleeve's width; tc: where its cuff is (of the way down)
+  const coat = (cx, s, sw, hw, b, { fill = 'url(#gCoat)', ink = '#141a26', fx = 'filter="url(#fCloth)"', k = 1.5, sl = 14, tc = .6, ts = 0, nk = 6 } = {}) => {
+    const f1 = n => +n.toFixed(1), at = t => sw + (hw - sw) * Math.pow(Math.max(0, t), k), yAt = t => s + 8 + (b - s - 8) * t, pts = q => q.map(p => p.join(' ')).join('L');
+    const edge = (d, t0 = 0, t1 = 1, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const t = t0 + (t1 - t0) * i / n; return [f1(cx + d * at(t)), f1(yAt(t))]; });
+    const body = `M${cx - nk} ${s - 2}L` + pts(edge(-1)) + 'L' + pts(edge(1).reverse()) + `L${cx + nk} ${s - 2}Q${cx} ${s + 3} ${cx - nk} ${s - 2}Z`;
+    let sl2 = '', over = '';
+    for (const d of [-1, 1]) {
+      const M = 12, out = [], inn = [];
+      for (let i = 0; i <= M; i++) { const t = ts + (tc - ts) * i / M, e = at(t), cap = Math.sin(Math.min(1, i / 3) * Math.PI / 2);   // the round shoulder: out to full width in the first steps
+        out.push([f1(cx + d * (e + sl * .62 * cap)), f1(yAt(t))]); inn.push([f1(cx + d * (e - sl * .38 * cap)), f1(yAt(t))]); }
+      const top = [f1(cx + d * at(ts)), f1(yAt(ts) - 2)], ring = [top, ...out, ...inn.reverse()];
+      sl2 += 'M' + pts(d < 0 ? ring : ring.reverse()) + 'Z';   // wound the same way as the body, so the one shape has no holes
+      const seen = 'M' + pts([top, ...out, ...edge(d, ts, tc, 12).reverse()]) + 'Z', e1 = at(tc), yc = yAt(tc), tm = (ts + tc) / 2, em = at(tm), ym = yAt(tm);
+      over += P(seen, '#000', `opacity="${d < 0 ? .1 : .22}"`) + P(seen, 'none', `stroke="${ink}" stroke-opacity=".55" stroke-width="1.2" stroke-linejoin="round"`)
+        + P(`M${f1(cx + d * (at(ts + .12) + sl * .3))} ${f1(yAt(ts + .12))}Q${f1(cx + d * (em + sl * .36))} ${f1(ym)} ${f1(cx + d * (e1 + sl * .28))} ${f1(yc - 8)}`, 'none', `stroke="${ink}" stroke-opacity=".3" stroke-width="1"`)
+        + P(`M${f1(cx + d * em)} ${f1(ym - 2)}q${f1(d * sl * .3)} 5 ${f1(d * sl * .58)} 2`, 'none', `stroke="${ink}" stroke-opacity=".4" stroke-width="1.1" stroke-linecap="round"`)
+        + Ln(f1(cx + d * e1), f1(yc - 6), f1(cx + d * (e1 + sl * .6)), f1(yc - 6), ink, 1.8, 'stroke-opacity=".7"') + E(f1(cx + d * (e1 + sl * .24)), f1(yc), f1(sl * .4), 1.8, '#07080c');
+    }
+    const shade = 'M' + pts(edge(1)) + 'L' + pts(edge(1).map(([x, y]) => [f1(cx + (x - cx) * .4), y]).reverse()) + 'Z';
+    return P(body + sl2, fill, fx) + P(shade, '#000', 'opacity=".16"') + over; };
   const caddyTin = st => { const open = done(st, 'caddy'); let s = '';
     if (open) s += '<g data-mv="caddyLid">' + P('M60 214l18-100h204l18 100z', '#2a4a36') + P('M74 204l14-80h184l14 80z', '#0e2018') + R(60, 206, 240, 8, 'url(#gGold)') + '</g>';
     s += R(66, 214, 228, 290, '#1e3a2a', 'rx="8"') + R(66, 214, 228, 290, '#000', 'rx="8" filter="url(#fGrain)"') + R(66, 214, 228, 12, 'url(#gGold)')
@@ -200,8 +221,8 @@ const Scenes = (() => {
       // the coat on its high peg (the rail ends short of the door frame), or on the floor
       s += R(18, 98, 92, 8, 'url(#gWoodLt)', 'rx="2"') + [40, 68, 96].map(x => C(x, 104, 4, 'url(#gGold)')).join('');
       if (!done(st, 'coatDown')) s += '<g data-mv="coat">' + shadow(70, 330, 40, 8, .4) + P('M68 106l-6 10M68 106l8 10', 'none', 'stroke="#aab" stroke-width="2"')
-        + P('M54 116c-18 30-24 120-24 218h76c0-98-6-188-24-218l-14-6z', 'url(#gCoat)', 'filter="url(#fCloth)"') + P('M60 116l8 54 8-54', 'none', 'stroke="#141a26" stroke-width="3"') + [170, 210, 250].map(y => C(72, y, 3, '#c8a050')).join('')
-        + P('M42 250h28l-2 8H44z', '#1c2434') + sleeves(50, 90, 122, 262) + '</g>';
+        + coat(68, 112, 14, 38, 334) + P('M60 116l8 54 8-54', 'none', 'stroke="#141a26" stroke-width="3"') + [170, 210, 250].map(y => C(72, y, 3, '#c8a050')).join('')
+        + P('M47 250h24l-2 8H49z', '#1c2434') + '</g>';
       // the washstand
       s += shadow(308, 470, 40, 7) + R(274, 330, 70, 10, 'url(#gWoodLt)') + R(280, 340, 58, 34, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(280, 374, 6, 94, 'url(#gWoodDk)') + R(332, 374, 6, 94, 'url(#gWoodDk)')
         + E(309, 330, 30, 7, 'url(#gEnamel)') + P('M296 330c-6-30 2-46 12-48 2-6 10-6 12 0 10 2 16 18 10 48z', 'url(#gEnamel)') + P('M327 290c13 2 13 20 1 25', 'none', 'stroke="#8a8e86" stroke-width="4.5" stroke-linecap="round"')   // a jug: its handle, its open mouth and its lip poured out to a spout
@@ -756,10 +777,10 @@ const Scenes = (() => {
       s += R(118, 354, 124, 104, '#0e0704', 'rx="3"');
       if (!open) s += R(120, 356, 59, 100, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(181, 356, 59, 100, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(173, 396, 14, 18, 'url(#gGold)', 'rx="2"') + C(HOLE.train.cupboard.at[0], HOLE.train.cupboard.at[1] - 2, 2, '#1a0c04') + R(HOLE.train.cupboard.at[0] - 1, HOLE.train.cupboard.at[1] - 2, 2, 6, '#1a0c04');
       else {
-        s += R(122, 420, 116, 4, '#3a2414') + P('M120 356L94 348V466L120 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M240 356L266 348V466L240 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"')
+        s += R(122, 412, 116, 8, '#4a2c16') + R(122, 412, 116, 1.4, '#000', 'opacity=".35"') + R(122, 420, 116, 4, '#3a2414') + P('M120 356L94 348V466L120 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M240 356L266 348V466L240 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"')
           + P('M120 356L94 348V466L120 456zM240 356L266 348V466L240 456z', 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="1.5"');
         s += R(244, 396, 14, 18, 'url(#gGold)', 'rx="2" transform="skewY(-17) translate(0 74)"') + seatIn('cupKey', [251, 402.3], HOLE.train.cupboard.s, keyHang('cupKey'));   // the little key, left hanging in the lock on the open door (its hole, through the door's slant)
-        if (!done(st, 'squareKey')) s += E(180, 420, 22, 2.2, '#000', 'opacity=".45"') + '<g transform="translate(0 420) scale(1 .5) translate(0 -420)">' + item('squareKey', 180, 415, .85, 90) + '</g>';   // lying on the shelf, seen a little from above
+        if (!done(st, 'squareKey')) s += E(181, 417.4, 18, 2.6, '#000', 'opacity=".6" filter="url(#fSoft)"') + '<g transform="translate(0 420) scale(1 .3) translate(0 -420)">' + item('squareKey', 180, 408, .85, 25) + '</g>';   // lying flat along the shelf board, handle and shaft both on it, seen a little from above; its shadow right under it
       }
       // the reading lamp
       s += R(304, 228, 16, 26, 'url(#gGold)', 'rx="4"') + C(312, 234, 1.6, '#5a3e10') + C(312, 248, 1.6, '#5a3e10') + R(309, 208, 6, 22, 'url(#gGold)') + E(312, 210, 24, 4, '#2a1a12')
@@ -804,7 +825,7 @@ const Scenes = (() => {
       s += R(280, 244, 60, 96, 'url(#gBrassBody)', 'rx="8"') + [0, 1, 2, 3].map(i => C(298 + i * 8, 256, 2.6, i < lit ? '#ffe08a' : '#2a1c10', 'stroke="#000" stroke-opacity=".5" stroke-width=".5"')).join('') + (lit ? glow(310, 256, 18, 'Warm', .9) : '');
       bpz.keys.forEach((k, i) => { const x = 296 + (i % 2) * 28, y = 280 + Math.floor(i / 2) * 32; s += C(x, y, 11, 'url(#gEnamel)') + shape(k, x, y, 5, '#3a2410'); });
       // your coat on a hook
-      s += C(52, 156, 5, 'url(#gGold)') + P('M40 162c-16 30-20 100-18 164h62c2-64-2-134-18-164z', '#3a3046', 'filter="url(#fCloth)"') + P('M58 200c6 40 10 90 10 126h16c2-64-2-134-18-164z', '#000', 'opacity=".28"') + P('M32 220c-2 30-4 70-4 104M44 210c-2 40-2 80 0 114M72 214c2 40 4 80 4 110', 'none', 'stroke="#1a1622" stroke-opacity=".55" stroke-width="2"') + P('M22 326h62', 'none', 'stroke="#1a1622" stroke-width="3"') + P('M46 160l6 40 6-40', 'none', 'stroke="#1a1622" stroke-width="3"') + sleeves(36, 70, 168, 290, 13, '#3a3046', '#1a1622');   // folds and a shaded side: cloth, not a flat shape
+      s += C(52, 156, 5, 'url(#gGold)') + coat(53, 158, 13, 31, 326, { fill: '#3a3046', ink: '#1a1622', sl: 13, tc: .62 }) + P('M37 240c-2 30-3 56-3 84M46 210c-2 40-2 80 0 114M64 214c2 40 4 80 4 110', 'none', 'stroke="#1a1622" stroke-opacity=".5" stroke-width="2"') + P('M22 326h62', 'none', 'stroke="#1a1622" stroke-width="3"') + P('M46 160l6 40 6-40', 'none', 'stroke="#1a1622" stroke-width="3"');   // folds and a shaded side: cloth, not a flat shape
       return s + trainLamp() + vignette();
     },
     buttons(st) {
@@ -1976,8 +1997,7 @@ const Scenes = (() => {
       // an oilskin coat hung from the peg by its loop: no shoulders to fill it, so it falls from the peg in a steep slope,
       // the hood flat behind, the sleeves hanging limp down its sides. Under it the sea boots, one fallen over on the floor
       s += '<g transform="translate(312 506) scale(.9) translate(-300 -506)">' + R(296, 286, 8, 8, '#5a3a1a', 'rx="2"') + P('M296 292c0-6 8-6 8 0v6h-8z', 'none', 'stroke="#8a6a10" stroke-width="2"')
-        + P('M286 300c2-10 26-10 28 0l-4 14h-20z', '#b88a14') + P('M300 296C290 300 276 316 270 338L262 470H338L330 338C324 316 310 300 300 296z', '#d8a820', 'filter="url(#fCloth)"') + P('M300 300v170', 'none', 'stroke="#8a6a10" stroke-width="2"') + [330, 360, 390, 420].map(y => C(304, y, 2, '#6a5010')).join('')
-        + [[1, 276], [-1, 324]].map(([d, x]) => { const p = `M${x} 328C${x - d * 10} 352 ${x - d * 13} 400 ${x - d * 13} 440h${d * 15}C${x + d * 2} 400 ${x + d * 4} 360 ${x + d * 10} 336z`; return P(p, '#d0a01c') + P(p, '#000', 'opacity=".12"') + P(p, 'none', 'stroke="#8a6a10" stroke-width="1.4"') + Ln(x - d * 13, 434, x + d * 2, 434, '#8a6a10', 2); }).join('')
+        + P('M286 300c2-10 26-10 28 0l-4 14h-20z', '#b88a14') + coat(300, 294, 5, 38, 470, { fill: '#d8a820', ink: '#8a6a10', k: .5, ts: .16, tc: .66, sl: 15, nk: 3 }) + P('M300 300v170', 'none', 'stroke="#8a6a10" stroke-width="2"') + [330, 360, 390, 420].map(y => C(304, y, 2, '#6a5010')).join('')
         + shadow(300, 506, 50, 4) + P('M250 492h30v14h-30c-4 0-6-3-6-7s2-7 6-7z', '#2a2e2a') + P('M280 490h10c6 0 10 6 10 12v4h-20z', '#2a2e2a') + R(244, 494, 4, 10, '#3a403a', 'rx="1"')   // the fallen boot, lying along the floor
         + P('M318 470h18v28l10 2c4 2 4 6 0 6h-22c-4 0-6-2-6-6z', '#2a2e2a') + R(318, 470, 18, 5, '#3a403a') + '</g>';
       return s + (lit ? lampFall(298, 190) : '') + vignette();
@@ -2213,7 +2233,7 @@ const Scenes = (() => {
       const out = done(st, 'out');
       let s = obsRoom();
       // a thick coat on a peg
-      s += C(62, 142, 4, 'url(#gGold)') + shadow(66, 282, 34, 5, .4) + P('M46 150c-10 6-22 40-24 128h80c-2-88-14-122-24-128c-6 4-26 4-32 0z', 'url(#gCoat)', 'filter="url(#fCloth)"') + P('M62 150v128', 'none', 'stroke="#000" stroke-opacity=".35" stroke-width="2"') + [190, 220, 250].map(y => C(66, y, 2.2, '#2a2420')).join('') + sleeves(44, 80, 156, 250, 12);
+      s += C(62, 142, 4, 'url(#gGold)') + shadow(66, 282, 34, 5, .4) + coat(62, 146, 16, 40, 278, { sl: 13, k: 1.3 }) + P('M62 150v128', 'none', 'stroke="#000" stroke-opacity=".35" stroke-width="2"') + [190, 220, 250].map(y => C(66, y, 2.2, '#2a2420')).join('');
       // the shelf by the door, and the tin of spare parts on it: a wooden handle stands up out of it
       s += R(10, 362, 88, 8, 'url(#gWoodLt)') + R(10, 369, 88, 3, '#0007') + P('M18 372l6 14M90 372l-6 14', 'none', 'stroke="#2a180c" stroke-width="3"');
       if (!done(st, 'grip')) s += item('grip', 64, 312, 1.05, -55);
