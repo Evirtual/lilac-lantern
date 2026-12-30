@@ -204,6 +204,8 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 .slot.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 .actclip{position:fixed;inset:0;z-index:25;pointer-events:none}
 .flyer{position:fixed;z-index:25;pointer-events:none;will-change:transform}.flyer svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 6px #0009)}
+/* in the darkroom's red light: only the red in its colours comes back, as the room draws everything */
+.flyer.red svg{filter:url(#fRedLit) drop-shadow(0 6px 6px #0009)}
 @keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 .lamp{flex:none;width:86px;height:86px;margin-bottom:14px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#ffe9a8 0,#f5c451 30%,#b0661a 70%,#4a2208 100%);box-shadow:0 0 30px 8px #ffcf7a88,0 6px 0 #6a3a08}
 .lamp svg{width:44px;height:44px;color:#3a1c00}
@@ -348,6 +350,10 @@ body:has(#cel:not([hidden])) .chips{visibility:hidden}
 /* the music box: the plucked teeth light in turn; with reduced motion they stay dark and the order shows as numbers */
 .pluck{opacity:0;animation:pluck .7s ease-out 1 both}
 @keyframes pluck{0%{opacity:0}10%,55%{opacity:1}100%{opacity:0}}
+/* the plucked tooth springs back and rings down, from its root */
+.twang{transform-box:fill-box;transform-origin:50% 100%}
+@keyframes twang{0%{transform:none}8%{transform:scaleY(.9)}22%{transform:scaleY(1.04)}38%{transform:scaleY(.97)}56%{transform:scaleY(1.015)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.twang{animation:none!important}}
 .tuneNum{display:none}
 @media (prefers-reduced-motion:reduce){.tuneNum{display:inline}}
 /* the music box, escaped: the figure rises out of the box, then turns to and fro (reduced motion: it just stands there) */

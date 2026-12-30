@@ -472,8 +472,8 @@ test('the music box: the teeth light in the tune\'s order, and the keys open in 
   const r = E.freshRun(L); assert.ok(!E.reachable(L, r, 'comb') || !E.canGo(r, E.spot(L, 'window')), 'before it is wound, the glass shows only still works');
   for (const id of E.plan(L).slice(0, E.plan(L).indexOf('wind') + 1)) E.apply(L, r, E.step(L, id));
   const svg = Scenes.view(L, 'comb', { run: r, pz: null });
-  // the flashes: one per note, twice over, each later than the last, over the tooth that plays
-  const flashes = [...svg.matchAll(/class="pluck" style="animation-delay:([\d.]+)s"><rect x="([\d.]+)"/g)].map(m => [+m[1], +m[2]]);
+  // the flashes: one per note, twice over, each later than the last, on the tooth that plays (its own shape lights)
+  const flashes = [...svg.matchAll(/class="pluck" style="animation-delay:([\d.]+)s"><path d="M([\d.]+) /g)].map(m => [+m[1], +m[2]]);
   assert.equal(flashes.length, L.tune.length * 2);
   const first = [...flashes].sort((a, b) => a[0] - b[0]).slice(0, L.tune.length), xs = [...new Set(first.map(f => f[1]))].sort((a, b) => a - b);
   assert.deepEqual(first.map(f => xs.indexOf(f[1]) + 1), L.tune, 'the teeth flash 3, 1, 4, 2, 5');

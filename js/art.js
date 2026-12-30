@@ -279,6 +279,7 @@ const Art = (() => {
     <radialGradient id="gGlowBeamFire"><stop offset="0" stop-color="#ffc070" stop-opacity=".42"/><stop offset=".55" stop-color="#ff9a40" stop-opacity=".16"/><stop offset="1" stop-color="#ff8a30" stop-opacity="0"/></radialGradient>
     <radialGradient id="gGlowBeam"><stop offset="0" stop-color="#fff4d8" stop-opacity=".25"/><stop offset="1" stop-color="#fff4d8" stop-opacity="0"/></radialGradient>
     <!-- paint smeared on cloth: it fades in and out along the stroke, no hard ends -->
+    <filter id="fRedLit" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".8 0 0 0 .02  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
     <linearGradient id="gSmR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d83a2a" stop-opacity="0"/><stop offset=".5" stop-color="#d83a2a" stop-opacity="0.7"/><stop offset="1" stop-color="#d83a2a" stop-opacity="0"/></linearGradient>
     <linearGradient id="gSmB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a6ad8" stop-opacity="0"/><stop offset=".5" stop-color="#3a6ad8" stop-opacity="0.65"/><stop offset="1" stop-color="#3a6ad8" stop-opacity="0"/></linearGradient>
     <linearGradient id="gSmY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6b030" stop-opacity="0"/><stop offset=".5" stop-color="#e6b030" stop-opacity="0.7"/><stop offset="1" stop-color="#e6b030" stop-opacity="0"/></linearGradient>

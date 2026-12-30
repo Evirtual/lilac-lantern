@@ -956,7 +956,7 @@ const LevelData = [
   },
   // ================================================================== LIGHTS OUT 5
   {
-    id: 'darkroom', type: 'dark', n: 5, name: 'The Darkroom',
+    id: 'darkroom', type: 'dark', n: 5, name: 'The Darkroom', redLight: 'bulb',   // once the safelight is in, all is seen in its red light
     intro: 'A photographer\u2019s darkroom, black as ink. Use the torch',
     walls: ['sink', 'bench', 'door'],
     views: {

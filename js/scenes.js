@@ -2044,7 +2044,8 @@ const Scenes = (() => {
     return s;
   }
   // the brass sun on top of the orrery: down in its collar, sprung up on its rod, or gone
-  function obsSun(st, x, y, r, up) {
+  function obsSun(st, x, y, r, up, mv) {
+    if (mv && done(st, 'orrery') && !done(st, 'sunKey')) return '<g data-mv="sunUp">' + obsSun(st, x, y, r, up) + '</g>';   // it rises once the arms have gone round
     if (done(st, 'sunKey')) return R(x - r * .1, y - up, r * .2, up, 'url(#gGold)') + E(x, y - up, r * .5, r * .2, '#6a4a10');
     const sy = done(st, 'orrery') ? y - up : y;
     let s = done(st, 'orrery') ? R(x - r * .1, sy, r * .2, up, 'url(#gGold)') : '';
@@ -2054,10 +2055,30 @@ const Scenes = (() => {
   // the orrery's arms, each holding a planet round the sun; they stand at one place shut, and swing round once it opens
   // each arm: its planet, its length, where it points before and after the orrery turns (never near upright, where the pillar would hide it)
   const OBS_ARMS = [['red', 1, -150, 200], ['ringed', 1.5, -30, -14], ['blue', 2, 160, 168], ['striped', 2.5, 20, 12]];
-  function obsArms(st, x, y, k) {
-    const on = done(st, 'orrery');
-    return OBS_ARMS.map(([p, rr, a0, a1]) => { const ang = (on ? a1 : a0) * Math.PI / 180, px = x + 30 * rr * k * Math.cos(ang), py = y + 12 * rr * k * Math.sin(ang);
-      return Ln(x, y, px, py, '#5a3e10', 3.4 * k, 'stroke-linecap="round"') + Ln(x, y, px, py, '#d8b058', 2 * k, 'stroke-linecap="round"') + obsPlanet(p, px, py, 7 * k); }).join('');
+  function obsArms(st, x, y, k, mv) {
+    const on = done(st, 'orrery'), g = (id, inner) => mv && on ? `<g data-mv="${id}">${inner}</g>` : inner;
+    return OBS_ARMS.map(([p, rr, a0, a1], i) => { const ang = (on ? a1 : a0) * Math.PI / 180, px = x + 30 * rr * k * Math.cos(ang), py = y + 12 * rr * k * Math.sin(ang);
+      return g('orA' + i, Ln(x, y, px, py, '#5a3e10', 3.4 * k, 'stroke-linecap="round"') + Ln(x, y, px, py, '#d8b058', 2 * k, 'stroke-linecap="round"')) + g('orP' + i, obsPlanet(p, px, py, 7 * k)); }).join('');
+  }
+  // the orrery opening, in its close-up: each arm sweeps round on its tilted circle (the innermost twice, the rest once) to
+  // where it stops, the arm turning and lengthening as it goes and its planet riding its end; then the sun rises on its rod
+  function orreryParts(x = 180, y = 300, k = 1.8, dur = 1500) {
+    const parts = {}, N = 24, out = t => 1 - Math.pow(1 - t, 2.4);
+    OBS_ARMS.forEach(([, rr, a0, a1], i) => {
+      const end = a1 + (i ? 360 : 720), at = a => { const r = a * Math.PI / 180; return [30 * rr * k * Math.cos(r), 12 * rr * k * Math.sin(r)]; };
+      const [ex, ey] = at(a1), psi1 = Math.atan2(ey, ex) * 180 / Math.PI, l1 = Math.hypot(ex, ey);
+      const arm = [], pl = []; let prev = null;
+      for (let j = 0; j <= N; j++) {
+        const t = j / N, a = a0 + (end - a0) * out(t), [qx, qy] = at(a);
+        let psi = Math.atan2(qy, qx) * 180 / Math.PI; if (prev != null) while (psi - prev > 180) psi -= 360; if (prev != null) while (psi - prev < -180) psi += 360; prev = psi;
+        arm.push([t, `rotate(${psi.toFixed(2)}deg) scaleX(${(Math.hypot(qx, qy) / l1).toFixed(3)}) rotate(${(-psi1).toFixed(2)}deg)`]);
+        pl.push([t, j === N ? 'none' : `translate(${(qx - ex).toFixed(2)}px,${(qy - ey).toFixed(2)}px)`]);
+      }
+      parts['orA' + i] = { origin: [x, y], dur, ease: 'linear', k: arm };
+      parts['orP' + i] = { origin: [x, y], dur, ease: 'linear', k: pl };
+    });
+    parts.sunUp = { origin: [x, 236], dur: 620, delay: dur - 150, ease: 'cubic-bezier(.3,0,.2,1)', k: [[0, 'translateY(46px)'], [.8, 'translateY(-3px)'], [1, 'none']] };
+    return parts;
   }
   const obsOutside = () => '<clipPath id="litObsDoor"><rect x="116" y="124" width="128" height="380"/></clipPath><g clip-path="url(#litObsDoor)">'
     + R(116, 124, 128, 380, 'url(#gNight)') + [...Array(22)].map((_, i) => C(120 + (i * 53) % 120, 132 + (i * 37) % 200, (i % 3) * .4 + .6, '#fff', 'opacity=".75"')).join('')
@@ -2157,7 +2178,7 @@ const Scenes = (() => {
       const pz = lockOf(st, 'orrery').pz, solved = done(st, 'orrery'), v = (st.pz && st.pz.v) || [];
       let s = R(0, 0, W, H, 'url(#gWallObs)') + R(0, 0, W, H, '#000', 'filter="url(#fGrain)"') + R(0, 470, W, 170, 'url(#gWood)', 'filter="url(#fWood)"') + R(0, 470, W, 4, '#fff', 'opacity=".12"');
       // the pillar, the arms and their planets, the sun on top
-      s += R(174, 230, 12, 150, 'url(#gGold)') + obsArms(st, 180, 300, 1.8) + obsSun(st, 180, 236, 28, 46);
+      s += R(174, 230, 12, 150, 'url(#gGold)') + obsArms(st, 180, 300, 1.8, true) + obsSun(st, 180, 236, 28, 46, true);
       // the base: a wide brass drum, its four planet buttons along the front
       s += shadow(180, 474, 170, 12, .7) + R(20, 380, 320, 92, 'url(#gBrassBody)', 'rx="16"') + R(20, 380, 320, 92, '#000', 'rx="16" filter="url(#fGrain)" opacity=".5"') + shine(20, 380, 320, 16, 0, 6, '#fff', 'opacity=".2"');
       s += R(116, 352, 128, 30, 'url(#gBrassBody)', 'rx="6"') + R(116, 352, 128, 30, 'none', 'rx="6" stroke="#5a3e10" stroke-width="1.5"') + R(124, 359, 112, 16, '#1a120a', 'rx="8"')
@@ -2231,14 +2252,17 @@ const Scenes = (() => {
     s += R(x0 + 4 * k, y0 + 96 * k, w - 8 * k, 14 * k, 'url(#gSteel)') + R(x0 + 4 * k, y0 + 96 * k, w - 8 * k, 2 * k, '#fff', 'opacity=".4"') + R(x0 + 4 * k, y0 + 108 * k, w - 8 * k, 2 * k, '#000', 'opacity=".35"') + [.06, .94].map(p => C(x0 + w * p, y0 + 103 * k, 2.6 * k, '#5a626c') + Ln(x0 + w * p - 1.8 * k, y0 + 103 * k, x0 + w * p + 1.8 * k, y0 + 103 * k, '#2a3038', .8 * k)).join('');   // the comb's plate, screwed down at its ends
     for (let i = 0; i < 5; i++) {
       // a tooth cut from the one steel plate: wide at its root, tapering to a thin tip that touches the cylinder's pins
-      const tip = tw * .32, root = tw * .78, y1 = y0 + 46 * k, y2 = y0 + 98 * k;
+      const tip = tw * .32, root = tw * .78, y1 = y0 + 46 * k, y2 = y0 + 98 * k, tooth = `M${f(tx(i) - root / 2)} ${f(y2)}L${f(tx(i) - tip / 2)} ${f(y1)}h${f(tip)}L${f(tx(i) + root / 2)} ${f(y2)}z`;
+      // played, it is plucked by a pin: its tip lights and the tooth springs, each time it plays (the same times as the tune)
+      const at = play ? st.L.tune.flatMap((n, j) => n - 1 === i ? [0, 5].map(pass => (.8 + j * .8 + pass).toFixed(1)) : []) : [];
+      if (at.length) s += `<g class="twang" style="animation:${at.map(d => `twang .7s ease-out ${d}s 1 both`).join(',')}">`;
       s += P(`M${f(tx(i) - root / 2)} ${f(y2)}L${f(tx(i) - tip / 2)} ${f(y1)}h${f(tip)}L${f(tx(i) + root / 2)} ${f(y2)}z`, 'url(#gSteel)') + P(`M${f(tx(i) - root / 2)} ${f(y2)}L${f(tx(i) - tip / 2)} ${f(y1)}h${f(tip * .4)}L${f(tx(i) - root * .1)} ${f(y2)}z`, '#fff', 'opacity=".35"')
         + P(`M${f(tx(i) - root / 2)} ${f(y2)}L${f(tx(i) - tip / 2)} ${f(y1)}h${f(tip)}L${f(tx(i) + root / 2)} ${f(y2)}z`, 'none', `stroke="#2a3038" stroke-width="${f(.8 * k)}"`);
+      if (at.length) s += at.map(d => `<g class="pluck" style="animation-delay:${d}s">` + P(tooth, '#ffe680', 'opacity=".8"') + P(tooth, 'none', `stroke="#fff6c8" stroke-width="${f(.8 * k)}"`) + glow(tx(i), y1, 14 * k, 'Warm', 1) + '</g>').join('') + '</g>';
       s += R(tx(i) - tw * .8, y0 + 112 * k, tw * 1.6, 20 * k, 'url(#gBrassBody)', 'rx="' + f(3 * k) + '"') + T(tx(i), y0 + 122.5 * k, 13 * k, '#3a2410', i + 1, 'font-family="Georgia,serif" font-weight="700"');
     }
     if (play) {
       // each plucked tooth flashes gold in turn, twice over; with reduced motion they don't, and the order is written on the glass instead
-      st.L.tune.forEach((n, j) => { for (const pass of [0, 5]) s += '<g class="pluck" style="animation-delay:' + (.8 + j * .8 + pass).toFixed(1) + 's">' + R(tx(n - 1) - tw / 2 - 2 * k, y0 + 42 * k, tw + 4 * k, 58 * k, '#ffe680', 'rx="' + f(3 * k) + '"') + glow(tx(n - 1), y0 + 46 * k, 26 * k, 'Warm', 1) + '</g>'; });
       s += '<g class="tuneNum">' + R(x0 + w * .08, y0 - 4 * k, w * .84, 14 * k, '#140c08', 'rx="' + f(4 * k) + '" opacity=".85"') + T(x0 + w / 2, y0 + 3 * k, 9 * k, '#ffd84a', 'THE TUNE: ' + st.L.tune.join(' \u00b7 '), 'font-weight="700" letter-spacing="1"') + '</g>';
     }
     return s;
@@ -2481,7 +2505,8 @@ const Scenes = (() => {
       + [1, 2, 3].map(i => Ln(ex + i * ew / 4, ey, ex + i * ew / 4, ey + eh, '#1a0c04', 1.4, 'stroke-opacity=".7"')).join('')
       + [.22, .68].map(f => R(ex + 4, ey + eh * f, ew - 8, eh * .16, '#6a4626') + R(ex + 4, ey + eh * f + eh * .16 - 1.4, ew - 8, 1.4, '#000', 'opacity=".45"') + [.1, .5, .9].map(g => C(ex + 4 + (ew - 8) * g, ey + eh * (f + .08), 1.3, '#2a2e34')).join('')).join('')
       + R(ex, ey, ew, eh, '#000', 'opacity=".25"') + '</g>';
-    return view(L, id, { ...st, leaf: true, run: { ...st.run, done: { ...st.run.done, out: false } } }) + exitKey(L) + under;
+    const lit = L.redLight && st.run.done[L.redLight];   // the key in the red light too, as the door it is in
+    return view(L, id, { ...st, leaf: true, run: { ...st.run, done: { ...st.run.done, out: false } } }) + (lit ? '<g filter="url(#fRedLit)">' + exitKey(L) + '</g>' : exitKey(L)) + under;
   }
   // ------------------------------------------------------------------ A BOX IN 3D (js/box3d.js)
   // A puzzle box turns on its table in 3D. Its four faces are the walls' own pictures (the part between <!--box--> and
@@ -2612,6 +2637,6 @@ const Scenes = (() => {
     return `<clipPath id="bxTile"><rect x="0" y="-640" width="${W}" height="1920"/></clipPath>` + under.split(/<!--once-->([\s\S]*?)<!--\/once-->/).map((p, i) => i % 2 ? p : p.trim() ? tiles('bxRoom' + i, p) : '').join('');
   };
   const boxSplit = s => { const a = s.indexOf('<!--box-->'), b = s.indexOf('<!--/box-->'); return a < 0 || b < a ? null : { under: s.slice(0, a), box: s.slice(a, b), over: s.slice(b) }; };
-  return { view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit };
+  return { view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit, orreryParts };
 })();
 globalThis.Scenes = Scenes;

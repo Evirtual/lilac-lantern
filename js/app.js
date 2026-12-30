@@ -703,8 +703,10 @@ function spotBox(L, run, sp) {
   return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
 }
 const slotOf = it => document.querySelector(`#inv .slot[data-item="${it}"]`);
-function flyer(it, x, y, w) {
-  const f = document.createElement('div'); f.className = 'flyer'; f.innerHTML = Art.icon(it);
+// a thing in the room's own light (the darkroom's red safelight): it is seen in that light while it is in the room
+const redLit = () => { const L = LV(), run = RUN(); return !!(L && L.redLight && run && run.done[L.redLight]); };
+function flyer(it, x, y, w, inRoom = false) {
+  const f = document.createElement('div'); f.className = 'flyer' + (inRoom && redLit() ? ' red' : ''); f.innerHTML = Art.icon(it);
   Object.assign(f.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: w + 'px' }); document.body.append(f); return f;
 }
 // the size an item is drawn at over a thing in the room: about as big as the thing, within reason
@@ -726,7 +728,7 @@ async function useFx(it, sp, act, keep, to) {
     return `polygon(${p(c[0] - uy * L, c[1] + ux * L)}, ${p(c[0] - uy * L - ux * L, c[1] + ux * L - uy * L)}, ${p(c[0] + uy * L - ux * L, c[1] - ux * L - uy * L)}, ${p(c[0] + uy * L, c[1] - ux * L)})`; });
   const tipAt = ins ? cut(Art.tip(it)) : '', inAt = ins ? cut(ins.at) : '', w = s.width * .76, back = ins ? ` translate(${(-ins.u[0] * ins.b * w / 48).toFixed(2)}px,${(-ins.u[1] * ins.b * w / 48).toFixed(2)}px)` : '';
   const sb = spotBox(L, run, sp), w1 = to && to.w ? to.w : drawnSize(sb, how === 'turn' || how === 'unlock' ? 1.35 : 1), b = to ? { x: to.x - w1 / 2, y: to.y - w1 / 2, w: w1, h: w1 } : sb, k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
-  const f = flyer(it, x0, y0, w0), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; if (!keep) slot.classList.remove('held');   // the hand is empty as the thing goes
+  const f = flyer(it, x0, y0, w0, true), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; if (!keep) slot.classList.remove('held');   // the hand is empty as the thing goes
   f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`; if (ins) f.style.clipPath = tipAt;
   const at = `translate(${dx}px,${dy}px) scale(${k})` + ((r => r ? ` rotate(${r}deg)` : '')(to && to.r != null ? to.r : how === 'unlock' ? -90 - Art.tilt(it) : 0));   // a key comes lined up with its slot, shaft up   // at the angle the room will draw it at, once turned
   await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at + back }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
@@ -734,7 +736,8 @@ async function useFx(it, sp, act, keep, to) {
   // in the lock it lies on the door: its shadow goes as it goes in, as the room draws it, with none
   // (a box's key keeps the edge and shadow it has in its gold lock plate, Scenes keyIn: it reads as a key there)
   const inPlate = L.type === 'boxes' ? 'saturate(.4) brightness(1.32) drop-shadow(0 0 .9px #170b00) drop-shadow(0 0 .9px #170b00) drop-shadow(2.6px 3.6px 1px rgba(8,4,0,.85))' : 'drop-shadow(0 0 0 #0000)';
-  if (ins && f.firstElementChild) f.firstElementChild.animate([{ filter: L.type === 'boxes' ? 'saturate(.4) brightness(1.32) drop-shadow(0 6px 6px #0009)' : 'drop-shadow(0 6px 6px #0009)' }, { filter: inPlate }], { duration: d * .3, fill: 'forwards' });
+  const lit = f.classList.contains('red') ? 'url(#fRedLit) ' : '';
+  if (ins && f.firstElementChild) f.firstElementChild.animate([{ filter: lit + (L.type === 'boxes' ? 'saturate(.4) brightness(1.32) drop-shadow(0 6px 6px #0009)' : 'drop-shadow(0 6px 6px #0009)') }, { filter: lit + inPlate }], { duration: d * .3, fill: 'forwards' });
   await anim(f, a.slice(0, -1).map(([o, t]) => ins ? { offset: o, transform: at + (o ? '' : back) + t, clipPath: o ? inAt : tipAt } : { offset: o, transform: at + t }), { duration: d, easing: 'ease-in-out', fill: 'forwards' });
   // stays: the room will show it (back on the shelf, or drawn where it is, or drawn put down): it goes as the room is redrawn.
   // Otherwise it is used up: it fades away first, and then the room changes, so nothing hangs over what the change uncovers
@@ -797,7 +800,7 @@ async function perform(A, it, change) {
   const kb = (p => { const a = on(p), b = on([p[0] + 10, p[1]]); return Math.hypot(b[0] - a[0], b[1] - a[1]) / 10; })(A.keys[0].at);
   const [px, py] = (A.pivot || Art.tip(it)).map(v => v / 48), w = 48 * (A.size || 1) * m.a * kb, dur = A.dur || 1200;
   const pose = (k, extra = '') => { const q = PT(m, on(k.at)); return `translate(${(q.x - px * w).toFixed(1)}px,${(q.y - py * w).toFixed(1)}px) rotate(${k.r || 0}deg) scale(${k.k || 1})${extra}`; };
-  const f = flyer(it, 0, 0, w); f.style.transformOrigin = `${px * 100}% ${py * 100}%`;
+  const f = flyer(it, 0, 0, w, true); f.style.transformOrigin = `${px * 100}% ${py * 100}%`;
   // a tool with moving parts (blades that open and close, a can that drips) is drawn by the action, its parts named
   if (A.draw) f.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true" style="overflow:visible">${A.draw}</svg>`;
   else if (A.whole) { const sv = f.querySelector('svg'); sv.innerHTML = `<g data-tp="whole">${sv.innerHTML}</g>`; }   // the tool's whole drawing moves as one part: a coin turned edge-on
@@ -845,7 +848,7 @@ async function takeFx(it, b) {
   if (still()) { slot.classList.add('pop'); return; }
   const s = slot.getBoundingClientRect(), w0 = s.width * .76, x0 = s.left + (s.width - w0) / 2, y0 = s.top + (s.height - w0) / 2, w1 = b.exact ? b.w : drawnSize(b);
   const icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden';
-  const f = flyer(it, x0, y0, w0), from = `translate(${b.x + b.w / 2 - (x0 + w0 / 2)}px,${b.y + b.h / 2 - (y0 + w0 / 2)}px) scale(${w1 / w0})`;
+  const f = flyer(it, x0, y0, w0, true), from = `translate(${b.x + b.w / 2 - (x0 + w0 / 2)}px,${b.y + b.h / 2 - (y0 + w0 / 2)}px) scale(${w1 / w0})`;
   await anim(f, [{ transform: from }, { transform: from + ' translateY(-14px) scale(1.08)', offset: .25 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
   f.remove(); if (icon) icon.style.visibility = ''; slot.classList.add('pop');
 }

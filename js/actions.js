@@ -88,7 +88,7 @@ const Actions = (() => {
     // given a push and swings; the glass shuts; then, the clock going, the lower door's catch lets go and it swings open
     hang: {
       // drawn as the clock draws it hanging: hook, long rod, bob
-      draw: '<rect x="22" y="1" width="4" height="4" rx=".8" fill="#8a6420"/><path d="M24 5V36" stroke="url(#gGold)" stroke-width="2.2"/><circle cx="24" cy="40" r="7" fill="url(#gGold)"/><circle cx="24" cy="40" r="7" fill="none" stroke="#6a4a10" stroke-width="1.2"/><ellipse cx="21.6" cy="37.6" rx="2.2" ry="1.7" fill="#fff" opacity=".45"/>',
+      draw: '<rect x="22" y="1" width="4" height="4" rx=".8" fill="#8a6420"/><rect x="22.9" y="4" width="2.2" height="32" fill="url(#gGold)"/><rect x="22.9" y="4" width="2.2" height="32" fill="none" stroke="#6a4a10" stroke-width=".4" stroke-opacity=".6"/><circle cx="24" cy="40" r="7" fill="url(#gGold)"/><circle cx="24" cy="40" r="7" fill="none" stroke="#6a4a10" stroke-width="1.2"/><ellipse cx="21.6" cy="37.6" rx="2.2" ry="1.7" fill="#fff" opacity=".45"/>',
       pivot: [24, 3], size: 1.55, dur: 2100, arrive: .24, contact: .3,
       keys: [{ t: 0, at: [232, 384], r: 0 }, { t: .3, at: [192, 400], r: 4 }, { t: .44, at: [180, 402], r: 7.6 }, { t: .5, at: [180, 405], r: 7.6 }, { t: .52, at: [180, 405], r: 7.6, o: 0 }, { t: 1, at: [180, 405], r: 7.6, o: 0 }],
       parts: { glass: { origin: [146, 442], dur: 2000, k: [[0, 'none'], [.08, 'scaleX(.1)'], [.42, 'scaleX(.1)'], [.52, 'none'], [1, 'none']] },
@@ -159,8 +159,8 @@ const Actions = (() => {
       tool: { whole: { origin: [24, 24], k: [[0, 'none'], [.18, 'scaleY(.16)'], [.86, 'scaleY(.16)'], [1, 'none']] } },
       keys: [{ t: 0, at: [180, 300] }, { t: .2, at: [180, 332] }, { t: .4, at: [180, 332], r: 90 }, { t: .6, at: [180, 332], r: 180 }, { t: .8, at: [180, 332], r: 270 }, { t: .9, at: [180, 318], r: 270 }, { t: 1, at: [196, 298], r: 270, o: 0 }],
       ghost: { screwHead: { origin: [180, 332], dur: 2000, ease: 'linear', k: [[0, 'none'], [.63, 'rotate(270deg) scale(1.06)'], [.7, 'rotate(270deg) scale(1.1)', 0], [1, 'none', 0]] },
-        plateShut: { origin: [100, 332], dur: 2000, k: [[0, 'none'], [.66, 'none'], [1, 'scaleX(-.1)', .4]] } },
-      parts: { plateEdge: { origin: [92, 332], dur: 2000, k: [[0, 'none', 0], [.94, 'none', 0], [1, 'none', 1]] } } },
+        plateShut: { origin: [100, 332], dur: 2000, k: [[0, 'none', 1], [.66, 'none', 1], [.95, 'scaleX(.06)', 1], [.96, 'scaleX(.05)', 0], [1, 'scaleX(.05)', 0]] } },
+      parts: { plateEdge: { origin: [92, 332], dur: 2000, k: [[0, 'none', 0], [.95, 'none', 0], [.96, 'none', 1], [1, 'none', 1]] } } },
   };
   A.musicbox = {
     // the flap, hinged at its foot, falls open towards you and comes to rest on its stops
@@ -270,7 +270,9 @@ const Actions = (() => {
     compass: { lidDial: { ghost: { latch: { origin: [180, 176], dur: 260, ease: 'ease-in', k: [[0, 'none', 1], [.85, 'translateY(-14px) scaleY(.5)', 1], [1, 'translateY(-14px) scaleY(.5)', 0]] }, lidShut: { origin: [180, 0], dur: 520, delay: 200, ease: 'ease-in', k: [[0, 'none', 1], [.9, 'scaleY(.04)', 1], [1, 'scaleY(.02)', 0]] } }, parts: { lidUp: { origin: [180, 118], dur: 760, delay: 200, ease, k: [[0, 'scaleY(.02)', 0], [.4, 'scaleY(.02)', 0], [.42, 'scaleY(.05)', 1], [.85, 'scaleY(1.04)', 1], [1, 'none', 1]] }, boxLid: hinge([180, 150], 760, 200) } } },
     hive: { lidDial: { ghost: { latch: { origin: [180, 176], dur: 260, ease: 'ease-in', k: [[0, 'none', 1], [.85, 'translateY(-14px) scaleY(.5)', 1], [1, 'translateY(-14px) scaleY(.5)', 0]] }, lidShut: { origin: [180, 0], dur: 520, delay: 200, ease: 'ease-in', k: [[0, 'none', 1], [.9, 'scaleY(.04)', 1], [1, 'scaleY(.02)', 0]] } }, parts: { lidUp: { origin: [180, 118], dur: 760, delay: 200, ease, k: [[0, 'scaleY(.02)', 0], [.4, 'scaleY(.02)', 0], [.42, 'scaleY(.05)', 1], [.85, 'scaleY(1.04)', 1], [1, 'none', 1]] }, boxLid: hinge([180, 150], 760, 200) } } },
     clocks: { drawer: { parts: { drawerIn: slide([180, 214], 'scaleY(.1)', 640) } } },
-    observatory: { case: { parts: { caseLid: hinge([180, 176], 700, 60) } } },
+    observatory: { case: { parts: { caseLid: hinge([180, 176], 700, 60) } },
+      // the arms go round on their tilted circles, then the sun rises: worked out from the drawing's own arms (js/scenes.js)
+      ...(typeof Scenes !== 'undefined' && Scenes.orreryParts ? { orrery: { parts: Scenes.orreryParts() } } : {}) },
   };
   for (const [lv, steps] of Object.entries(OPENS)) for (const [id, a] of Object.entries(steps)) { if (A[lv] && A[lv][id]) throw new Error('two movements for ' + lv + ' ' + id); (A[lv] = A[lv] || {})[id] = a; }
   return { of:(level, step) => (A[level] || {})[step] || null, ALL: A };
