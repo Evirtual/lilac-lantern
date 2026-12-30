@@ -2169,7 +2169,9 @@ const Scenes = (() => {
   function mbWorks(st, x0, y0, w, k, play) {
     const tx = i => x0 + w * (.14 + i * .18), tw = w * .11;
     let s = R(x0, y0 + 12 * k, w, 34 * k, 'url(#gGold)', 'rx="' + f(16 * k) + '"') + shine(x0, y0 + 12 * k, w, 16 * k, 2 * k, 8 * k, '#fff', 'opacity=".25"');
-    for (let i = 0; i < 28; i++) s += C(x0 + w * (.06 + (i * .37) % .88), y0 + 16 * k + ((i * 7) % 26) * k, 1.5 * k, '#5a3e10');
+    // the pins, each wholly on the roller: near its rounded ends moved in to clear the curve
+    const rr = 16 * k, ry0 = y0 + 12 * k, ry1 = y0 + 46 * k, pr = 1.5 * k, inset = y => { const d = Math.min(y - ry0, ry1 - y) - pr; return d >= rr ? 0 : rr - Math.sqrt(Math.max(0, rr * rr - (rr - d) * (rr - d))); };
+    for (let i = 0; i < 28; i++) { const y = y0 + 16 * k + ((i * 7) % 26) * k, m = inset(y) + pr + k; s += C(Math.min(Math.max(x0 + w * (.06 + (i * .37) % .88), x0 + m), x0 + w - m), y, pr, '#5a3e10'); }
     s += R(x0 + 4 * k, y0 + 96 * k, w - 8 * k, 14 * k, 'url(#gSteel)') + R(x0 + 4 * k, y0 + 96 * k, w - 8 * k, 2 * k, '#fff', 'opacity=".4"') + R(x0 + 4 * k, y0 + 108 * k, w - 8 * k, 2 * k, '#000', 'opacity=".35"') + [.06, .94].map(p => C(x0 + w * p, y0 + 103 * k, 2.6 * k, '#5a626c') + Ln(x0 + w * p - 1.8 * k, y0 + 103 * k, x0 + w * p + 1.8 * k, y0 + 103 * k, '#2a3038', .8 * k)).join('');   // the comb's plate, screwed down at its ends
     for (let i = 0; i < 5; i++) {
       // a tooth cut from the one steel plate: wide at its root, tapering to a thin tip that touches the cylinder's pins
@@ -2458,7 +2460,8 @@ const Scenes = (() => {
     return s + C(202, 214, 22, 'url(#gBrassRim)') + C(202, 214, 15, '#5a3e10') + [0, 60, 120].map(a => R(198, 194, 8, 40, 'url(#gGold)', `transform="rotate(${a} 202 214)"`)).join('') + C(70, 216, 26, 'url(#gBrassBody)') + C(70, 216, 6, '#3a2810'); };
   const BOX3 = {
     moonbox: () => { const A = BoxArt.moonbox, b = st => ({ done: st.run.done, shown: st.L.shown, L: st.L });
-      return { top: st => A.top(b(st)), under: st => A.under(b(st)), lidEdge: (i, st) => A.lidEdge(i, b(st)), inside: st => A.inside(b(st)), innerWall: (i, st) => A.innerWall(i, b(st)),
+      // the frame holds the turned foot's place on the cloth from the start, so the box keeps its size when it comes off
+      return { reach: [[132, 160, 128], [168, 160, 128], [132, 160, 164], [168, 160, 164]], top: st => A.top(b(st)), under: st => A.under(b(st)), lidEdge: (i, st) => A.lidEdge(i, b(st)), inside: st => A.inside(b(st)), innerWall: (i, st) => A.innerWall(i, b(st)),
         lidOpen: st => done(st, 'phases') ? 1 : 0, feet: { ...A.feet, svg: (i, st) => A.feet.svg(i, b(st)), gone: (i, st) => A.feet.gone(i, b(st)),
           // the turned foot lies on its side on the cloth, out by its corner, its open end up towards you with the crescent
           // bow in it till you take it; under the corner plate, the threaded stub it turned off

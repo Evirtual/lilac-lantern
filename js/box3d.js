@@ -238,11 +238,13 @@ const Box3D = (() => {
   // a point of a face's drawing (side i), or of the shut lid's top as the old flat view drew it (the trapezoid 66..294 at
   // y 150 to 50..310 at y 226), where the box at rest shows it
   // what of the picture the box takes at rest on a side, open lid included: [x0, y0, x1, y1] (the picture is fitted round it)
-  function bounds(side, lidOpen = 0) {
+  // reach: more points (box coordinates) the frame must hold, such as something lying on the table by the box
+  function bounds(side, lidOpen = 0, reach = []) {
     const w = RECT[2], h = RECT[3], o = 5, th = 12, a = LIDA * Math.PI / 180, pts = [];
     for (const x of [-w / 2 - o, w / 2 + o]) for (const z of [-D / 2 - o, D / 2 + o]) { pts.push([x, h / 2 + 41, z]); pts.push([x, -h / 2 - th, z]); }
     if (lidOpen) for (const x of [-w / 2 - o, w / 2 + o]) for (const zz of [D / 2 + o, -D / 2]) {
       const y0 = -h / 2 - th, dz = zz + D / 2; pts.push([x, -h / 2 + (y0 + h / 2) * Math.cos(a) - dz * Math.sin(a), -D / 2 + (y0 + h / 2) * Math.sin(a) + dz * Math.cos(a)]); }
+    pts.push(...reach);
     const q = pts.map(p => proj(p, rest(side)));
     return [Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))];
   }

@@ -164,8 +164,8 @@ function setTitle(t, sub = '') { $('tTitle').textContent = t; $('tSub').textCont
 const SIDE = matchMedia('(orientation:landscape) and (max-height:620px)');
 let vb = [0, 0, VW, VH];
 // a box is framed round all four of its sides at rest, lid open: turning it moves nothing but the box, not the room or the shelf
-let boxAllB = null;
-const boxAll = () => boxAllB ||= [0, 1, 2, 3].map(i => Box3D.bounds(i, 1)).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+const boxAllB = {};   // each box's own: what lies by it on the table is in its frame (Scenes.box3d(L).reach)
+const boxAll = (L = LV()) => boxAllB[L.id] ||= [0, 1, 2, 3].map(i => Box3D.bounds(i, 1, Scenes.box3d(L)?.reach)).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 function fitScene() {
   if (S.screen !== 'play') return;
   const v = $('view').getBoundingClientRect(), w = v.width, h = v.height; if (!w || !h) return;
@@ -179,7 +179,7 @@ function fitScene() {
     // and in any close-up what is written or to tap there stays clear of the controls: shown smaller if it must
     // a box stands whole above the caption, its lid open or shut
     const Lb = LV(), sideB = boxSide(Lb, RUN().view);
-    if (sideB >= 0) { const bn = boxAll(), top = 8, bot = $('where').getBoundingClientRect().top - v.top - 50;
+    if (sideB >= 0) { const bn = boxAll(), top = 8, bot = $('where').getBoundingClientRect().top - v.top - capRoom(Lb);
       if (bot > top) { s = Math.min(s, (bot - top) / (bn[3] - bn[1])); oy = Math.min(Math.max(oy, top - bn[1] * s), bot - bn[3] * s); } }
     const lk = lockBounds(), nd = needBounds(), near = lk && nd ? [Math.min(lk[0], nd[0]), Math.min(lk[1], nd[1]), Math.max(lk[2], nd[2]), Math.max(lk[3], nd[3])] : lk || nd;
     if (near) {
@@ -217,7 +217,7 @@ function fitScene() {
     const L = LV(), side = boxSide(L, RUN().view);
     if (side >= 0) {
       const bn = boxAll(), top = c + 6,   // open or shut, on any side, the box keeps its size: fitted round all four sides, lid open
-        bot = $('where').getBoundingClientRect().top - v.top - (w < 340 ? 78 : 50);   // three lines of caption on a narrow phone
+        bot = $('where').getBoundingClientRect().top - v.top - capRoom(L);   // the caption's room: its longest text's lines at this size, large phone text too
       s = Math.min(s, (w - 8) / (bn[2] - bn[0]), (bot - top) / (bn[3] - bn[1]));
       oy = Math.min(Math.max(oy, top - bn[1] * s), bot - bn[3] * s);
       ox = Math.min(Math.max((w - VW * s) / 2, 4 - bn[0] * s), w - 4 - bn[2] * s);
@@ -227,8 +227,8 @@ function fitScene() {
   if (ox === null) ox = (w - VW * s) / 2;
   vb = [-ox / s, -oy / s, w / s, h / s];
   // a close-up narrower than the screen fades out at its sides, rather than stopping at a hard edge: into the blurred room
-  // (the mask is on the stage, round the picture and its light: on the picture's own svg it changed where its shapes are measured)
-  // behind it, or in the dark, into the dark beside it (over more of it than where the picture reaches the screen's sides)
+  // behind it, or in the dark, into the dark beside it (over more of it than where the picture reaches the screen's sides).
+  // The mask is on the stage, round the picture and its light: on the picture's own svg it changed where its shapes are measured
   { const up = !!LV().views[RUN().view]?.up, gap = up && (ox > 1 || ox + VW * s < w - 1), sc = $('stage'), dk = $('dkL'), soft = gap && !dk;
     if (dk) for (const id of ['dkL', 'dkR']) $(id).setAttribute('width', gap ? 64 : 22);
     sc.classList.toggle('soft', soft);
@@ -1317,7 +1317,7 @@ function celebrate(L, run, before, isBest) {
     const el = $('cel'), t = run.elapsed, calm = still();
     el.style.setProperty('--rc', CEL_COL[L.type] || '#ffc83a');
     const wayOut = L.steps.find(x => x.escape)?.item;   // the level's own way out, as it was drawn on the shelf: the bee key, the star key, the ring
-    el.querySelector('.cart').innerHTML = wayOut ? Art.icon(wayOut) : CEL_ART;
+    el.querySelector('.cart').innerHTML = wayOut ? Art.icon(wayOut) : CEL_ART; el.querySelector('.cart').dataset.item = wayOut || '';
     $('celPlace').textContent = `${L.name} \u00b7 level ${L.n}`;
     const hints = run.hintsUsed === 0 ? 'No hints used' : plural(run.hintsUsed, 'hint') + ' used';
     const best = !before ? ['First escape', ''] : isBest ? [`New best time, was ${E.fmtTime(before.t)}`, 'new'] : [`Best ${E.fmtTime(before.t)}`, ''];
