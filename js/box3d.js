@@ -33,6 +33,23 @@ const Box3D = (() => {
   // how much shade a face gets, turned to angle a (0: facing you)
   const shadeAt = a => { const lit = Math.max(0, Math.cos(rad(a - LIGHT))), r = Math.cos(rad(LIGHT)); return Math.max(0, (r - lit) / r * .55); };
 
+  // a corner plate's half, the corner at its left (x 0): a band along the box's foot (top high), sweeping down into the leg at
+  // the corner; a rolled top edge, an engraved line round it, slotted screws, the bent edge catching the light, darker towards
+  // the table. On a round foot (short) the leg ends in the boss the foot screws into
+  const PL = { w: 58, top: 9, leg: 22 };
+  const plateOutline = (w, T) => { const L = PL.leg, y = Math.min(T - 3, 27);
+    return `M0 0H${w}V7.5C${w - 9} 8 ${w - 13} 15 ${w - 24} 16.5C${L + 9} 17.6 ${L} ${f2(Math.min(20, y - 2))} ${L} ${y}` + (T - y > 6 ? `V${T - 5}Q${L} ${T - 1.6} ${L + 4.5} ${T - 1}V${T}` : `V${T}`) + 'H0Z'; };
+  const plateSvg = (w, T, pl) => { const d = plateOutline(w, T), ink = '#3a2508', L = PL.leg;
+    const screw = (x, y, a) => `<circle cx="${x}" cy="${y}" r="2.3" fill="${ink}"/><circle cx="${x}" cy="${y}" r="1.7" fill="url(#gGold)"/><path d="M${x - 1.5} ${y}h3" stroke="${ink}" stroke-width=".8" transform="rotate(${a} ${x} ${y})"/>`;
+    return `<linearGradient id="bxPlDk" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>`
+      + `<path d="${d}" fill="${pl.metal || 'url(#gBrassBody)'}"/><path d="${d}" fill="url(#bxPlDk)"/>`
+      + `<path d="M.8 1.2H${w - .8}" stroke="#fff" stroke-opacity=".55" stroke-width="1.6"/><path d="M1 4.3H${w - 1}" stroke="${ink}" stroke-opacity=".35" stroke-width=".8"/>`
+      + `<path d="M3.6 ${T - 3.4}V7.6H${w - 8}" fill="none" stroke="${ink}" stroke-opacity=".45" stroke-width=".8"/>`
+      + `<path d="M.9 1V${T - .6}" stroke="#fff" stroke-opacity=".4" stroke-width="1.2"/>`
+      + screw(w - 13, 4.4, 30) + screw(11, 12, 70) + (T > 32 ? screw(11, T - 10, 10) : '')
+      + `<path d="${d}" fill="none" stroke="${ink}" stroke-width="1.1"/>`
+      + (T < 30 ? `<path d="M2 ${T - 2.4}H${L - 1}" stroke="${ink}" stroke-opacity=".6" stroke-width="1.2"/>` : ''); };
+  const plateBack = (w, T) => `<path d="${plateOutline(w, T)}" fill="#160d05" stroke="#3a2508" stroke-width="1.1"/>`;
   // ---------- the planes. Each: vb: its drawing's box [x, y, w, h]; o: where the drawing's (x, y) is (box coordinates);
   // u, v: the drawing's x and y directions (unit); svg; lid: moves with the lid; both: seen from behind too; shade: its
   // angle, for the light; on: the face (0..3) it lies on or comes out of, drawn after it; z: drawn before (-) the rest
@@ -128,14 +145,36 @@ const Box3D = (() => {
       out.push({ id: 'dFront', vb: [0, 0, w, hh], o: F(0, 0, e), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.front, shade: i * 90, on: i });
       for (const q of out.slice(n0)) { q.drawer = key; q.shut = back; }
     }
+    // the feet: a brass plate bent round each corner, screwed to both faces it meets, standing on the table (on the moon box,
+    // on a round foot screwed in under it). Each face carries the halves at its two ends, so a plate turns with its faces and
+    // takes their shade; from behind, below the box, the dark inside of a plate shows
+    // a round foot lying on the cloth: its two ends are discs that turn with the box, the open end (where it screwed in,
+    // what it held inside) and its pad; the ball between them is round from every side
+    for (const f of spec.feet?.extra ? spec.feet.extra(st) : []) if (f.ends) {
+      const n = unit(f.ends.n), uu = unit(cross([0, 1, 0], n)), vv = cross(n, uu);
+      for (const [k, sv] of [[1, f.ends.mouth], [-1, f.ends.pad]]) { const r = f.ends.r, u2 = mul(uu, k), c = add(f.c, mul(n, k * f.ends.d));
+        out.push({ id: 'footEnd', vb: [0, 0, 30, 30], o: sub(sub(c, mul(u2, r)), mul(vv, r)), u: mul(u2, 2 * r / 30), v: mul(vv, 2 * r / 30), svg: sv, with: f.key }); }
+    }
+    const pl = spec.feet && spec.feet.plate;
+    if (pl) for (let i = 0; i < 4; i++) for (const e of [0, 1]) {
+      const w = PL.w, T = PL.top + pl.drop, g = 1.2, F = p => ry(p, i * 90), u = F([1, 0, 0]), v = [0, 1, 0];
+      const o = F([e ? W / 2 - w + g : -W / 2 - g, H / 2 - PL.top, D / 2 + g]), corner = F([e ? W / 2 + g : -W / 2 - g, H / 2 + pl.drop, D / 2 + g]);
+      const flip = s => `<g transform="translate(${w} 0) scale(-1 1)">${s}</g>`, out1 = plateSvg(w, T, pl), in1 = plateBack(w, T);
+      out.push({ id: 'plate', vb: [0, 0, w, T], o, u, v, svg: e ? flip(out1) : out1, shade: i * 90, on: i, corner });
+      // its inside: the same outline seen the other way (so from behind), only below the box, a hair in from the plate
+      out.push({ id: 'plateIn', vb: [0, PL.top, w, pl.drop], o: add(add(o, mul(u, w)), F([0, PL.top, -.8])), u: mul(u, -1), v, svg: e ? in1 : flip(in1) });
+    }
     return out;
   }
   // the box's shadow on the table, a dark contact under each foot, and what lies there: on the table, turning with the box
   function floorPlane(spec, st) {
-    const ft = spec.feet, fy = ft ? ft.y + ft.r - H / 2 : H / 2, m = 46, w = W + 2 * m, d = D + 2 * m;
+    const ft = spec.feet, fy = ft ? ft.floor : H / 2, m = 46, w = W + 2 * m, d = D + 2 * m;
     let s = `<defs><radialGradient id="bxFoot"><stop offset="0" stop-color="#000" stop-opacity=".9"/><stop offset=".55" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`;
     for (let i = 0; i < 6; i++) s += `<rect x="${m - 26 + i * 8}" y="${m - 22 + i * 7}" width="${W + 52 - i * 16}" height="${D + 44 - i * 14}" rx="${40 - i * 5}" fill="#000" opacity=".11"/>`;
-    if (ft) for (let i = 0; i < 4; i++) if (!ft.gone?.(i, st)) s += `<ellipse cx="${m + ft.x(i)}" cy="${m + D / 2 + ft.z(i)}" rx="${ft.r * 1.25}" ry="${ft.r * 1.25}" fill="url(#bxFoot)"/>`;
+    // where a plate stands on the cloth, along both sides of its corner; under a round foot, a round patch
+    const dot = (x, z, rx, rz) => `<ellipse cx="${f2(m + W / 2 + x)}" cy="${f2(m + D / 2 + z)}" rx="${f2(rx)}" ry="${f2(rz)}" fill="url(#bxFoot)"/>`;
+    if (ft && ft.svg) for (const f of feetOf(spec, st)) if (!f.air) s += dot(f.c[0], f.c[2], f.r * 1.15, f.r * 1.15);
+    else if (ft && ft.plate) for (const [sx, sz] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { const x = sx * (W / 2 + 1), z = sz * (D / 2 + 1); s += dot(x - sx * 12, z, 15, 5) + dot(x, z - sz * 12, 5, 15) + dot(x, z, 6, 6); }
     if (spec.floorArt) s += `<g transform="translate(${m + W / 2} ${m + D / 2})">${spec.floorArt(st)}</g>`;
     for (const p of (spec.parts ? spec.parts(st) : []).filter(p => p.kind === 'door' && p.open > 0 && p.light)) {
       const i = SIDES.indexOf(p.face), [x, , w] = p.rect, c = ry([x - RX - W / 2 + w / 2, 0, D / 2 + w * .55], i * 90), r = w * .9;
@@ -151,7 +190,7 @@ const Box3D = (() => {
   };
   const lidAngle = (spec, st) => (spec.lidOpen ? spec.lidOpen(st) : 0) * LIDA;
   // the feet, and what else stands round the box's foot facing you as a ball does (extra: { c, r, svg }, a turned foot lying by its stub)
-  const feetOf = (spec, st) => { const ft = spec.feet; return !ft ? [] : [0, 1, 2, 3].filter(i => !ft.gone?.(i, st)).map(i => ({ i, c: [ft.x(i) - W / 2, ft.y - H / 2, ft.z(i)], r: ft.r, svg: ft.svg(i, st) })).concat(ft.extra ? ft.extra(st) : []); };
+  const feetOf = (spec, st) => { const ft = spec.feet; return !ft ? [] : (ft.svg ? [0, 1, 2, 3].filter(i => !ft.gone?.(i, st)).map(i => ({ i, c: [ft.x(i) - W / 2, ft.y - H / 2, ft.z(i)], r: ft.r, svg: ft.svg(i, st) })) : []).concat(ft.extra ? ft.extra(st) : []); };
 
   // ---------- the flat picture: every plane set on its projected corners, farthest first; a plane is drawn in a few strips,
   // each its own affine piece, so its perspective holds to a fraction of a unit
@@ -187,6 +226,8 @@ const Box3D = (() => {
     // underside (a hinge's plate, its strap), after that and no sooner than its own depth, a pin last
     for (const t of items) t.key = t.p.z ? t.p.z * 1e4 + t.z : typeof t.p.on === 'string' ? Math.max(t.z, (faceZ[t.p.on] ?? t.z) + .5) + (t.p.id === 'hPin' ? .2 : 0)
       : t.p.on != null ? (faceZ[t.p.on] ?? t.z) + .001 + (t.z + 500) * 1e-6 : t.z;
+    // a corner plate goes over what stands under its corner (a round foot): no sooner than the corner's own depth
+    for (const t of items) if (t.p.corner) t.key = Math.max(t.key, world(t.p.corner, theta)[2] + .01);
     for (const f of feetOf(spec, st)) {
       const w = world(f.c, theta), [sx, sy] = screen(w), k = CAM.s * CAM.persp / (CAM.persp - w[2]), r = f.r * k;
       items.push({ key: w[2], draw: () => `<svg x="${f2(sx - r)}" y="${f2(sy - r)}" width="${f2(2 * r)}" height="${f2(2 * r)}" overflow="visible">${f.svg.replace(/^<svg/, '<svg width="100%" height="100%"')}</svg>` });
@@ -250,6 +291,7 @@ const Box3D = (() => {
         if (!lid0 && lidA) lidG.animate([{ transform: 'none' }, { transform: `rotateX(${lidA.toFixed(1)}deg)` }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' });
       }
       const had = new Set(feet.map(f => f.key)), first = !feet.length && !was;
+      if (!still && !first) for (const e of els) if (e._p.with && !had.has(e._p.with)) e.animate([{ opacity: 0 }, { opacity: 0, offset: .85 }, { opacity: 1 }], { duration: 800 });
       feet = feetOf(spec, s).map(f => { const el = div('bx-foot', box), r = f.r; css(el, { width: px(2 * r), height: px(2 * r) }); el.innerHTML = f.svg; return { el, c: f.c, r, key: f.key }; });
       pose();
       // something that comes off the box (a foot turned loose) goes from where it was to where it lies, with a little hop

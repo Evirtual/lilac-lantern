@@ -13,6 +13,11 @@ const Art = (() => {
   // defaults are left out when ex has its own)
   const T = (x, y, s, fill, txt, ex = '') => `<text x="${f(x)}" y="${f(y)}" font-size="${f(s)}" fill="${fill}" text-anchor="middle" dominant-baseline="central"${/font-family=/.test(ex) ? '' : ' font-family="Rubik,system-ui,sans-serif"'}${/font-weight=/.test(ex) ? '' : ' font-weight="700"'} ${ex}>${txt}</text>`;
   const G = (inner, ex = '') => `<g ${ex}>${inner}</g>`;
+  // the light along the top of a rounded shape (a rect x, y, w with corners of radius r): a band b0..b1 down from its top,
+  // its ends following the corners, so the shine never shows past the rounded edge
+  const shine = (x, y, w, r, b0, b1, fill = '#fff', ex = '') => { const r2 = Math.min(r, w / 2), at = b => { const d = Math.min(b, r2); return r2 - Math.sqrt(Math.max(0, r2 * r2 - (r2 - d) * (r2 - d))); };
+    const i0 = at(b0), i1 = at(b1), arc = (b, i) => b < r2 ? `A${f(r2)} ${f(r2)} 0 0 1 ` : 'L';
+    return P(`M${f(x + i0)} ${f(y + b0)}H${f(x + w - i0)}${b0 < r2 ? `A${f(r2)} ${f(r2)} 0 0 1 ${f(x + w - i1)} ${f(y + Math.min(b1, r2))}` : ''}${b1 > r2 ? `V${f(y + b1)}` : ''}H${f(x + i1)}${b1 > r2 ? `V${f(y + Math.max(b0, r2))}` : ''}${b0 < r2 ? `A${f(r2)} ${f(r2)} 0 0 1 ${f(x + i0)} ${f(y + b0)}` : ''}Z`, fill, ex); };
   const shadow = (x, y, rx, ry, op = .55) => E(x, y, rx, ry, '#000', `opacity="${op}" filter="url(#fSoft)"`);
   const glow = (x, y, r, kind = 'Warm', op = 1) => C(x, y, r, `url(#gGlow${kind})`, `opacity="${op}" style="mix-blend-mode:screen" pointer-events="none"`);
   const vignette = (op = 1) => R(0, 0, W, H, 'url(#gVig)', `opacity="${op}" pointer-events="none"`);
@@ -336,6 +341,6 @@ const Art = (() => {
   // a key is drawn bow to the left, its shaft to the right, tilted by this much (degrees, clockwise): its drawing's own turn
   const tilt = id => { const m = /^<g transform="rotate\((-?[\d.]+) 24 24\)">/.exec(ICON[id] ? ICON[id]() : ''); return m ? +m[1] : 0; };
 
-  return { W, H, f, R, P, C, E, L, T, G, starPath, shadow, glow, vignette, grain, boards, room, icon, tip, tilt, inset, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
+  return { W, H, f, R, P, C, E, L, T, G, shine, starPath, shadow, glow, vignette, grain, boards, room, icon, tip, tilt, inset, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
 })();
 globalThis.Art = Art;

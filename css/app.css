@@ -156,6 +156,7 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 #play{background:#000}
 #view{position:absolute;left:0;right:0;top:0;bottom:calc(var(--shelf) - 30px);overflow:hidden}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#stage.soft{-webkit-mask-image:linear-gradient(90deg,#0000 var(--sx0),#000 var(--sx1),#000 var(--sx2),#0000 var(--sx3));mask-image:linear-gradient(90deg,#0000 var(--sx0),#000 var(--sx1),#000 var(--sx2),#0000 var(--sx3))}
 /* a lock with wheels: a swipe turns a wheel, so the phone must not take it as a scroll */
 #scene:has(.pzk[aria-label^="Wheel"]){touch-action:none}
 /* in the dark, a finger drags the light */
@@ -303,7 +304,7 @@ kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;border
 .fast *,.fast *::before,.fast *::after{animation:none!important;transition:none!important}
 
 /* ---------- the escape celebration: full screen, then the card with the way on ---------- */
-#cel{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:0 var(--safe-side);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
+#cel{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:0 var(--safe-side);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(60% 50% at 50% 45%,color-mix(in srgb,var(--rc) 18%,#14081ee6),#000000f2)}
 #cel[hidden]{display:none}
 /* the room's own time would show faintly through, beside the time counting up: it hides while the celebration shows */
@@ -312,15 +313,15 @@ body:has(#cel:not([hidden])) .chips{visibility:hidden}
    every layer over it ends in that colour at the very bottom; the dark layers fade out above it and let the page show */
 #app::after{content:"";position:absolute;z-index:30;left:0;right:0;bottom:0;height:calc(24px + var(--bar-bottom));background:linear-gradient(#0000,var(--nav));pointer-events:none}
 #cel::after{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:min(34vh,300px);background:linear-gradient(#0000,var(--nav));pointer-events:none}
-#cel canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cel canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.38}   /* the falling keys faint: the winning key is the one to see */
 #cel .rays{position:absolute;left:50%;top:45%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;pointer-events:none;opacity:.35;
   background:repeating-conic-gradient(from 0deg,var(--rc) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 70%);mask:radial-gradient(closest-side,#000 10%,transparent 70%)}
 #cel .box{position:relative;z-index:2;width:min(100%,560px);padding:28px 18px;text-align:center;transform:translateY(-3vh);background:radial-gradient(closest-side,#000000c0,#00000080 60%,transparent)}
-.cart{width:clamp(84px,13dvh,120px);height:clamp(84px,13dvh,120px);margin:0 auto 6px}
+.cart{width:clamp(96px,20dvh,190px);height:clamp(96px,20dvh,190px);margin:0 auto 6px}   /* the winning key, large and clear */
 .cart svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--rc) 70%,transparent))}
 #celTitle{margin:0;font:400 clamp(40px,12vw,92px)/1.1 Bungee,sans-serif;white-space:nowrap;padding:0 6px;
   background:linear-gradient(#fffbe0,#ffd24a 45%,#ff8a1a 80%,#c2410c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a0d00) drop-shadow(0 0 24px #ff8a1aaa)}
-#celPlace{margin:10px 0 0;font:800 clamp(13px,3.6vw,20px) Rubik,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#ffe9b0;white-space:nowrap}
+#celPlace{margin:10px 0 0;font:800 clamp(13px,3.6vw,20px) Rubik,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#ffe9b0;white-space:nowrap}
 #celTime{margin:14px 0 0;font:900 clamp(48px,14vw,96px)/1.1 Rubik,sans-serif;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 18px var(--rc),0 4px 0 #0008}
 #celSub{margin:8px 0 0;font:500 15px/1.5 Rubik,sans-serif;color:#ffffffc8}
 #celSub span{display:block;white-space:nowrap}

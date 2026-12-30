@@ -226,6 +226,13 @@ function fitScene() {
   }
   if (ox === null) ox = (w - VW * s) / 2;
   vb = [-ox / s, -oy / s, w / s, h / s];
+  // a close-up narrower than the screen fades out at its sides, rather than stopping at a hard edge: into the blurred room
+  // (the mask is on the stage, round the picture and its light: on the picture's own svg it changed where its shapes are measured)
+  // behind it, or in the dark, into the dark beside it (over more of it than where the picture reaches the screen's sides)
+  { const up = !!LV().views[RUN().view]?.up, gap = up && (ox > 1 || ox + VW * s < w - 1), sc = $('stage'), dk = $('dkL'), soft = gap && !dk;
+    if (dk) for (const id of ['dkL', 'dkR']) $(id).setAttribute('width', gap ? 64 : 22);
+    sc.classList.toggle('soft', soft);
+    if (soft) { const f = Math.min(44, VW * .12) * s; [ox, ox + f, ox + VW * s - f, ox + VW * s].forEach((x, i) => sc.style.setProperty('--sx' + i, x.toFixed(1) + 'px')); } }
   const box = vb.map(n => +n.toFixed(2)).join(' ');
   for (const id of ['scene', 'tint', 'leaf', 'night', 'warm']) $(id).setAttribute('viewBox', box);
   document.body.classList.toggle('bars', s < cover - .001);
@@ -396,7 +403,7 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '', live = false } = {
   // would show as it is (bright bars at the sides)
   if (beamOn) s = `<rect x="-${VW * 4}" y="-${VH * 4}" width="${VW * 9}" height="${VH * 9}" fill="#030208" pointer-events="none"/>` + s
     + '<defs><linearGradient id="dkSide"><stop offset="0" stop-color="#030208"/><stop offset="1" stop-color="#030208" stop-opacity="0"/></linearGradient></defs>'
-    + `<rect width="22" height="${VH}" fill="url(#dkSide)" pointer-events="none"/><rect width="22" height="${VH}" fill="url(#dkSide)" transform="translate(${VW} 0) scale(-1 1)" pointer-events="none"/>`;
+    + `<rect id="dkL" width="22" height="${VH}" fill="url(#dkSide)" pointer-events="none"/><rect id="dkR" width="22" height="${VH}" fill="url(#dkSide)" transform="translate(${VW} 0) scale(-1 1)" pointer-events="none"/>`;
   // glints on things still to be picked up, now and then
   if (S.glint && !dark) for (const sp of E.spotsIn(L, run, view)) {
     if (!sp.glint) continue;
