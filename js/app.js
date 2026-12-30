@@ -1107,15 +1107,38 @@ function tapItem(it) {
   const L = LV(), run = RUN(), was = run.held;
   if (paused) return;
   if (run.held && run.held !== it) {
+    const held = run.held, r0 = lightR(L, run), a = slotOf(held)?.getBoundingClientRect(), b = slotOf(it)?.getBoundingClientRect();
     const r = E.combine(L, run, run.held, it);
     // no match: you simply hold the other thing instead
-    if (r.ok) { SND.solve(); drawAll(r.step.make); cap(r.text); setTimeout(settleHere, 900); }
+    if (r.ok) { SND.solve(); drawAll(r.step.make); cap(r.text); joinFx(held, it, r.step.make, a, b); lightGrows(r0, lightR(L, run)); setTimeout(settleHere, 900); }
     else { SND.tap(); run.held = it; drawAll(); cap(r.later ? r.text : L.items[it].name); }   // a pair that belongs together, but not yet, says why; else the caption names what you now hold
     save(); return;
   }
   if (run.held === it) { openInspect(it); return; }
   run.held = it; SND.tap(); drawAll(); save();
   if (it !== was) cap(L.items[it].name);   // the caption never names something you no longer hold
+}
+// two things put together: the one held goes to the other, they meet, and what they make settles into its place on the
+// shelf. Drawn over the shelf as it now is, so the next tap is never held up
+function joinFx(held, it, make, a, b) {
+  if (still() || !a || !b) return;
+  const out = slotOf(make), c = out && out.getBoundingClientRect(), w = Math.min(a.width, b.width) * .8, mid = r => [r.left + r.width / 2 - w / 2, r.top + r.height / 2 - w / 2];
+  const [ax, ay] = mid(a), [bx, by] = mid(b), fa = flyer(held, ax, ay, w), fb = flyer(it, bx, by, w), icon = out && out.querySelector('svg');
+  if (icon) icon.style.visibility = 'hidden';
+  const dx = bx - ax, dy = by - ay, ease = 'cubic-bezier(.4,0,.3,1)';
+  anim(fa, [{ transform: 'none' }, { transform: `translate(${dx * .5}px,${dy * .5 - w * .5}px) rotate(-12deg) scale(1.08)`, offset: .5 }, { transform: `translate(${dx * .82}px,${dy * .82}px) rotate(-6deg) scale(.9)`, offset: .9, opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.8)`, opacity: 0 }], { duration: 380, easing: ease, fill: 'forwards' }).then(() => fa.remove());
+  anim(fb, [{ transform: 'none' }, { transform: 'none', offset: .75 }, { transform: 'scale(1.1)', offset: .9, opacity: 1 }, { transform: 'scale(.8)', opacity: 0 }], { duration: 420, fill: 'forwards' }).then(() => fb.remove());
+  if (!c) return;
+  const [cx, cy] = mid(c), fm = flyer(make, bx, by, w); fm.style.opacity = '0';
+  anim(fm, [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(.7)', opacity: 0, offset: .4 }, { transform: 'scale(1.18)', opacity: 1, offset: .58 },
+    { transform: `translate(${(cx - bx) * .9}px,${(cy - by) * .9}px) scale(1.06)`, offset: .82, opacity: 1 }, { transform: `translate(${cx - bx}px,${cy - by}px) scale(.97)`, offset: .92, opacity: 1 }, { transform: `translate(${cx - bx}px,${cy - by}px)`, opacity: 1 }],
+    { duration: 760, easing: 'ease-out', fill: 'forwards' }).then(() => { fm.remove(); const i2 = slotOf(make)?.querySelector('svg'); if (i2) i2.style.visibility = ''; if (icon) icon.style.visibility = ''; });
+}
+// a lamp just lit, or made brighter: its light spreads out from the size it was, not at once
+function lightGrows(r0, r1) {
+  if (still() || !(r1 > 0) || r1 === r0) return;
+  const k = Math.max(0, r0) / r1;
+  for (const id of ['bIn', 'bHole', 'bWarm', 'bTint']) { const e = document.getElementById(id), r = e && +e.getAttribute('r'); if (r) anim(e, [{ r: (r * k) + 'px' }, { r: (r * 1.04) + 'px', offset: .8 }, { r: r + 'px' }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' }); }
 }
 function openInspect(it) {
   const L = LV(), item = L.items[it];
