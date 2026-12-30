@@ -145,8 +145,7 @@ const Box3D = (() => {
       out.push({ id: 'dFront', vb: [0, 0, w, hh], o: F(0, 0, e), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.front, shade: i * 90, on: i });
       for (const q of out.slice(n0)) { q.drawer = key; q.shut = back; }
     }
-    // the feet: a brass plate bent round each corner, screwed to both faces it meets, standing on the table (on the moon box,
-    // on a round foot screwed in under it). Each face carries the halves at its two ends, so a plate turns with its faces and
+    // the feet: a brass plate bent round each corner, screwed to both faces it meets, standing on the table. Each face carries the halves at its two ends, so a plate turns with its faces and
     // takes their shade; from behind, below the box, the dark inside of a plate shows
     // a round foot lying on the cloth: its two ends are discs that turn with the box, the open end (where it screwed in,
     // what it held inside) and its pad; the ball between them is round from every side
@@ -155,14 +154,24 @@ const Box3D = (() => {
       for (const [k, sv] of [[1, f.ends.mouth], [-1, f.ends.pad]]) { const r = f.ends.r, u2 = mul(uu, k), c = add(f.c, mul(n, k * f.ends.d));
         out.push({ id: 'footEnd', vb: [0, 0, 30, 30], o: sub(sub(c, mul(u2, r)), mul(vv, r)), u: mul(u2, 2 * r / 30), v: mul(vv, 2 * r / 30), svg: sv, with: f.key }); }
     }
-    const pl = spec.feet && spec.feet.plate;
+    const pl = spec.feet && spec.feet.plate, sw = spec.feet?.swing?.(st);
+    // a corner plate that swings aside (sw: { pin: [x, z], a, key }): turned about an upright pin at the far end of its half on the
+    // right face, out to the right; it moves as a door does (at: how it stands part of the way)
+    const swing = (p, r) => { const q = ry([p.o[0] - sw.pin[0], p.o[1], p.o[2] - sw.pin[1]], r);
+      return { ...p, o: [q[0] + sw.pin[0], q[1], q[2] + sw.pin[1]], u: ry(p.u, r), shade: p.shade != null ? p.shade + r : undefined }; };
+    const pushPl = (p, mine) => { if (!mine) { out.push(p); return; } const { on, corner, ...q } = p; out.push({ ...swing(q, sw.a), door: sw.key, at: fr => swing(q, sw.a * fr) }); };
     if (pl) for (let i = 0; i < 4; i++) for (const e of [0, 1]) {
+      const mine = !!sw && ((i === 0 && e === 1) || (i === 1 && e === 0));   // the front right corner's two halves
       const w = PL.w, T = PL.top + pl.drop, g = 1.2, F = p => ry(p, i * 90), u = F([1, 0, 0]), v = [0, 1, 0];
       const o = F([e ? W / 2 - w + g : -W / 2 - g, H / 2 - PL.top, D / 2 + g]), corner = F([e ? W / 2 + g : -W / 2 - g, H / 2 + pl.drop, D / 2 + g]);
       const flip = s => `<g transform="translate(${w} 0) scale(-1 1)">${s}</g>`, out1 = plateSvg(w, T, pl), in1 = plateBack(w, T);
-      out.push({ id: 'plate', vb: [0, 0, w, T], o, u, v, svg: e ? flip(out1) : out1, shade: i * 90, on: i, corner });
+      const shp = `<path d="${plateOutline(w, T)}"/>`;   // the shade falls on the plate, not on the air round its leg
+      pushPl({ id: 'plate', vb: [0, 0, w, T], o, u, v, svg: e ? flip(out1) : out1, shade: i * 90, sh: e ? flip(shp) : shp, on: i, corner }, mine);
       // its inside: the same outline seen the other way (so from behind), only below the box, a hair in from the plate
-      out.push({ id: 'plateIn', vb: [0, PL.top, w, pl.drop], o: add(add(o, mul(u, w)), F([0, PL.top, -.8])), u: mul(u, -1), v, svg: e ? in1 : flip(in1) });
+      if (!mine) out.push({ id: 'plateIn', vb: [0, PL.top, w, pl.drop], o: add(add(o, mul(u, w)), F([0, PL.top, -.8])), u: mul(u, -1), v, svg: e ? in1 : flip(in1) });
+      // swung out, its back is seen whole, top to toe: plain brass, duller than its face, the screws' ends through it
+      else { const bk = `<path d="${plateOutline(w, T)}" fill="url(#gBrassBody)"/><path d="${plateOutline(w, T)}" fill="#2a1806" opacity=".55"/><path d="${plateOutline(w, T)}" fill="none" stroke="#3a2508" stroke-width="1.1"/>`;
+        pushPl({ id: 'plateIn', vb: [0, 0, w, T], o: add(add(o, mul(u, w)), F([0, 0, -.8])), u: mul(u, -1), v, svg: e ? bk : flip(bk), shade: i * 90 + 180, sh: e ? shp : flip(shp) }, mine); }
     }
     return out;
   }
@@ -174,7 +183,10 @@ const Box3D = (() => {
     // where a plate stands on the cloth, along both sides of its corner; under a round foot, a round patch
     const dot = (x, z, rx, rz) => `<ellipse cx="${f2(m + W / 2 + x)}" cy="${f2(m + D / 2 + z)}" rx="${f2(rx)}" ry="${f2(rz)}" fill="url(#bxFoot)"/>`;
     if (ft && ft.svg) for (const f of feetOf(spec, st)) if (!f.air) s += dot(f.c[0], f.c[2], f.r * 1.15, f.r * 1.15);
-    else if (ft && ft.plate) for (const [sx, sz] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { const x = sx * (W / 2 + 1), z = sz * (D / 2 + 1); s += dot(x - sx * 12, z, 15, 5) + dot(x, z - sz * 12, 5, 15) + dot(x, z, 6, 6); }
+    else if (ft && ft.plate) { const sw = ft.swing?.(st);
+      for (const [sx, sz] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { const x = sx * (W / 2 + 1), z = sz * (D / 2 + 1), d3 = dot(x - sx * 12, z, 15, 5) + dot(x, z - sz * 12, 5, 15) + dot(x, z, 6, 6);
+        // a swung plate still stands on the cloth, turned out about its pin: its contact turns with it (rotate(-a): ry in the floor's x, z)
+        s += sw && sx === 1 && sz === 1 ? `<g transform="rotate(${-sw.a} ${f2(m + W / 2 + sw.pin[0])} ${f2(m + D / 2 + sw.pin[1])})">${d3}</g>` : d3; } }
     if (spec.floorArt) s += `<g transform="translate(${m + W / 2} ${m + D / 2})">${spec.floorArt(st)}</g>`;
     for (const p of (spec.parts ? spec.parts(st) : []).filter(p => p.kind === 'door' && p.open > 0 && p.light)) {
       const i = SIDES.indexOf(p.face), [x, , w] = p.rect, c = ry([x - RX - W / 2 + w / 2, 0, D / 2 + w * .55], i * 90), r = w * .9;
@@ -204,7 +216,7 @@ const Box3D = (() => {
       if (/^face/.test(p.id)) faceZ[p.id.slice(4)] = z; else if (p.id === 'rim' || p.id === 'lidUnder') faceZ[p.id] = z;
       if (!p.both && n[0] * toEye[0] + n[1] * toEye[1] + n[2] * toEye[2] <= 0) continue;   // turned away
       items.push({ p, z, draw: () => {
-        const strips = Math.max(1, Math.min(6, Math.round(h / 45))); let s = '';
+        const strips = Math.max(1, Math.min(6, Math.round(h / 45))), shP = p.sh && p.shade != null ? shadeAt(theta + p.shade) : 0; let s = '';
         const S = (a, b) => screen(world(add(add(p.o, mul(p.u, a)), mul(p.v, b)), theta));
         for (let k = 0; k < strips; k++) {
           const b0 = h * k / strips, b1 = h * (k + 1) / strips, A = S(0, b0), B = S(w, b0), C = S(0, b1), Dd = S(w, b1), id = `${idp}${++N}`;
@@ -216,9 +228,9 @@ const Box3D = (() => {
           const g = k > 0 ? .9 : 0, g2 = k < strips - 1 ? .9 : 0, ln = Math.hypot(C[0] - A[0], C[1] - A[1]) || 1, ex = (C[0] - A[0]) / ln, ey = (C[1] - A[1]) / ln;
           const P = (q, d) => `${f2(q[0] + ex * d)} ${f2(q[1] + ey * d)}`;
           s += `<clipPath id="${id}"><path d="M${P(A, -g)}L${P(B, -g)}L${P(Dd, g2)}L${P(C, g2)}Z"/></clipPath>`
-            + `<g clip-path="url(#${id})"><g transform="matrix(${m.map(f5).join(' ')})">${p.svg}</g></g>`;
+            + `<g clip-path="url(#${id})"><g transform="matrix(${m.map(f5).join(' ')})">${p.svg}${p.sh && shP > .005 ? `<g fill="#000" opacity="${shP.toFixed(3)}" pointer-events="none">${p.sh}</g>` : ''}</g></g>`;
         }
-        if (p.shade != null) { const sh = shadeAt(theta + p.shade); if (sh > .005) { const q = [S(0, 0), S(w, 0), S(w, h), S(0, h)], c2 = p.cut ? [[0, 0], [0, 1], [1, 1], [1, 0]].map(([a, b]) => S(p.cut[0] - x0 + a * p.cut[2], p.cut[1] - y0 + b * p.cut[3])) : null; s += `<path fill-rule="evenodd" d="M${q.map(r => r.map(f2).join(' ')).join('L')}Z${c2 ? 'M' + c2.map(r => r.map(f2).join(' ')).join('L') + 'Z' : ''}" fill="#000" opacity="${sh.toFixed(3)}" pointer-events="none"/>`; } }
+        if (p.shade != null && !p.sh) { const sh = shadeAt(theta + p.shade); if (sh > .005) { const q = [S(0, 0), S(w, 0), S(w, h), S(0, h)], c2 = p.cut ? [[0, 0], [0, 1], [1, 1], [1, 0]].map(([a, b]) => S(p.cut[0] - x0 + a * p.cut[2], p.cut[1] - y0 + b * p.cut[3])) : null; s += `<path fill-rule="evenodd" d="M${q.map(r => r.map(f2).join(' ')).join('L')}Z${c2 ? 'M' + c2.map(r => r.map(f2).join(' ')).join('L') + 'Z' : ''}" fill="#000" opacity="${sh.toFixed(3)}" pointer-events="none"/>`; } }
         return s;
       } });
     }
@@ -281,7 +293,7 @@ const Box3D = (() => {
         const [x0, y0, w, h] = p.vb, e = div('bx-plane' + (p.both ? ' bx-both' : ''), p.lid ? lidG : box);
         css(e, { width: px(w), height: px(h), transform: mat(p) });   // a lid's plane laid out shut: the lid turns them all on the hinge
         e.innerHTML = `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${p.svg}</svg>`;
-        if (p.shade != null) { e._sh = div('bx-shade', e); e._shade = p.shade; if (p.cut) { const [cx, cy, cw, ch] = p.cut, X0 = x0, Y0 = y0; e._sh.style.clipPath = `path(evenodd, 'M0 0H${(w * k).toFixed(1)}V${(h * k).toFixed(1)}H0Z M${((cx - X0) * k).toFixed(1)} ${((cy - Y0) * k).toFixed(1)}h${(cw * k).toFixed(1)}v${(ch * k).toFixed(1)}h${(-cw * k).toFixed(1)}Z')`; } }
+        if (p.shade != null) { e._sh = div('bx-shade', e); e._shade = p.shade; if (p.sh) { e._sh.style.background = 'none'; e._sh.innerHTML = `<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="none" style="display:block;width:100%;height:100%">${p.sh}</svg>`; } if (p.cut) { const [cx, cy, cw, ch] = p.cut, X0 = x0, Y0 = y0; e._sh.style.clipPath = `path(evenodd, 'M0 0H${(w * k).toFixed(1)}V${(h * k).toFixed(1)}H0Z M${((cx - X0) * k).toFixed(1)} ${((cy - Y0) * k).toFixed(1)}h${(cw * k).toFixed(1)}v${(ch * k).toFixed(1)}h${(-cw * k).toFixed(1)}Z')`; } }
         e._p = p;
         return e;
       });

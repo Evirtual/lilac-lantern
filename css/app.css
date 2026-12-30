@@ -49,13 +49,18 @@ body[data-screen=home],body[data-screen=levels]{--appw:100vw}   /* the rooms, an
    (hundreds of shapes) is not restyled on every frame of a swipe */
 @property --k{syntax:"<number>";inherits:false;initial-value:0}
 @property --px{syntax:"<number>";inherits:false;initial-value:0}
-.door b,.door p,.door .num,.door .arch,.arch .shade{--k:inherit}.door .arch,.arch svg{--px:inherit}
+.door b,.door p,.door .num,.door .arch,.arch .shade{--k:inherit}.door .arch,.arch>svg{--px:inherit}
 .arch{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#000;transform:translateZ(0)}
-.arch svg{position:absolute;inset:0;width:100%;height:100%;will-change:transform;transform:translateX(calc(var(--px) * 1.6px)) scale(1.16)}
+.arch>svg{position:absolute;inset:0;width:100%;height:100%;will-change:transform;transform:translateX(calc(var(--px) * 1.6px)) scale(1.16)}
 /* each kind framed on its own: the inn: its window, calm wall under the title, the caddy left out rather than cut; the box whole between the title and its words */
-.door[data-type=rooms] .arch svg{transform:translateX(calc(var(--px) * 1.6px + 8%)) translateY(10%) scale(1.3)}
-@media (min-aspect-ratio:13/25){.door[data-type=rooms] .arch svg{transform:translateX(calc(var(--px) * 1.6px + 11%)) translateY(24%) scale(1.5)}}   /* a wider, shorter card: closer still, so the rod stays under the words and the caddy out */
-.door[data-type=boxes] .arch svg{transform:translateX(calc(var(--px) * 1.6px)) translateY(-21%) scale(.94)}
+.door[data-type=rooms] .arch>svg{transform:translateX(calc(var(--px) * 1.6px + 8%)) translateY(max(10%, var(--top) + 84px - 50cqh + max(75.5cqw, 42.5cqh))) scale(1.3)}
+@media (min-aspect-ratio:13/25){.door[data-type=rooms] .arch>svg{transform:translateX(calc(var(--px) * 1.6px + 11%)) translateY(max(24%, var(--top) + 84px - 50cqh + max(87.1cqw, 49cqh))) scale(1.5)}}   /* a wider, shorter card: closer still, the caddy left out. On every card the rod (the picture's y 111, 209 above its middle) lands at least 84px under the top bar, so below the words: the picture's scale is max(width/360, height/640), hence the two terms */
+/* the box room covers its card as the others do; only the box itself is drawn smaller and higher (Scenes.view, thumb "boxes"), whole between the title and its words.
+   Sized by the card's own shape (a container query: a phone, a tablet, or one of three cards side by side), set once, nothing per frame */
+.arch{container-type:size}
+.cardBox{transform:translate(180px,320px) translateY(var(--by,-116px)) scale(var(--bs,.81)) translate(-180px,-320px)}
+@container (min-aspect-ratio:49/100){.cardBox{--bs:.74;--by:-112px}}
+@container (min-aspect-ratio:3/5){.cardBox{--bs:.64;--by:-96px}}
 .arch:after{content:"";position:absolute;inset:0;background:linear-gradient(#120b1ae6,#120b1a00 calc(var(--top) + 110px)),linear-gradient(#120b1a00 42%,#120b1ae0 74%,#120b1a 92%)}
 .arch .shade{position:absolute;inset:0;z-index:3;background:#0a0612;opacity:calc(var(--k) * .55);pointer-events:none}
 .door b,.door p,.door .num{will-change:transform,opacity;opacity:calc(1 - var(--k) * .7);transform:translateY(calc(var(--k) * 10px))}
@@ -136,7 +141,7 @@ body[data-screen=levels] .top{pointer-events:auto}   /* a level gone under the h
 .path>svg{position:absolute;left:0;top:0;width:100%;pointer-events:none}
 .node{position:absolute;width:150px;margin-left:-75px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .node .win{position:relative;width:104px;height:104px;border-radius:50%;overflow:hidden;border:5px solid #3a2516;box-shadow:0 0 0 2px #c49a5a55,0 12px 24px #000c;background:#000}
-.node .win svg{position:absolute;inset:0;width:100%;height:100%}
+.node .win>svg{position:absolute;inset:0;width:100%;height:100%}
 .node b{display:block;margin-top:10px;font:700 15px/1.25 Rubik,sans-serif;max-width:150px}
 .node span.s{display:block;margin-top:3px;font-size:13px;color:var(--dim)}
 .node .n{position:absolute;top:-4px;left:calc(50% + 26px);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:400 14px Bungee,sans-serif;background:#1d1229;border:2px solid var(--acc);color:var(--acc2)}
@@ -148,7 +153,7 @@ body[data-screen=levels] .top{pointer-events:auto}   /* a level gone under the h
 /* drawn once at its brightest; it breathes by opacity and scale alone, so the compositor runs it and the page is not restyled every frame */
 @keyframes pulse{0%,100%{opacity:.6;transform:scale(.93)}50%{opacity:1;transform:scale(1)}}
 .node.now b{color:var(--gold2)}
-.node.lock .win svg{filter:grayscale(1) brightness(.35)}
+.node.lock .win>svg{filter:grayscale(1) brightness(.35)}
 .node.lock .win:after{content:"";position:absolute;inset:0;background:center/34px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3b2d4' stroke-width='2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E")}
 .node.lock b,.node.lock span.s{opacity:.6}
 .node.soon .win{border-style:dashed;border-color:#ffffff30;box-shadow:none;background:#1a1024}

@@ -107,9 +107,6 @@ const BoxArt = (() => {
     for (let i = 0; i < 26; i++) s += C(24 + (i * 47) % (LW - 48), 24 + (i * 31) % (LD - 48), (i % 3) * .6 + .7, '#f3d68a', 'opacity=".7"');
     return s + moon('crescent', LW * .72, LD * .3, 18, '#e8c86a', 'transparent') + R(0, 0, LW, LD, '#000', 'opacity=".25"'); };
   mb.lidEdge = (i, st) => R(0, 0, LW, 12, 'url(#gLacquerSide)') + R(0, 0, LW, 2, '#fff', 'opacity=".25"') + R(0, 7, LW, 2.4, 'url(#gGold)') + R(0, 10.5, LW, 1.5, '#000', 'opacity=".5"');
-  // a foot's round body, lit from the left (the candle), a turned line round it
-  const mbBun = (x, y) => E(x, y, 17.5, 12.5, 'url(#gBrassRim)', 'stroke="#3a2508" stroke-width="1"') + E(x - 6, y - 5, 6, 3.4, '#fff', 'opacity=".35"') + P(`M${x - 17} ${y + 2}Q${x} ${y + 8} ${x + 17} ${y + 2}`, 'none', 'stroke="#3a2508" stroke-opacity=".45"');
-  mb.bun = mbBun;
   // the plinth: a brass moulding round the foot of the box, its lit rounded top, a dark cove, then the flat band
   mb.plinthEdge = (i, st) => R(0, 0, W + 8, 14, 'url(#gBrassBody)') + R(0, 0, W + 8, 3, '#ffe39a', 'opacity=".55"') + R(0, 3, W + 8, 2, '#3a2508', 'opacity=".7"') + R(0, 5, W + 8, 1, '#fff', 'opacity=".25"') + R(0, 12, W + 8, 2, '#000', 'opacity=".55"');
   // inside: the velvet, the card and the key in its groove, as the close-up under the lid shows them (its floor, 264 x 192 seen
@@ -121,16 +118,18 @@ const BoxArt = (() => {
       + '<g transform="translate(184 409) rotate(30) scale(2.75) translate(-24 -24)"><g transform="rotate(-30 24 24)">' + P('M3.4 20.9h37.9v5.4h-1.2v4.6h-4.9v-4.6h-1.2v6.2h-4.9v-6.2H3.4z', '#12040c') + '</g></g>'
       + (done(st, 'shaft') ? '' : `<g transform="translate(184 409) rotate(30) scale(2.75) translate(-24 -24)">${Art.icon('shaft').replace(/<\/?svg[^>]*>/g, '')}</g>`));
   mb.lidOpen = st => done(st, 'phases') ? 1 : 0;
-  // brass plates round the corners, short, and under each a round brass foot screwed up into the plate: three stand firm,
-  // the front right one turns (and lies on the cloth by the box once turned). A foot is turned, round about its upright, so
-  // from every side it looks the same: one drawing, facing you, at its corner (the table under the box at 158)
+  // brass plates bent round the corners, down to the cloth (the table under the box at 158), as on the other boxes: three stand
+  // firm; the front right one turns, swung aside on a pin at the far end of its half on the right face, out to the right. It
+  // stays on its pin and still stands on the cloth; the box stands on the other three. Behind it, under the box's corner, a
+  // little brass cup with a hollow in it, where the crescent lay
   mb.feet = {
-    floor: 158, plate: { drop: 11 },
-    r: 14, y: 267.35, x: i => [13, 247, 247, 13][i], z: i => [117, 117, -117, -117][i],
-    svg: () => '<svg viewBox="-20 -20 40 40">' + R(-8, -20, 16, 10, 'url(#gBrassBody)') + [-17.5, -15, -12.5].map(y => R(-8, y, 16, .9, '#3a2508', 'opacity=".55"')).join('')
-      + E(0, -10.5, 11, 2.6, 'url(#gGold)', 'stroke="#3a2508" stroke-width=".8"') + mbBun(0, 2) + P('M-10 13.5H10L11 18.5Q0 20.5 -11 18.5Z', 'url(#gBrassBody)', 'stroke="#3a2508" stroke-width=".9"') + '</svg>',
-    gone: (i, st) => i === 1 && done(st, 'foot'),
+    floor: 158, plate: { drop: 35 },
+    swing: st => done(st, 'foot') ? { pin: [131.2, 73.2], a: 65, key: 'mbFoot' } : null,
   };
+  // the cup under the corner, facing you from every side as a ball does (its middle on the box's corner, a hair in; clear of the cloth)
+  mb.cup = st => '<svg viewBox="-20 -20 40 40">' + R(-15, -20, 30, 33, 'url(#gBrassBody)', 'rx="4" stroke="#3a2508" stroke-width="1.3"') + R(-15, -20, 30, 4, '#000', 'opacity=".45"') + R(-13, 9, 26, 2.4, '#000', 'opacity=".35"')
+    + E(0, -2, 10.5, 9.5, '#140a02', 'stroke="#3a2508" stroke-width="1.4"') + P('M-9 -5A10 9 0 0 1 9 -5', 'none', 'stroke="#000" stroke-opacity=".7" stroke-width="3"') + E(-8, -14, 4, 1.4, '#fff', 'opacity=".35"')
+    + (done(st, 'bow') ? '' : '<g transform="translate(-15 -16)">' + P('M17 8A7.5 7.5 0 1 0 21.5 19.5A9 9 0 0 1 17 8z', 'url(#gGold)', 'stroke="#6a4a10" stroke-width=".8"') + '</g>') + '</svg>';
   mb.parts = st => [
     { kind: 'drawer', face: 'right', rect: [114, 336, 132, 56], depth: 92, out: done(st, 'drawer') ? .94 : 0,
       front: R(0, 0, 132, 56, 'url(#gLacquerSide)', 'rx="2"') + bevel(0, 0, 132, 56, .18, .5) + C(66, 28, 7.4, '#3a2508') + C(66, 28, 6.4, 'url(#gBrassRim)') + C(64, 26, 2, '#fff', 'opacity=".5"'),

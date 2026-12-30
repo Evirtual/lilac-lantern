@@ -75,7 +75,7 @@ const Actions = (() => {
         { t: .6, at: [146, 276], r: 130 }, { t: .64, at: [146, 276], r: 142 }, { t: .8, at: [146, 276], r: 142 }, { t: 1, at: [196, 210], r: 40 }],
       parts: { g0: { origin: [84, 252], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(-120deg)'], [1, 'none']] },
         g1: { origin: [132, 236], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(168deg)'], [1, 'none']] },
-        g2: { origin: [150, 280], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(-140deg)'], [1, 'none']] },
+        g2: { origin: [146, 280], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(-140deg)'], [1, 'none']] },
         g3: { origin: [96, 296], dur: 1400, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'rotate(210deg)'], [1, 'none']] },
         oil: { origin: [0, 0], dur: 500, k: [[0, 'none', 0], [1, 'none', 1]] } },
     },
