@@ -124,7 +124,7 @@ const BoxArt = (() => {
   // little brass cup with a hollow in it, where the crescent lay
   mb.feet = {
     floor: 158, plate: { drop: 35 },
-    swing: st => done(st, 'foot') ? { pin: [131.2, 73.2], a: 65, key: 'mbFoot' } : null,
+    swing: st => done(st, 'foot') ? { pin: [131.2, 73.2], a: 40, key: 'mbFoot' } : null,   // 40: far enough to show the hollow, its corner still on the box's
   };
   // the cup under the corner, facing you from every side as a ball does (its middle on the box's corner, a hair in; clear of the cloth)
   mb.cup = st => '<svg viewBox="-20 -20 40 40">' + R(-15, -20, 30, 33, 'url(#gBrassBody)', 'rx="4" stroke="#3a2508" stroke-width="1.3"') + R(-15, -20, 30, 4, '#000', 'opacity=".45"') + R(-13, 9, 26, 2.4, '#000', 'opacity=".35"')

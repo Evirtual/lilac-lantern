@@ -58,9 +58,14 @@ body[data-screen=home],body[data-screen=levels]{--appw:100vw}   /* the rooms, an
 /* the box room covers its card as the others do; only the box itself is drawn smaller and higher (Scenes.view, thumb "boxes"), whole between the title and its words.
    Sized by the card's own shape (a container query: a phone, a tablet, or one of three cards side by side), set once, nothing per frame */
 .arch{container-type:size}
+/* the home card: the box smaller and higher; its table and cloth go up with it (the table's back edge where the box's scale puts it, y 404
+   of the room), so the box stands on the cloth; below, the cloth carries on */
 .cardBox{transform:translate(180px,320px) translateY(var(--by,-116px)) scale(var(--bs,.81)) translate(-180px,-320px)}
-@container (min-aspect-ratio:49/100){.cardBox{--bs:.74;--by:-112px}}
-@container (min-aspect-ratio:3/5){.cardBox{--bs:.64;--by:-96px}}
+.cardRoom{transform:translateY(calc(var(--by,-116px) + (var(--bs,.81) - 1) * 84px))}
+@container (min-aspect-ratio:49/100){.cardBox,.cardRoom{--bs:.74;--by:-112px}}
+/* a short phone: the escaped label comes up close under the box; smaller and higher, its feet stay clear of it */
+@container (min-aspect-ratio:49/100) and (max-height:650px){.cardBox,.cardRoom{--bs:.71;--by:-122px}}
+@container (min-aspect-ratio:3/5){.cardBox,.cardRoom{--bs:.64;--by:-96px}}
 .arch:after{content:"";position:absolute;inset:0;background:linear-gradient(#120b1ae6,#120b1a00 calc(var(--top) + 110px)),linear-gradient(#120b1a00 42%,#120b1ae0 74%,#120b1a 92%)}
 .arch .shade{position:absolute;inset:0;z-index:3;background:#0a0612;opacity:calc(var(--k) * .55);pointer-events:none}
 .door b,.door p,.door .num{will-change:transform,opacity;opacity:calc(1 - var(--k) * .7);transform:translateY(calc(var(--k) * 10px))}

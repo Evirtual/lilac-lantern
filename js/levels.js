@@ -49,8 +49,8 @@ const LevelData = [
       // the fireplace wall
       { id: 'clock', view: 'hearth', hit: [142, 150, 76, 92], sayAfter: { wind: 'The clock stands at a quarter past nine' } },
       { id: 'stubSpot', view: 'hearth', hit: [81, 196, 47, 52], glint: [106, 206] },
-      { id: 'pokerSpot', view: 'hearth', hit: [285, 300, 47, 200], glint: [306, 312] },
-      { id: 'ashes', view: 'hearth', hit: [120, 384, 120, 76], say: 'Cold ashes. Nothing in them' },
+      { id: 'pokerSpot', view: 'hearth', hit: [280, 302, 52, 196], glint: [291, 346] },
+      { id: 'ashes', view: 'hearth', hit: [122, 404, 116, 64], say: 'Cold ashes. Nothing in them' },
       { id: 'lantern', view: 'hearth', hit: [22, 120, 56, 104], say: 'A wall lantern. No oil in it' },
       // the door wall
       { id: 'coat', view: 'door', hit: [26, 102, 82, 236], moved: { after: 'coatDown', hit: [18, 485, 132, 47] },
