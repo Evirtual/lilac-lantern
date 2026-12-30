@@ -82,7 +82,7 @@ const Scenes = (() => {
   // body (they lie over it, in its shadow), a seam, the cuff band, the dark of the opening
   const sleeves = (l, r, y, cy, w = 14, fill = 'url(#gCoat)', ink = '#141a26') => [[l, 1], [r, -1]].map(([x, d]) => {
     const xc = x - d * 5, h = cy - y, xi = xc + d * w, xt = x + d * w * .85, p = `M${x} ${y}C${x - d * 4} ${y + h * .4} ${xc} ${cy - h * .3} ${xc} ${cy}L${xi} ${cy}C${xi} ${cy - h * .45} ${xt} ${y + h * .3} ${xt} ${y + 6}z`;
-    return P(p, fill, 'filter="url(#fCloth)"') + P(p, '#000', 'opacity=".22"') + P(p, 'none', `stroke="${ink}" stroke-opacity=".6" stroke-width="1.4"`)
+    return P(p, fill) + P(p, '#000', 'opacity=".22"') + P(p, 'none', `stroke="${ink}" stroke-opacity=".6" stroke-width="1.4"`)
       + Ln(xc, cy - 7, xi, cy - 7, ink, 2.4, 'stroke-opacity=".8"') + E((xc + xi) / 2, cy, w / 2, 1.8, '#07080c'); }).join('');
   const caddyTin = st => { const open = done(st, 'caddy'); let s = '';
     if (open) s += '<g data-mv="caddyLid">' + P('M60 214l18-100h204l18 100z', '#2a4a36') + P('M74 204l14-80h184l14 80z', '#0e2018') + R(60, 206, 240, 8, 'url(#gGold)') + '</g>';
@@ -1977,7 +1977,7 @@ const Scenes = (() => {
       // the hood flat behind, the sleeves hanging limp down its sides. Under it the sea boots, one fallen over on the floor
       s += '<g transform="translate(312 506) scale(.9) translate(-300 -506)">' + R(296, 286, 8, 8, '#5a3a1a', 'rx="2"') + P('M296 292c0-6 8-6 8 0v6h-8z', 'none', 'stroke="#8a6a10" stroke-width="2"')
         + P('M286 300c2-10 26-10 28 0l-4 14h-20z', '#b88a14') + P('M300 296C290 300 276 316 270 338L262 470H338L330 338C324 316 310 300 300 296z', '#d8a820', 'filter="url(#fCloth)"') + P('M300 300v170', 'none', 'stroke="#8a6a10" stroke-width="2"') + [330, 360, 390, 420].map(y => C(304, y, 2, '#6a5010')).join('')
-        + [[1, 276], [-1, 324]].map(([d, x]) => { const p = `M${x} 328C${x - d * 10} 352 ${x - d * 13} 400 ${x - d * 13} 440h${d * 15}C${x + d * 2} 400 ${x + d * 4} 360 ${x + d * 10} 336z`; return P(p, '#d0a01c', 'filter="url(#fCloth)"') + P(p, '#000', 'opacity=".12"') + P(p, 'none', 'stroke="#8a6a10" stroke-width="1.4"') + Ln(x - d * 13, 434, x + d * 2, 434, '#8a6a10', 2); }).join('')
+        + [[1, 276], [-1, 324]].map(([d, x]) => { const p = `M${x} 328C${x - d * 10} 352 ${x - d * 13} 400 ${x - d * 13} 440h${d * 15}C${x + d * 2} 400 ${x + d * 4} 360 ${x + d * 10} 336z`; return P(p, '#d0a01c') + P(p, '#000', 'opacity=".12"') + P(p, 'none', 'stroke="#8a6a10" stroke-width="1.4"') + Ln(x - d * 13, 434, x + d * 2, 434, '#8a6a10', 2); }).join('')
         + shadow(300, 506, 50, 4) + P('M250 492h30v14h-30c-4 0-6-3-6-7s2-7 6-7z', '#2a2e2a') + P('M280 490h10c6 0 10 6 10 12v4h-20z', '#2a2e2a') + R(244, 494, 4, 10, '#3a403a', 'rx="1"')   // the fallen boot, lying along the floor
         + P('M318 470h18v28l10 2c4 2 4 6 0 6h-22c-4 0-6-2-6-6z', '#2a2e2a') + R(318, 470, 18, 5, '#3a403a') + '</g>';
       return s + (lit ? lampFall(298, 190) : '') + vignette();
