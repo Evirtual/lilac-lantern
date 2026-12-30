@@ -860,7 +860,7 @@ const LevelData = [
       { id: 'chartSpot', view: 'desk', hit: [34, 114, 172, 200], go: 'chart', goAfter: 'lampUp', say: 'A star chart, in the shadow. Too dark to make out' },
       { id: 'caseSpot', view: 'desk', hit: [208, 272, 110, 74], go: 'case' },
       { id: 'armSpot', view: 'desk', hit: [56, 384, 128, 50], glint: [118, 406] },
-      { id: 'lampD', view: 'desk', hit: [290, 150, 70, 110], sayAfter: { lampUp: 'The desk lamp, turned up bright' } },
+      { id: 'lampD', view: 'desk', hit: [290, 150, 60, 110], sayAfter: { lampUp: 'The desk lamp, turned up bright' } },
       // the star chart, close
       { id: 'figures', view: 'chart', hit: [30, 150, 300, 340], say: 'Three figures in stars: a cup, a crown, a crescent' },
       // the instrument case, close
