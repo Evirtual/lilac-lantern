@@ -249,11 +249,12 @@ function capInfo(L) {
     const t = [L.intro, 'Turn the wheels. When they are right, it opens by itself', 'It won\u2019t open yet. Find its clue first', 'Nothing gives yet. Find its clue first', 'Too dark to see. Bring the light closer'],
       walk = o => { if (o && typeof o === 'object') for (const [k, x] of Object.entries(o)) typeof x === 'string' ? /^(say|locked|text|later|name)$/.test(k) && t.push(x) : walk(x); };
     walk(L);
-    const m = document.createElement('p'); m.setAttribute('aria-hidden', 'true');
-    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', margin: 0, font: cs.font, letterSpacing: cs.letterSpacing, maxWidth: cs.maxWidth, textWrap: cs.textWrap || 'balance', textAlign: 'center', whiteSpace: 'normal' });
-    c.after(m); let n = 1, wd = 0;
-    for (const x of t) if (x) { m.textContent = x; n = Math.max(n, Math.round(m.getBoundingClientRect().height / lh)); const r = document.createRange(); r.selectNodeContents(m); for (const q of r.getClientRects()) wd = Math.max(wd, q.width); }
-    m.remove(); capAt[key] = { n, wd };
+    // all of them at once, each in its own copy, so the page is laid out once for all (not once for each, a long frame)
+    const ms = t.filter(Boolean).map(x => { const m = document.createElement('p'); m.textContent = x; m.setAttribute('aria-hidden', 'true');
+      Object.assign(m.style, { position: 'absolute', visibility: 'hidden', margin: 0, font: cs.font, letterSpacing: cs.letterSpacing, maxWidth: cs.maxWidth, textWrap: cs.textWrap || 'balance', textAlign: 'center', whiteSpace: 'normal' }); return m; });
+    c.after(...ms); let n = 1, wd = 0;
+    for (const m of ms) { n = Math.max(n, Math.round(m.getBoundingClientRect().height / lh)); const r = document.createRange(); r.selectNodeContents(m); for (const q of r.getClientRects()) wd = Math.max(wd, q.width); }
+    ms.forEach(m => m.remove()); capAt[key] = { n, wd };
   }
   return { lines: capAt[key].n, w: capAt[key].wd, lh, mb: parseFloat(cs.marginBottom) };
 }
@@ -568,7 +569,7 @@ function goPlay(id) {
   S.cur = id; const L = LV();
   if (S.runs[id] && S.runs[id].escaped) S.runs[id] = E.freshRun(L);
   const run = RUN();
-  $('backdrop').innerHTML = thumbSvg(L, 'bd'); $('backdrop')._run = 0;
+  { const bd = bdLayers(); bd._t.innerHTML = ownIds(thumbSvg(L, 'bd'), 'bdT'); bd._r.innerHTML = ''; bd._run = 0; bdShow(false); }
   show('play');
   beam = { x: 180, y: 300 };
   drawAll();
@@ -582,14 +583,27 @@ const isWall = v => LV().walls.includes(v);
 let tuneAt = null;   // the music box's tune plays as you come to look through its glass, not again while you stay
 // the room's picture now; with a box in 3D, the room under it and what you tap (in #scene), and the light and the glints
 // that go over the box
+// the backdrop holds both its drawings, each built once: the level's blurred room, and a box's room run on round the picture.
+// The one not shown is only made clear (its styles and layout kept), so going into a close-up and back does not build and style them anew
+// (some 1500 elements: a long frame on a phone). The room run on comes first, so it is the backdrop's first picture
+function bdLayers() {
+  const bd = $('backdrop');
+  if (!bd._t) { bd.innerHTML = '<div class="bdl"></div><div class="bdl"></div>'; [bd._r, bd._t] = bd.children; }
+  return bd;
+}
+// both stay in the page, so each drawing's own ids (its gradients, patterns, clips) get a prefix: what the picture and the box
+// point to never finds the backdrop's copies, which may be drawn differently (the thumbnail's)
+const ownIds = (svg, p) => { const ids = [...new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]))]; if (!ids.length) return svg;
+  const re = new RegExp('(url\\(#|href="#|\\bid=")(' + ids.map(i => i.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?=[")])', 'g'); return svg.replace(re, '$1' + p + '$2'); };
+function bdShow(run) { const bd = bdLayers(); bd._r.style.opacity = run ? '' : 0; bd._t.style.opacity = run ? 0 : ''; }   // opacity: not inherited, so nothing inside is styled again
 // a box's room runs on round the picture on a wide screen: where the blurred backdrop would be, the same wall and
 // table, lined up with the picture and mirrored at its sides (no seam)
 function backRun() {
-  const bd = $('backdrop'); if (!S || !S.cur || document.body.dataset.screen !== 'play') return;
+  if (!S || !S.cur || document.body.dataset.screen !== 'play') return; const bd = bdLayers();
   const L = LV(), run = RUN();
   const on = !!(L.type === 'boxes' && L.walls.includes(run.view) && ($('stage').getBoundingClientRect().width < innerWidth - 1 || document.body.classList.contains('bars')));
   bd.classList.toggle('run', on); document.body.classList.toggle('runon', on);
-  if (!on) { if (bd._run) { bd._run = 0; bd.innerHTML = thumbSvg(L, 'bd'); } return; }
+  bdShow(on); if (!on) return;
   const r = $('scene').getBoundingClientRect(), vw = $('view').getBoundingClientRect(); if (!r.width) return;
   bd.style.setProperty('--vt', vw.top.toFixed(1) + 'px'); bd.style.setProperty('--vb', vw.bottom.toFixed(1) + 'px');   // the view's own fades, top and foot, carry on at the sides
   const k = r.width / vb[2], x0 = vb[0] - r.left / k, y0 = vb[1] - r.top / k, key = [L.id, run.view, Object.keys(run.done).length].join();
@@ -600,8 +614,8 @@ function backRun() {
     // without what is tapped or glints on the box, which the picture covers here anyway. What lies over the box is a
     // layer of its own in the picture (its glow screens onto nothing there): kept apart here too, or the light differs
     const { m, over } = roomNow(L, run), room = (m.s + `<g style="isolation:isolate">${over}</g>`).replace(/<path class="(hit|glint)"[^>]*\/>/g, '').replace(/\bbx(Room\d*|Tile)\b/g, 'bk$1');
-    bd.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true">${room}</svg>`;
-  } else bd.firstChild.setAttribute('viewBox', box);
+    bd._r.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true">${room}</svg>`;
+  } else bd._r.firstChild.setAttribute('viewBox', box);
 }
 function roomNow(L, run) {
   const live = boxLive(L, run.view), m = sceneMarkup(L, run, run.view, { live }); let over = '';
@@ -878,7 +892,9 @@ function boxDrop() { if (B3) { B3.host.remove(); B3.over.remove(); B3 = null; } 
 // the 3D box and what lies over it, placed on the picture as it is framed now (again whenever the framing changes: the
 // first framing of a box comes before the fonts and the controls under it have their final size)
 function boxFit() {
-  const b = B3; if (!b || b.host.style.display === 'none') return;
+  // not on the way into a close-up (the box is put away at the end of this picture): set up for the close-up's framing, the
+  // box would be built again from scratch for nothing, a long frame on a phone
+  const b = B3; if (!b || b.host.style.display === 'none' || !boxLive(LV(), RUN().view)) return;
   const k = stageK(), vbs = vb.join(' ');
   if (b.k !== k || b.vb !== vbs) {
     Object.assign(b.host.style, { left: (-vb[0] * k).toFixed(1) + 'px', top: (-vb[1] * k).toFixed(1) + 'px', width: (VW * k).toFixed(1) + 'px', height: (VH * k).toFixed(1) + 'px' });

@@ -10,6 +10,8 @@
 body.bars[data-screen=play] #backdrop{display:block;position:fixed;inset:-60px;overflow:hidden;filter:blur(28px) brightness(.38) saturate(.9);pointer-events:none}
 body.bars[data-screen=play] #app,body.bars[data-screen=play] #play{background:transparent}
 #backdrop svg{width:100%;height:100%}
+#backdrop .bdl{position:absolute;inset:0}   /* its two drawings, one over the other: one shown (js/app.js bdShow). Each keeps its size */
+#backdrop:not(.run) .bdl:first-child{inset:60px}#backdrop.run .bdl:last-child{inset:-60px}   /* whether the backdrop runs on (inset 0) or not (-60px), so neither is laid out again */
 body.runon[data-screen=play] #backdrop.run{display:block;position:fixed;inset:0;overflow:hidden;filter:none;pointer-events:none}
 body.runon[data-screen=play] #backdrop.run:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent var(--vt),#000c var(--vt),transparent calc(var(--vt) + 130px)),linear-gradient(transparent calc(var(--vb) - 150px),#000 var(--vb))}
 body.runon[data-screen=play] #app,body.runon[data-screen=play] #play{background:transparent;box-shadow:none}   /* a box's room, run on round the picture: sharp, lined up */
