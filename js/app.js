@@ -576,7 +576,9 @@ function goPlay(id) {
   S.cur = id; const L = LV();
   if (S.runs[id] && S.runs[id].escaped) S.runs[id] = E.freshRun(L);
   const run = RUN();
-  { const bd = bdLayers(); bd._t.innerHTML = ownIds(thumbSvg(L, 'bd'), 'bdT'); bd._r.innerHTML = ''; bd._run = 0; bd._src = bd._pk = null; bdJob++; bdShow(false); }
+  // the blurred room without its filters (grain, wood, cloth, soft shadows): under a 28px blur at 38% light they cannot be
+  // seen, and drawing them at the phone's full resolution made the first close-up's long frame (raster)
+  { const bd = bdLayers(); bd._t.innerHTML = ownIds(thumbSvg(L, 'bd').replace(/\sfilter="url\(#[^"]+\)"/g, ''), 'bdT'); bd._r.innerHTML = ''; bd._run = 0; bdShow(false); }
   show('play');
   beam = { x: 180, y: 300 };
   drawAll();
@@ -607,49 +609,12 @@ const ownIds = (svg, p) => { const ids = [...new Set([...svg.matchAll(/\bid="([^
 function bdShow(run) { const bd = bdLayers(); for (const [l, on] of [[bd._r, run], [bd._t, !run]]) { l.style.opacity = on ? '' : 0; l.style.contentVisibility = on ? '' : 'hidden'; } }
 // a box's room runs on round the picture on a wide screen: where the blurred backdrop would be, the same wall and
 // table, lined up with the picture and mirrored at its sides (no seam)
-// the blurred thumbnail, once the level is open, made a picture: a box's room drawn flat has some 1500 shapes and 50-70 grain
-// and noise filters, and drawn afresh at the phone's full resolution each time it shows (going into a close-up) it held the
-// phone up for hundreds of ms. As a picture it is drawn once, at a third of the resolution: under a 28px blur at 38% light
-// that cannot be seen. Made when the browser is idle; until then (and if it fails) the drawing itself is shown
-const BD_RES = 1 / 3;
-let bdJob = 0;
-function bdPictureSoon() {
-  const bd = bdLayers(), r = bd._t.getBoundingClientRect(); if (!r.width || !r.height || !bd._src && !bd._t.querySelector('svg')) return;
-  const key = [Math.round(r.width), Math.round(r.height), devicePixelRatio].join();
-  if (bd._pk === key) return; bd._pk = key;
-  const job = ++bdJob, later = window.requestIdleCallback || (f => setTimeout(f, 200));
-  setTimeout(() => later(() => bdPicture(job, r.width, r.height), { timeout: 2000 }), 400);
-}
-async function bdPicture(job, w, h) {
-  const bd = bdLayers();
-  if (!bd._src) {   // the drawing on its own: the page's shared gradients, patterns and filters put inside it
-    const svg = bd._t.querySelector('svg'); if (!svg) return;
-    const c = svg.cloneNode(true); c.prepend($('defsIn').cloneNode(true));
-    bd._src = new XMLSerializer().serializeToString(c);
-  }
-  const src = bd._src.replace(/^<svg\b/, `<svg width="${w.toFixed(1)}" height="${h.toFixed(1)}"`);
-  const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
-  try {
-    const img = new Image(); img.src = url; await img.decode();
-    if (job !== bdJob) return;   // another level, or another size, since
-    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * devicePixelRatio * BD_RES)); cv.height = Math.max(1, Math.round(h * devicePixelRatio * BD_RES));
-    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    // shown as an image, not the canvas: a canvas is a layer of its own, and the backdrop's blur would then be done again for
-    // every frame of a move instead of once
-    const blob = await new Promise(r => cv.toBlob(r)); if (!blob || job !== bdJob) return;
-    const pic = new Image(); pic.src = URL.createObjectURL(blob); await pic.decode();
-    if (job !== bdJob) { URL.revokeObjectURL(pic.src); return; }
-    Object.assign(pic.style, { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }); pic.alt = ''; pic.setAttribute('aria-hidden', 'true');
-    if (bd._pic) URL.revokeObjectURL(bd._pic); bd._pic = pic.src;
-    bd._t.replaceChildren(pic);
-  } catch { /* the drawing stays */ } finally { URL.revokeObjectURL(url); }
-}
 function backRun() {
   if (!S || !S.cur || document.body.dataset.screen !== 'play') return; const bd = bdLayers();
   const L = LV(), run = RUN();
   const on = !!(L.type === 'boxes' && L.walls.includes(run.view) && ($('stage').getBoundingClientRect().width < innerWidth - 1 || document.body.classList.contains('bars')));
   bd.classList.toggle('run', on); document.body.classList.toggle('runon', on);
-  bdShow(on); bdPictureSoon(); if (!on) return;
+  bdShow(on); if (!on) return;
   const r = $('scene').getBoundingClientRect(), vw = $('view').getBoundingClientRect(); if (!r.width) return;
   bd.style.setProperty('--vt', vw.top.toFixed(1) + 'px'); bd.style.setProperty('--vb', vw.bottom.toFixed(1) + 'px');   // the view's own fades, top and foot, carry on at the sides
   const k = r.width / vb[2], x0 = vb[0] - r.left / k, y0 = vb[1] - r.top / k, key = [L.id, run.view, Object.keys(run.done).length].join();
