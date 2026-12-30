@@ -229,7 +229,7 @@ const Actions = (() => {
   };
   A.theatre = {
     // the key turns in the padlock; the cover, lock and all, swings back on its hinges at the left
-    cover: { old: true, ghost: { cover: { origin: [116, 241], dur: 900, delay: 80, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'none', 1], [.1, 'translateX(1px)', 1], [.86, 'scaleX(-.17)', 1], [1, 'scaleX(-.17)', 0]] } } },
+    cover: { old: true, ghost: { coverShackle: { origin: [175, 236], dur: 240, ease: 'cubic-bezier(.2,.9,.3,1.3)', k: [[0, 'none'], [1, 'translateY(-6px)']] }, cover: { origin: [116, 241], dur: 900, delay: 300, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, 'none', 1], [.1, 'translateX(1px)', 1], [.86, 'scaleX(-.17)', 1], [1, 'scaleX(-.17)', 0]] } } },
     // the scissors come to the bottom of the sack, open, and snip across it twice; at the second snip the cloth parts, the
     // sand runs out in a stream and heaps on the floor, the key drops with it; the scissors are laid down by the heap
     sandbag: {

@@ -770,7 +770,7 @@ function boxAt(L, view, p) { const i = boxSide(L, view); return i < 0 ? p : Box3
 // copies of the parts that leave, taken from the drawing as it is now (a lock takes them before it draws itself open)
 function ghostsOf(A) {
   const sc0 = $('scene'), seen = new Set();
-  return !A.ghost ? [] : mvAll().filter(e => A.ghost[e.dataset.mv] && !seen.has(e.dataset.mv) && seen.add(e.dataset.mv)).map(e => {
+  return !A.ghost ? [] : mvAll().filter(e => A.ghost[e.dataset.mv] && !(e.parentNode.closest && e.parentNode.closest('[data-mv]') && A.ghost[e.parentNode.closest('[data-mv]').dataset.mv]) && !seen.has(e.dataset.mv) && seen.add(e.dataset.mv)).map(e => {
     const g = e.cloneNode(true); g.dataset.mv = e.dataset.mv;
     const pl = B3 && e.closest('.bx-plane'); if (pl) { g._pl = [...B3.host.querySelectorAll('.bx-plane')].indexOf(pl); g._w = g; return g; }   // on the box: put back in its face, once it is drawn anew
     const m = sc0.getScreenCTM().inverse().multiply(e.parentNode.getScreenCTM());
@@ -786,7 +786,8 @@ function answer(A, change, pre) {
   if (still()) return Promise.resolve();
   const sc = $('scene'), all = [], kf = o => o.k.map(([t, tr, op]) => ({ offset: t, transform: tr || 'none', opacity: op == null ? 1 : op }));
   for (const g of olds) { const o = A.ghost[g.dataset.mv]; g.removeAttribute('data-mv'); if (g._pl != null) { const pl = B3 && B3.host.querySelectorAll('.bx-plane')[g._pl]; if (!pl) continue; pl.querySelector('svg').append(g._w); } else sc.append(g._w); g.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
-    all.push(anim(g, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'forwards' }).then(() => g._w.remove())); }
+    all.push(anim(g, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'forwards' }).then(() => g._w.remove()));
+    for (const n of g.querySelectorAll('[data-mv]')) { const o2 = A.ghost[n.dataset.mv]; n.removeAttribute('data-mv'); if (!o2) continue; n.style.transformOrigin = `${o2.origin[0]}px ${o2.origin[1]}px`; all.push(anim(n, kf(o2), { duration: o2.dur || 600, easing: o2.ease || 'ease-in-out', delay: o2.delay || 0, fill: 'forwards' })); } }
   for (const e of mvAll()) { const o = A.parts && A.parts[e.dataset.mv]; if (!o) continue; e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
     all.push(anim(e, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'backwards' }).then(() => { e.style.transformOrigin = ''; if (!e.getAttribute('style')) e.removeAttribute('style'); })); }
   return Promise.all(all);

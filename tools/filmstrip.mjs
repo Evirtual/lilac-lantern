@@ -5,7 +5,7 @@
 // and pictures taken from the tap until the game is still again. The last frame is checked against the still picture
 // of the new state (no jump at the end), and the strip shows the region the step acts on, zoomed.
 //
-//   node tools/filmstrip.mjs [--levels inn] [--steps wind,out] [--slow 12] [--frames 10] [--size 412x915] [--out <folder>]
+//   node tools/filmstrip.mjs [--levels inn] [--steps wind,out] [--slow 12] [--frames 10] [--size 412x915] [--whole] [--out <folder>]
 //
 // Writes <out>/film/<level>-<nn>-<step>.png (a strip: the frames, each with its time at full speed) and film.json:
 // per step, the animations seen (from the page's own list), how long, and whether the end matched the still picture.
@@ -62,6 +62,7 @@ async function film(lid, sid, n) {
   if (set.tap.spot && t.rect && t.rect.width) { const r = t.rect, s = Math.max(150, Math.max(r.width, r.height) * 1.8); box = { x: (r.left + r.right) / 2 - s / 2, y: (r.top + r.bottom) / 2 - s / 2, width: s, height: s }; }   // where the spot is drawn (on a box, its outline)
   else if (set.hit) { const [x, y, w, h] = set.hit, c = await page.evaluate(([x, y]) => __probe.toScr(x, y), [x + w / 2, y + h / 2]), k = await page.evaluate(() => document.getElementById('scene').getScreenCTM().a); const s = Math.max(150, Math.max(w, h) * k * 1.8); box = { x: c[0] - s / 2, y: c[1] - s / 2, width: s, height: s }; }
   else box = { x: 0, y: 0, width: vp.width, height: vp.height };
+  if (o.whole) box = { x: 0, y: 0, width: vp.width, height: vp.height };   // --whole: the whole screen, for what moves far (a thing falling to the floor, a box opening)
   box.x = Math.max(0, Math.min(vp.width - box.width, box.x)); box.y = Math.max(0, Math.min(vp.height - box.height, box.y));
   box.width = Math.min(box.width, vp.width); box.height = Math.min(box.height, vp.height);
   // animations on, all slowed (web animations, css animations and transitions), and the page's own record of what ran

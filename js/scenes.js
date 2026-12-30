@@ -986,7 +986,7 @@ const Scenes = (() => {
       // the lighting board, fixed to the wall, its cable up to the grid; a locked cover over it until the key opens it
       s += dkConduit(222, 0, 196) + dkHung(116, 196, 118, 90, 6) + R(116, 196, 118, 90, '#1a1c20', 'rx="6"') + R(116, 196, 118, 90, 'none', 'rx="6" stroke="#4a5058" stroke-width="2"');
       if (!done(st, 'cover')) s += '<g data-mv="cover">' + R(116, 196, 118, 90, 'url(#gGrey)', 'rx="6"') + R(116, 196, 118, 90, '#000', 'rx="6" filter="url(#fGrain)"') + [204, 278].map(y => R(112, y, 6, 10, '#3a3e44', 'rx="1"')).join('') + T(175, 214, 8, '#2a2e32', 'HOUSE LIGHTS', 'letter-spacing="1.5"')
-        + R(164, 240, 22, 26, 'url(#gGold)', 'rx="3"') + P('M168 240v-8a7 7 0 0 1 14 0v8', 'none', 'stroke="#9aa4ae" stroke-width="3"') + keyhole(HOLE.theatre.cover.at[0], HOLE.theatre.cover.at[1], .62) + '</g>';
+        + '<g data-mv="coverShackle">' + P('M168 240v-8a7 7 0 0 1 14 0v8', 'none', 'stroke="#9aa4ae" stroke-width="3"') + '</g>' + R(164, 240, 22, 26, 'url(#gGold)', 'rx="3"') + keyhole(HOLE.theatre.cover.at[0], HOLE.theatre.cover.at[1], .62) + '</g>';
       else {
         // the panel as in close-up: four coloured buttons, the faders below; the cover hangs open on its hinges
         s += T(175, 252, 5.5, '#9aa4ae', 'HOUSE LIGHTS', 'letter-spacing="1"') + [0, 1, 2, 3].map(i => C(140 + i * 23, 230, 8, '#0a0c0e') + C(140 + i * 23, 230, 6.4, ['#d83a2a', '#3aa84a', '#3a6ad8', '#f0a020'][i], `opacity="${up ? 1 : .7}"`)).join('')
@@ -2599,8 +2599,8 @@ const Scenes = (() => {
       inside: (w, h) => R(0, 0, w, h, '#2a1208') + R(0, 0, w, h, 'url(#gWood)', 'opacity=".5"') + C(w / 2, h / 2, 48, 'url(#gGlowWarm)', 'opacity=".9" style="mix-blend-mode:screen"')
         + C(w / 2, h / 2 + 2, 31, '#000', 'opacity=".4"') + C(w / 2, h / 2, 30, 'url(#gBrassRim)') + C(w / 2, h / 2, 24, '#f1e6cc') + P(`M${w / 2} ${h / 2 - 21}l4 17 17 4-17 4-4 17-4-17-17-4 17-4z`, '#b8282a') + P(`M${w / 2} ${h / 2 - 21}l4 17-4 4z`, '#7a1414')
         + C(w / 2, h / 2, 2.4, 'url(#gGold)') + C(w / 2, h / 2, 24, 'url(#gGlass)') + C(w / 2 - 8, h / 2 - 10, 5, '#fff', 'opacity=".4"') },
-    hive: { face: 'left', rect: [130, 270, 88, 100], hinge: 'right', depth: 60, light: '#ffc850', wall: '#3a2204', edge: '#8a5a14',
-      back: (w, h) => doorBack(w, h, 'url(#gHoneyTop)', 'left'),
+    hive: { face: 'left', rect: [130, 270, 88, 100], hinge: 'left',   // hinged away from the honey plate's slit, so it swings clear of the plate depth: 60, light: '#ffc850', wall: '#3a2204', edge: '#8a5a14',
+      back: (w, h) => doorBack(w, h, 'url(#gHoneyTop)', 'right'),
       inside: (w, h) => { let s = R(0, 0, w, h, '#4a2a04');
         for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { const x = 8 + c * 15 + (r % 2) * 7.5, y = 10 + r * 16; s += hex(x, y, 8.4, (r + c) % 3 ? '#e8a020' : '#ffd060', 'stroke="#8a5a10" stroke-width="1.4"'); }
         s += C(w / 2, h / 2, 50, 'url(#gGlowWarm)', 'opacity=".9" style="mix-blend-mode:screen"');

@@ -289,6 +289,8 @@ const Box3D = (() => {
       const out = new Set(els.filter(e => e._p.drawer || e._p.door).map(e => e._p.drawer || e._p.door)), was = seen; seen = out;
       if (was && !still) {
         for (const e of els) if (e._p.door && !was.has(e._p.door) && e._p.at) e.animate([0, .12, .25, .37, .5, .62, .75, .87, 1].map(fr => ({ transform: mat(e._p.at(fr)) })), { duration: 1300, delay: 520, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.3,1)' });   // after the bolt is drawn back
+        // its shading turns with it: the light falls on it as it is turned at each moment, not as it will end
+        for (const e of els) if (e._p.door && !was.has(e._p.door) && e._p.at && e._sh) e._sh.animate([0, .12, .25, .37, .5, .62, .75, .87, 1].map(fr => ({ opacity: shadeAt(theta + (e._p.at(fr).shade ?? e._shade)).toFixed(3) })), { duration: 1300, delay: 520, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.3,1)' });
         for (const e of els) if (e._p.drawer && !was.has(e._p.drawer)) e.animate([{ transform: mat({ ...e._p, o: add(e._p.o, e._p.shut) }) }, { transform: mat(e._p) }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' });
         if (!lid0 && lidA) lidG.animate([{ transform: 'none' }, { transform: `rotateX(${lidA.toFixed(1)}deg)` }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' });
       }
