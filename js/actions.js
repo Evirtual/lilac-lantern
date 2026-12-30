@@ -243,6 +243,36 @@ const Actions = (() => {
         scissorsDown: { origin: [132, 470], dur: 1080, k: [[0, 'none', 0], [.97, 'none', 0], [1, 'none', 1]] } },
     },
   };
+  // one way for everything a hand or a lock opens (a drawer, a lid, a little door, a sheet pulled off): the open drawing's
+  // part comes from where, and as, it was shut. slide: out toward you; hinge: up or down on its hinge, the open part
+  // growing out of the hinge line; move: from where it was to where it now lies; shut: the old part folding to its hinge
+  const ease = 'cubic-bezier(.3,0,.2,1)';
+  const slide = (origin, from = 'translateY(-30px) scaleY(.4)', dur = 620, delay = 0) => ({ origin, dur, delay, ease, k: [[0, from], [.8, 'translateY(1px)'], [1, 'none']] });
+  const hinge = (origin, dur = 600, delay = 0, creak = false) => ({ origin, dur, delay, ease, k: creak ? [[0, 'scaleY(.04)'], [.3, 'scaleY(.24)'], [.45, 'scaleY(.22)'], [.85, 'scaleY(1.04)'], [1, 'none']] : [[0, 'scaleY(.04)'], [.75, 'scaleY(1.05)'], [1, 'none']] });
+  const shut = (origin, dur = 260) => ({ origin, dur, ease: 'ease-in', k: [[0, 'none', 1], [.9, 'scaleY(.06)', 1], [1, 'scaleY(.04)', 0]] });
+  const move = (origin, from, dur = 720) => ({ origin, dur, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, from], [.85, 'translateY(2px)'], [1, 'none']] });
+  const OPENS = {
+    inn: { cushion: { parts: { cushionDown: move([108, 508], 'translate(41px,-146px) rotate(-6deg)', 760) } },
+      caddy: { ghost: { caddyShut: shut([180, 214]) }, parts: { caddyLid: hinge([180, 214], 520, 60) } } },
+    attic: { sheet: { ghost: { sheetOn: { origin: [180, 336], dur: 640, ease: 'ease-in', k: [[0, 'none', 1], [.55, 'translateY(110px) scaleY(.55)', 1], [1, 'translateY(196px) scaleY(.1)', 0]] } },
+        parts: { sheetHeap: { origin: [180, 532], dur: 800, ease, k: [[0, 'scaleY(0)', 0], [.5, 'scaleY(0)', 0], [.62, 'scaleY(.3)', 1], [.85, 'scaleY(1.08)'], [1, 'none']] } } },
+      padlock: { parts: { shackle: move([180, 170], 'translateY(30px)', 380) } } },
+    train: { pillow: { parts: { pillowAside: { origin: [284, 375], dur: 760, ease, k: [[0, 'translate(-202px,0)'], [.35, 'translate(-130px,-24px) rotate(-5deg)'], [.75, 'translate(-12px,-8px) rotate(2deg)'], [.9, 'translateY(1px)'], [1, 'none']] } } },
+      tray: { ghost: { trayUp: shut([180, 338], 300) }, parts: { trayDown: hinge([180, 338], 420, 260), bitRoll: { origin: [180, 345], dur: 1000, ease, k: [[0, 'translateX(-26px)', 0], [.62, 'translateX(-26px)', 0], [.7, 'translateX(-22px)', 1], [1, 'none', 1]] } } },
+      caseDial: { parts: { caseLid: { origin: [180, 190], dur: 720, ease, k: [[0, 'scaleY(3.33)'], [.14, 'scaleY(3.33)'], [.85, 'scaleY(.95)'], [1, 'none']] } } },
+      steam: { parts: { water: { origin: [188, 285], dur: 1500, ease: 'linear', k: [[0, 'scaleY(0)', 1], [.1, 'none', 1], [.75, 'none', 1], [1, 'none', 0]] }, fog: { origin: [180, 196], dur: 2000, ease: 'ease-in-out', k: [[0, 'none', 0], [.35, 'none', 0], [1, 'none', 1]] } } } },
+    lampshop: { till: { parts: { tillOut: { origin: [180, 470], dur: 360, ease: 'cubic-bezier(.2,.9,.3,1.2)', k: [[0, 'translateY(-46px) scaleY(.3)'], [.7, 'translateY(4px)'], [1, 'none']] } } } },
+    theatre: { drawer: { parts: { drawerOut: { origin: [290, 340], dur: 820, ease, k: [[0, 'translateY(-30px) scaleY(.4)'], [.3, 'translateY(-24px) scaleY(.5)'], [.42, 'translateY(-24px) scaleY(.5)'], [.9, 'translateY(1px)'], [1, 'none']] } } } },
+    post: { sack: { ghost: { sackUp: { origin: [104, 512], dur: 520, ease: 'ease-in', k: [[0, 'none', 1], [.85, 'rotate(-62deg)', 1], [1, 'rotate(-80deg)', 0]] } },
+        parts: { sackDown: { origin: [80, 512], dur: 560, k: [[0, 'none', 0], [.8, 'none', 0], [.9, 'none', 1], [1, 'none', 1]] }, letters: { origin: [132, 500], dur: 900, delay: 360, ease, k: [[0, 'translate(-26px,-6px) scale(.4)', 0], [.2, 'translate(-22px,-4px) scale(.5)', 1], [1, 'none', 1]] } } },
+      safe: { ghost: { safeShut: shut([180, 548], 240) }, parts: { safeDoor: hinge([180, 548], 420, 120) } } },
+    lighthouse: { chest: { ghost: { chestShut: shut([180, 220], 260) }, parts: { chestLid: hinge([180, 220], 1100, 120, true) } } },
+    compass: { lidDial: { ghost: { latch: { origin: [180, 176], dur: 260, ease: 'ease-in', k: [[0, 'none', 1], [.85, 'translateY(-14px) scaleY(.5)', 1], [1, 'translateY(-14px) scaleY(.5)', 0]] }, lidShut: { origin: [180, 0], dur: 520, delay: 200, ease: 'ease-in', k: [[0, 'none', 1], [.9, 'scaleY(.04)', 1], [1, 'scaleY(.02)', 0]] } }, parts: { lidUp: { origin: [180, 118], dur: 760, delay: 200, ease, k: [[0, 'scaleY(.02)', 0], [.4, 'scaleY(.02)', 0], [.42, 'scaleY(.05)', 1], [.85, 'scaleY(1.04)', 1], [1, 'none', 1]] }, boxLid: hinge([180, 150], 760, 200) } } },
+    hive: { lidDial: { ghost: { latch: { origin: [180, 176], dur: 260, ease: 'ease-in', k: [[0, 'none', 1], [.85, 'translateY(-14px) scaleY(.5)', 1], [1, 'translateY(-14px) scaleY(.5)', 0]] }, lidShut: { origin: [180, 0], dur: 520, delay: 200, ease: 'ease-in', k: [[0, 'none', 1], [.9, 'scaleY(.04)', 1], [1, 'scaleY(.02)', 0]] } }, parts: { lidUp: { origin: [180, 118], dur: 760, delay: 200, ease, k: [[0, 'scaleY(.02)', 0], [.4, 'scaleY(.02)', 0], [.42, 'scaleY(.05)', 1], [.85, 'scaleY(1.04)', 1], [1, 'none', 1]] }, boxLid: hinge([180, 150], 760, 200) } } },
+    clocks: { drawer: { parts: { drawerIn: slide([180, 214], 'scaleY(.1)', 640) } } },
+    observatory: { case: { parts: { caseLid: hinge([180, 176], 700, 60) } } },
+  };
+  for (const [lv, steps] of Object.entries(OPENS)) for (const [id, a] of Object.entries(steps)) { if (A[lv] && A[lv][id]) throw new Error('two movements for ' + lv + ' ' + id); (A[lv] = A[lv] || {})[id] = a; }
   return { of:(level, step) => (A[level] || {})[step] || null, ALL: A };
 })();
 if (typeof module !== 'undefined') module.exports = Actions;

@@ -240,7 +240,7 @@ const LevelData = [
       { id: 'pillow', view: 'berth', hit: [28, 354, 108, 47], say: 'A flat pillow', moved: { after: 'pillow', hit: [230, 354, 108, 47] } },
       { id: 'ticketSpot', view: 'berth', hit: [36, 358, 80, 47], showAfter: 'pillow', glint: [76, 380] },
       { id: 'blanket', view: 'berth', hit: [140, 414, 200, 50], say: 'A scratchy blanket. Nothing under it' },
-      { id: 'handleSpot', view: 'case', hit: [110, 414, 140, 52], showAfter: 'caseDial', glint: [180, 440] },
+      { id: 'handleSpot', view: 'case', hit: [100, 352, 160, 64], showAfter: 'caseDial', glint: [180, 386] },
       // the washbasin wall
       { id: 'mirror', view: 'basin', hit: [112, 128, 136, 136], say: 'Faint smears on the glass, as if a finger drew there',
         sayAfter: { steam: 'Shapes in the steam: triangle, circle, diamond, square' } },

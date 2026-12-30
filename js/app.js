@@ -764,8 +764,10 @@ function onBox(L, vw, a) { if (!a || boxSide(L, vw) < 0) return a;
   const p = boxAt(L, vw, [a[0], a[1]]), q = boxAt(L, vw, [a[0] + 10, a[1]]), k = Math.hypot(q[0] - p[0], q[1] - p[1]) / 10; return [p[0], p[1], a[2] == null ? null : a[2] * k, a[3]]; }
 function boxAt(L, view, p) { const i = boxSide(L, view); return i < 0 ? p : Box3D.boxPoint(i, p, undefined, lidUp(L, RUN())); }
 // the room changes, and its parts answer: the old ones leave (copies of them over the new room), the new ones come into place
-function answer(A, change) {
-  const sc0 = $('scene'), seen = new Set(), olds = !A.ghost ? [] : mvAll().filter(e => A.ghost[e.dataset.mv] && !seen.has(e.dataset.mv) && seen.add(e.dataset.mv)).map(e => {
+// copies of the parts that leave, taken from the drawing as it is now (a lock takes them before it draws itself open)
+function ghostsOf(A) {
+  const sc0 = $('scene'), seen = new Set();
+  return !A.ghost ? [] : mvAll().filter(e => A.ghost[e.dataset.mv] && !seen.has(e.dataset.mv) && seen.add(e.dataset.mv)).map(e => {
     const g = e.cloneNode(true); g.dataset.mv = e.dataset.mv;
     const pl = B3 && e.closest('.bx-plane'); if (pl) { g._pl = [...B3.host.querySelectorAll('.bx-plane')].indexOf(pl); g._w = g; return g; }   // on the box: put back in its face, once it is drawn anew
     const m = sc0.getScreenCTM().inverse().multiply(e.parentNode.getScreenCTM());
@@ -774,6 +776,9 @@ function answer(A, change) {
       const id = 'mvc' + Math.random().toString(36).slice(2, 8), cg = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       cg.innerHTML = `<clipPath id="${id}"><rect x="${c[0]}" y="${c[1]}" width="${c[2]}" height="${c[3]}"/></clipPath>`; cg.setAttribute('clip-path', `url(#${id})`);
       if (g._w === g) { cg.append(g); g._w = cg; } else { g._w.append(cg); cg.append(g); } return g; });
+}
+function answer(A, change, pre) {
+  const olds = pre || ghostsOf(A);
   change();
   if (still()) return Promise.resolve();
   const sc = $('scene'), all = [], kf = o => o.k.map(([t, tr, op]) => ({ offset: t, transform: tr || 'none', opacity: op == null ? 1 : op }));
@@ -1062,6 +1067,7 @@ async function pressLock(key, dir = 1) {
   if (!s || busy || paused || run.done[s.id]) return;
   const r = E.press(L, run, s.id, s.pz.type === 'dial' || s.pz.type === 'switches' || s.pz.type === 'grid' ? +key : key, dir);
   SND.click();
+  const A0 = r.solved && !still() && Actions.of(L.id, s.id), pre = A0 && A0.ghost ? ghostsOf(A0) : null;   // what the lock held shut, as it was
   drawScene();
   // the control pressed goes in under the finger and comes back to how the lock now draws it (a button that stays down, stays down)
   // a wheel rolls round to its next symbol (the one that was below the window comes up into it), not a jump
@@ -1071,11 +1077,13 @@ async function pressLock(key, dir = 1) {
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
   // the answer is set before its clue is found: the lock waits for the clue (the player chose this over lucky guesses)
   if (r.early) { SND.wrong(); cap(s.pz.type === 'keypad' || s.pz.type === 'order' ? 'It won\u2019t open yet. Find its clue first' : 'Nothing gives yet. Find its clue first', 2200); }
-  if (r.solved) await lockOpened(L, run, s, r);
+  if (r.solved) await lockOpened(L, run, s, r, pre);
   save();
 }
-async function lockOpened(L, run, s, r) {
-  SND.solve(); cap(r.text); save(); drawAll();
+async function lockOpened(L, run, s, r, pre) {
+  SND.solve(); cap(r.text); save();
+  // what the lock held shut opens as it would (its movement in js/actions.js), or at once
+  const A = Actions.of(L.id, s.id); if (A) await answer(A, drawAll, pre || undefined); else drawAll();
   // in the dark, the light glides to what the lock opened, so you see it come out
   const shown = L.spots.find(sp => sp.view === s.view && sp.showAfter === s.id && sp.glint);
   if (shown && beamOn()) { beamAim = [...shown.glint]; if (still()) { setBeam(...beamAim); beamAim = null; } else if (!aimRaf) aimRaf = requestAnimationFrame(stepBeam); }
