@@ -177,7 +177,7 @@ const LevelData = [
       // the counter
       { id: 'lanternSpot', view: 'counter', hit: [44, 258, 64, 86], glint: [76, 300] },
       { id: 'tillSpot', view: 'counter', hit: [202, 236, 104, 98], go: 'till' },
-      { id: 'under', view: 'counter', hit: [140, 466, 80, 47], glint: [180, 488] },
+      { id: 'under', view: 'counter', hit: [140, 466, 80, 47], glint: [180, 495] },
       { id: 'bell', view: 'counter', hit: [128, 299, 47, 47], say: 'Ding. Nobody comes' },
       { id: 'fuseSpot', view: 'till', hit: [168, 474, 92, 56], showAfter: 'till', glint: [213, 498] },
       // the shelves
@@ -185,7 +185,7 @@ const LevelData = [
       { id: 'tagSpot', view: 'shelves', hit: [40, 250, 280, 50], say: 'Price tags on the lamps. The pencil is too faint', sayAfter: { tags: 'Only the strings now. The tags are on your shelf: 2, 6, 0, 4' } },
       { id: 'globes', view: 'shelves', hit: [40, 140, 280, 100], say: 'Glass lamps, all dark', sayAfter: { power: 'Glass lamps, all lit now' } },
       // the door
-      { id: 'boxSpot', view: 'door', hit: [262, 200, 76, 104], sayAfter: { power: 'The fuse box. Every fuse in its place' } },
+      { id: 'boxSpot', view: 'door', hit: [274, 200, 76, 104], sayAfter: { power: 'The fuse box. Every fuse in its place' } },
       { id: 'lock', view: 'door', hit: [164, 322, 47, 56], sayAfter: { power: 'The shutter is up. The lock wants its key' } },
       { id: 'sign', view: 'door', hit: [110, 150, 140, 60], say: 'The sign says CLOSED' },
     ],
@@ -382,7 +382,7 @@ const LevelData = [
       { id: 'scissorsDown', view: 'wings', hit: [102, 442, 62, 52], showAfter: 'sandbag', say: 'The scissors. You are done with them' },
       { id: 'bkSpot', view: 'wings', hit: [30, 422, 64, 47], showAfter: 'sandbag', glint: [62, 446] },
       { id: 'boardSpot', view: 'wings', hit: [116, 196, 118, 90], go: 'board', goAfter: 'cover', goUntil: 'board', sayAfter: { board: 'The lighting board. The house lights are up' } },
-      { id: 'torchSpot', view: 'wings', hit: [150, 311, 62, 47], glint: [172, 336] },
+      { id: 'torchSpot', view: 'wings', hit: [158, 313, 62, 47], glint: [186, 338] },
       { id: 'drawer', view: 'wings', hit: [244, 329, 92, 47], say: 'A battery rolls about in the drawer', sayAfter: { battery: 'An empty drawer' }, moved: { after: 'drawer', hit: [238, 367, 104, 47] } },
       { id: 'batSpot', view: 'wings', hit: [254, 332, 72, 47], showAfter: 'drawer', glint: [290, 358] },
       { id: 'mirror', view: 'wings', hit: [252, 176, 76, 116], say: 'A dressing mirror ringed with dead bulbs', sayAfter: { board: 'A dressing mirror, its bulbs all lit' } },
@@ -587,7 +587,7 @@ const LevelData = [
       { id: 'safeSpot', view: 'counter', hit: [212, 172, 104, 166], go: 'safe' },
       { id: 'drawer', view: 'counter', hit: [56, 355, 120, 47], say: 'An open drawer. A little violet lamp in it', sayAfter: { uv: 'An open drawer, empty now' }, moved: { after: 'drawer', hit: [50, 388, 132, 47] } },
       { id: 'uvSpot', view: 'counter', hit: [64, 354, 104, 47], showAfter: 'drawer', glint: [122, 376] },
-      { id: 'yardSpot', view: 'safe', hit: [64, 470, 108, 70], showAfter: 'safe', glint: [118, 505] },
+      { id: 'yardSpot', view: 'safe', hit: [64, 470, 108, 76], showAfter: 'safe', glint: [118, 520] },
       { id: 'card', view: 'safe', hit: [188, 466, 120, 80], showAfter: 'safe', say: 'A card: how the switches are left at night' },
       // the sorting room
       { id: 'holesSpot', view: 'sorting', hit: [24, 128, 192, 186], go: 'holes' },
@@ -671,7 +671,7 @@ const LevelData = [
       { id: 'cuckoo', view: 'clocks', hit: [250, 330, 90, 130], say: 'A cuckoo clock. The bird is asleep' },
       // the shop door
       { id: 'sign', view: 'door', hit: [20, 150, 82, 92], say: 'A sign: SORRY, WE ARE CLOSED' },
-      { id: 'oilSpot', view: 'door', hit: [262, 172, 76, 56], glint: [300, 198] },
+      { id: 'oilSpot', view: 'door', hit: [258, 172, 54, 56], glint: [282, 198] },
       { id: 'faceSpot', view: 'door', hit: [148, 226, 64, 100], go: 'face', goUntil: 'face', sayAfter: { face: 'The clock lock, set to a quarter to four' } },
       { id: 'keyhole', view: 'door', hit: [156, 330, 47, 56] },
       { id: 'stand', view: 'door', hit: [262, 380, 76, 120], say: 'An umbrella stand. Only umbrellas' },
