@@ -224,11 +224,12 @@ const Art = (() => {
     return s;
   }
   // a clock face with its two hands; h: hour 0-11, m: minutes
-  function clockFace(cx, cy, r, h, m) {
+  function clockFace(cx, cy, r, h, m, mv) {   // mv: the hands are parts that move (a clock set going)
     let s = C(cx, cy, r, '#f4ecd8') + C(cx, cy, r, 'none', 'stroke="#3a2410" stroke-width="' + r * .04 + '"');
     for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; s += L(cx + r * .8 * Math.sin(a), cy - r * .8 * Math.cos(a), cx + r * .92 * Math.sin(a), cy - r * .92 * Math.cos(a), '#3a2410', r * (k % 3 ? .04 : .08)); }
     const ha = (h % 12 + m / 60) * Math.PI / 6, ma = m / 60 * 2 * Math.PI;
-    s += L(cx, cy, cx + r * .5 * Math.sin(ha), cy - r * .5 * Math.cos(ha), '#1a1a1a', r * .09) + L(cx, cy, cx + r * .78 * Math.sin(ma), cy - r * .78 * Math.cos(ma), '#1a1a1a', r * .05) + C(cx, cy, r * .07, '#b68a3a');
+    const g = (id, x) => mv ? `<g data-mv="${id}">${x}</g>` : x;
+    s += g('hourHand', L(cx, cy, cx + r * .5 * Math.sin(ha), cy - r * .5 * Math.cos(ha), '#1a1a1a', r * .09)) + g('minHand', L(cx, cy, cx + r * .78 * Math.sin(ma), cy - r * .78 * Math.cos(ma), '#1a1a1a', r * .05)) + C(cx, cy, r * .07, '#b68a3a');
     return s + C(cx, cy, r, 'url(#gDome)', 'opacity=".35"');
   }
 

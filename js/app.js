@@ -927,10 +927,10 @@ function boxFit() {
 function boxShow(L, run, over) {
   if (S.screen !== 'play' || !boxLive(L, run.view)) { if (B3) { if (S.screen !== 'play' || B3.level !== L.id) boxDrop(); else B3.host.style.display = B3.over.style.display = 'none'; } return; }
   if (!B3 || B3.level !== L.id) { boxDrop(); B3 = boxMake(L); }
-  const b = B3;
+  const b = B3, back = b.host.style.display === 'none';   // coming back from a close-up: what opened there moves once the box is in view
   b.host.style.display = ''; b.over.style.display = '';
   boxFit();
-  const sig = boxSig(L, run); if (sig !== b.sig) { b.sig = sig; b.bx.draw({ L, run }, Scenes.box3full(L, { L, run })); }
+  const sig = boxSig(L, run); if (sig !== b.sig) { b.sig = sig; b.bx.draw({ L, run }, Scenes.box3full(L, { L, run }), back ? 420 : 0); }
   b.over.innerHTML = over;
   if (!bxDrag) b.bx.set(Box3D.rest(L.walls.indexOf(run.view)));
 }

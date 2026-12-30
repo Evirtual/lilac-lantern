@@ -31,9 +31,13 @@ window.__probe = (() => {
     if (!ll().fresh) return [];   // older builds (main before this check) cannot redraw to compare
     const f = ll().fresh(), out = [], norm = (tag, s) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); e.innerHTML = s || ''; return e.innerHTML; };
     // the light's circle follows the finger by its own cx and cy, not by a redraw: those two are not the state
-    const still = h => h.replace(/(<circle id="bIn") cx="[^"]*" cy="[^"]*"/, '$1');
-    if (still(norm('svg', f.s)) !== still(scene().innerHTML)) out.push('room picture');
-    if (norm('svg', f.leaf) !== $('leaf').innerHTML) out.push('door leaf');
+    // nor are the dark sides' width (fitted to the screen), or where the pricked card's dots are thrown (the lamp's aim)
+    const still = h => h.replace(/(<circle id="bIn") cx="[^"]*" cy="[^"]*"/, '$1').replace(/(<rect id="dk[LR]") width="[^"]*"/g, '$1').replace(/(<g id="pinThrow") transform="[^"]*"/, '$1');
+    // where they part: a little of each from the first character that differs
+    const at = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return ` at ${i}: drawn ${JSON.stringify(b.slice(Math.max(0, i - 40), i + 80))} / fresh ${JSON.stringify(a.slice(Math.max(0, i - 40), i + 80))}`; };
+    { const a = still(norm('svg', f.s)), b = still(scene().innerHTML); if (a !== b) out.push('room picture' + at(a, b)); }
+    // a lifted hatch shows its underside by its pose, not by a redraw
+    { const un = h => h.replace(/(<g class="under") style="[^"]*"/, '$1'), a = un(norm('svg', f.leaf)), b = un($('leaf').innerHTML); if (a !== b) out.push('door leaf' + at(a, b)); }
     const shelf = [...document.querySelectorAll('#inv .slot[data-item]')].map(e => e.dataset.item).join(',');
     if (shelf !== f.shelf) out.push(`shelf shows ${shelf || 'nothing'}, carrying ${f.shelf || 'nothing'}`);
     return out;

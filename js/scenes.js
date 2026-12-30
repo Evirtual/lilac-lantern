@@ -152,7 +152,7 @@ const Scenes = (() => {
       // the mantelpiece and what stands on it
       s += R(72, 248, 216, 16, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(72, 262, 216, 4, '#0007') + R(84, 264, 14, 22, 'url(#gWood)') + R(262, 264, 14, 22, 'url(#gWood)');
       s += shadow(180, 248, 40, 5) + P('M146 248v-70c0-24 14-34 34-34s34 10 34 34v70z', 'url(#gWood)', 'filter="url(#fWoodV)"') + R(140, 240, 80, 9, 'url(#gWoodLt)', 'rx="2"')
-        + C(180, 190, 28, 'url(#gGold)') + clockFace(180, 190, 24, ch, cm) + windHole(HOLE.inn.wind.at) + (wound ? seatIn('winder', HOLE.inn.wind.at, HOLE.inn.wind.s, HOLE.inn.wind.rot) : '');   // once wound, the clock key stays in its hole, low on the left, clear of the hands that tell the time
+        + C(180, 190, 28, 'url(#gGold)') + clockFace(180, 190, 24, ch, cm, wound) + windHole(HOLE.inn.wind.at) + (wound ? seatIn('winder', HOLE.inn.wind.at, HOLE.inn.wind.s, HOLE.inn.wind.rot) : '');   // once wound, the clock key stays in its hole, low on the left, clear of the hands that tell the time
       if (!done(st, 'stub')) s += item('stub', 106, 223, 1.15);   // the short stub on its saucer, as it is on the shelf; it goes with its saucer
       s += E(254, 246, 12, 3, '#0006') + P('M244 246c-4-18 2-30 10-30s14 12 10 30z', 'url(#gVase)') + P('M250 218c0-6 8-6 8 0', 'none', 'stroke="#1f4a4c" stroke-width="3"');
       // the hanging lantern, with no oil in it
@@ -1369,11 +1369,13 @@ const Scenes = (() => {
       return hiveScene(st, s);
     },
     right(st) {
-      // a slip of paper in a slot; pulled, it hangs out of the slot and curls
+      // a slip of paper in a slot, its tab pointing up; pulled the way it points, it stands up out of the slot, its foot
+      // still held in it, its top curling over towards you
       let s = bees(st, 'right') + R(146, 418, 68, 10, '#140a02', 'rx="3"') + R(146, 426, 68, 2, '#fff', 'opacity=".2"');
       if (!done(st, 'tab')) s += R(168, 404, 24, 18, '#efe2c4', 'rx="2"') + Ln(172, 410, 188, 410, '#8a7a5a', 1);
-      else s += '<g data-mv="card">' + shadow(182, 458, 40, 4, .45) + P('M150 422h60c2 12 0 22-4 32H154c-4-10-6-20-4-32z', '#efe2c4') + P('M150 422h60c2 12 0 22-4 32H154c-4-10-6-20-4-32z', '#000', 'filter="url(#fGrain)" opacity=".4"')
-        + [432, 442].map(y => Ln(158, y, 202, y, '#6a5a40', 1.4)).join('') + '</g>' + R(146, 418, 68, 6, '#140a02', 'rx="3"');
+      else s += '<g data-mv="card">' + P('M156 420c-2-8 6-14 6-40h60c0 26-8 32-6 40z', '#000', 'opacity=".22" filter="url(#fSoft)"')   // its shadow on the face, to one side
+        + P('M152 422c2-14 2-30-2-44h60c-4 14-4 30-2 44z', '#efe2c4') + P('M152 422c2-14 2-30-2-44h60c-4 14-4 30-2 44z', '#000', 'filter="url(#fGrain)" opacity=".4"')
+        + P('M150 378c8-6 52-6 60 0c-6 4-54 4-60 0z', '#d8c8a4') + [392, 404].map(y => Ln(158, y, 202, y, '#6a5a40', 1.4)).join('') + '</g>' + R(146, 418, 68, 6, '#140a02', 'rx="3"');
       return hiveScene(st, s);
     },
     back(st) {
@@ -2046,7 +2048,9 @@ const Scenes = (() => {
   // the brass sun on top of the orrery: down in its collar, sprung up on its rod, or gone
   function obsSun(st, x, y, r, up, mv) {
     if (mv && done(st, 'orrery') && !done(st, 'sunKey')) return '<g data-mv="sunUp">' + obsSun(st, x, y, r, up) + '</g>';   // it rises once the arms have gone round
-    if (done(st, 'sunKey')) return R(x - r * .1, y - up, r * .2, up, 'url(#gGold)') + E(x, y - up, r * .5, r * .2, '#6a4a10');
+    // the sun lifted off: the rod ends in a brass socket, a short collar seen a little from above, the keyed hole the sun's stem sat in
+    if (done(st, 'sunKey')) { const t = y - up; return R(x - r * .1, t, r * .2, up, 'url(#gGold)') + R(x - r * .45, t, r * .9, r * .28, 'url(#gGold)') + R(x - r * .45, t + r * .2, r * .9, r * .08, '#000', 'opacity=".3"') + E(x, t + r * .28, r * .45, r * .14, '#8a6420')
+      + E(x, t, r * .45, r * .14, 'url(#gGold)') + E(x, t, r * .45, r * .14, 'none', `stroke="#6a4a10" stroke-width="${f(r * .04)}"`) + E(x, t + r * .01, r * .2, r * .07, '#1a0e04') + R(x - r * .04, t - r * .1, r * .08, r * .08, '#1a0e04') + E(x - r * .22, t - r * .05, r * .1, r * .03, '#fff', 'opacity=".5"'); }
     const sy = done(st, 'orrery') ? y - up : y;
     let s = done(st, 'orrery') ? R(x - r * .1, sy, r * .2, up, 'url(#gGold)') : '';
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; s += P('M' + f(x + r * .8 * Math.cos(a - .25)) + ' ' + f(sy + r * .8 * Math.sin(a - .25)) + 'L' + f(x + r * 1.45 * Math.cos(a)) + ' ' + f(sy + r * 1.45 * Math.sin(a)) + 'L' + f(x + r * .8 * Math.cos(a + .25)) + ' ' + f(sy + r * .8 * Math.sin(a + .25)) + 'z', 'url(#gGold)', 'stroke="#6a4a10" stroke-width="' + f(r * .05) + '"'); }

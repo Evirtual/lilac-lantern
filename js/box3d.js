@@ -273,7 +273,7 @@ const Box3D = (() => {
       css(lidG, { 'transform-origin': `0 ${px(HINGE[1])} ${px(HINGE[2])}` });
       draw(st);
     }
-    function draw(s, sp) {   // sp: the box's drawings for this state, when they change
+    function draw(s, sp, wait = 0) {   // sp: the box's drawings for this state, when they change; wait: ms before what opened moves (the box coming back into view first)
       if (sp) spec = sp; st = s; if (!s) return;
       els.forEach(e => e.remove()); feet.forEach(f => f.el.remove());
       const lid0 = lidA; lidA = lidAngle(spec, s);
@@ -288,11 +288,11 @@ const Box3D = (() => {
       // what has just opened moves open: a drawer slides out along its rails, the lid swings up on its hinges
       const out = new Set(els.filter(e => e._p.drawer || e._p.door).map(e => e._p.drawer || e._p.door)), was = seen; seen = out;
       if (was && !still) {
-        for (const e of els) if (e._p.door && !was.has(e._p.door) && e._p.at) e.animate([0, .12, .25, .37, .5, .62, .75, .87, 1].map(fr => ({ transform: mat(e._p.at(fr)) })), { duration: 1300, delay: 520, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.3,1)' });   // after the bolt is drawn back
+        for (const e of els) if (e._p.door && !was.has(e._p.door) && e._p.at) e.animate([0, .12, .25, .37, .5, .62, .75, .87, 1].map(fr => ({ transform: mat(e._p.at(fr)) })), { duration: 1300, delay: 520 + wait, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.3,1)' });   // after the bolt is drawn back
         // its shading turns with it: the light falls on it as it is turned at each moment, not as it will end
-        for (const e of els) if (e._p.door && !was.has(e._p.door) && e._p.at && e._sh) e._sh.animate([0, .12, .25, .37, .5, .62, .75, .87, 1].map(fr => ({ opacity: shadeAt(theta + (e._p.at(fr).shade ?? e._shade)).toFixed(3) })), { duration: 1300, delay: 520, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.3,1)' });
-        for (const e of els) if (e._p.drawer && !was.has(e._p.drawer)) e.animate([{ transform: mat({ ...e._p, o: add(e._p.o, e._p.shut) }) }, { transform: mat(e._p) }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' });
-        if (!lid0 && lidA) lidG.animate([{ transform: 'none' }, { transform: `rotateX(${lidA.toFixed(1)}deg)` }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' });
+        for (const e of els) if (e._p.door && !was.has(e._p.door) && e._p.at && e._sh) e._sh.animate([0, .12, .25, .37, .5, .62, .75, .87, 1].map(fr => ({ opacity: shadeAt(theta + (e._p.at(fr).shade ?? e._shade)).toFixed(3) })), { duration: 1300, delay: 520 + wait, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.3,1)' });
+        for (const e of els) if (e._p.drawer && !was.has(e._p.drawer)) e.animate([{ transform: mat({ ...e._p, o: add(e._p.o, e._p.shut) }) }, { transform: mat(e._p) }], { duration: 700, delay: wait, fill: 'backwards', easing: 'cubic-bezier(.3,0,.2,1)' });
+        if (!lid0 && lidA) lidG.animate([{ transform: 'none' }, { transform: `rotateX(${lidA.toFixed(1)}deg)` }], { duration: 1100, delay: wait, fill: 'backwards', easing: 'cubic-bezier(.4,0,.2,1)' });
       }
       const had = new Set(feet.map(f => f.key)), first = !feet.length && !was;
       if (!still && !first) for (const e of els) if (e._p.with && !had.has(e._p.with)) e.animate([{ opacity: 0 }, { opacity: 0, offset: .85 }, { opacity: 1 }], { duration: 800 });

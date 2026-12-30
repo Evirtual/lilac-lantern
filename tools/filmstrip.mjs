@@ -5,7 +5,7 @@
 // and pictures taken from the tap until the game is still again. The last frame is checked against the still picture
 // of the new state (no jump at the end), and the strip shows the region the step acts on, zoomed.
 //
-//   node tools/filmstrip.mjs [--levels inn] [--steps wind,out] [--slow 12] [--frames 10] [--size 412x915] [--whole] [--out <folder>]
+//   node tools/filmstrip.mjs [--levels inn] [--steps wind,out] [--slow 12] [--frames 10] [--size 412x915] [--whole] [--hold ms] [--out <folder>]
 //
 // Writes <out>/film/<level>-<nn>-<step>.png (a strip: the frames, each with its time at full speed) and film.json:
 // per step, the animations seen (from the page's own list), how long, and whether the end matched the still picture.
@@ -42,6 +42,8 @@ async function film(lid, sid, n) {
     const st = E.step(L, sid), kind = st.kind;
     if (kind === 'combine') { run.held = st.items[0]; __ll.save(); __ll.goPlay(lid); return { kind, tap: { item: st.items[1] } }; }
     if (kind === 'solve') {
+      // reach the lock as a player does, from the view it is in (a box is drawn there first, so what the lock opens can move on the way back)
+      const from = L.spots.find(sp => sp.go === st.view); if (from) { run.view = from.view; __ll.save(); __ll.goPlay(lid); }
       const pz = st.pz, a = pz.answer; run.view = st.view;
       if (pz.type === 'keypad') { run.pz[sid] = { v: a.slice(0, -1) }; __ll.save(); __ll.goPlay(lid); return { kind, tap: { pz: a.at(-1), then: 'OK' } }; }
       if (pz.type === 'order') { run.pz[sid] = { v: a.slice(0, -1) }; __ll.save(); __ll.goPlay(lid); return { kind, tap: { pz: a.at(-1) } }; }
@@ -79,7 +81,7 @@ async function film(lid, sid, n) {
     const fl = await page.evaluate(() => [...document.querySelectorAll('.flyer')].map(f => (+getComputedStyle(f).opacity).toFixed(2)).join(' '));
     frames.push({ ms: Math.round((Date.now() - t0) / slow), fl, buf: await page.screenshot({ clip: box }) });
     const still = await page.evaluate(() => !__ll.busy && !document.getAnimations().some(a => a.playState === 'running' && a.effect && isFinite(a.effect.getComputedTiming().endTime)));
-    if (still && i > 2) break;
+    if (still && i > 2 && (Date.now() - t0) / slow >= (+o.hold || 0)) break;   // --hold ms: film on at least that long (a lock steps back after a pause)
   }
   await page.waitForTimeout(300);
   const last = await page.screenshot({ clip: box });

@@ -142,7 +142,7 @@ const Actions = (() => {
   };
   A.hive = { poke: Object.assign(poke([180, 300]), { pivot: [10, 40] }),
     // the slip drawn out of its slot by its tab, coming down out of it and curling
-    tab: { parts: { card: { origin: [180, 422], dur: 700, ease: 'cubic-bezier(.3,0,.2,1)', k: [[0, 'scaleY(.12)'], [.7, 'scaleY(1.05)'], [1, 'none']] } } },
+    tab: { parts: { card: { origin: [180, 420], dur: 650, ease: 'cubic-bezier(.3,0,.2,1)', k: [[0, 'scaleY(.4)'], [.7, 'scaleY(1.04)'], [1, 'none']] } } },
     // the honey plate slides away along its grooves into the slit, its end left in it
     slider: { ghost: { plate: { origin: [130, 270], dur: 800, ease: 'cubic-bezier(.4,0,.2,1)', clip: [126, 264, 104, 112], k: [[0, 'none'], [.12, 'translateX(-3px)'], [1, 'translateX(88px)']] } } } };
   A.compass = {
@@ -252,7 +252,10 @@ const Actions = (() => {
   const shut = (origin, dur = 260) => ({ origin, dur, ease: 'ease-in', k: [[0, 'none', 1], [.9, 'scaleY(.06)', 1], [1, 'scaleY(.04)', 0]] });
   const move = (origin, from, dur = 720) => ({ origin, dur, ease: 'cubic-bezier(.4,0,.3,1)', k: [[0, from], [.85, 'translateY(2px)'], [1, 'none']] });
   const OPENS = {
-    inn: { cushion: { parts: { cushionDown: move([108, 508], 'translate(41px,-146px) rotate(-6deg)', 760) } },
+    // wound, the clock whirs round from twelve to where it stops, a quarter past nine: the minute hand nine and a quarter
+    // times round, the hour hand on to nine, slowing as it stops
+    inn: { wind: { old: true, parts: { minHand: { origin: [180, 190], dur: 1900, ease: 'cubic-bezier(.4,0,.25,1)', k: [[0, 'rotate(-3330deg)'], [1, 'none']] }, hourHand: { origin: [180, 190], dur: 1900, ease: 'cubic-bezier(.4,0,.25,1)', k: [[0, 'rotate(-277.5deg)'], [1, 'none']] } } },
+      cushion: { parts: { cushionDown: move([108, 508], 'translate(41px,-146px) rotate(-6deg)', 760) } },
       caddy: { ghost: { caddyShut: shut([180, 214]) }, parts: { caddyLid: hinge([180, 214], 520, 60) } } },
     attic: { sheet: { ghost: { sheetOn: { origin: [180, 336], dur: 640, ease: 'ease-in', k: [[0, 'none', 1], [.55, 'translateY(110px) scaleY(.55)', 1], [1, 'translateY(196px) scaleY(.1)', 0]] } },
         parts: { sheetHeap: { origin: [180, 532], dur: 800, ease, k: [[0, 'scaleY(0)', 0], [.5, 'scaleY(0)', 0], [.62, 'scaleY(.3)', 1], [.85, 'scaleY(1.08)'], [1, 'none']] } } },
