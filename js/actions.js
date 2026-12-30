@@ -33,8 +33,8 @@ const Actions = (() => {
       // the iron ring: lowered over the hasp, its hook slid under the staple the padlock went through, and caught there; the
       // lid then comes up on its hinges with the ring on it (the open hatch draws the ring where it stopped)
       out: {
-        pivot: [27.4, 44], size: .5, dur: 1500, arrive: .35, contact: 1, then: 'stay',
-        keys: [{ t: 0, at: [178, 518] }, { t: .35, at: [178.5, 536] }, { t: .6, at: [181, 543] }, { t: .8, at: [181.7, 541.5] }, { t: 1, at: [181.7, 541] }],
+        pivot: [28.5, 43.6], size: .5, dur: 1500, arrive: .35, contact: 1, then: 'stay',
+        keys: [{ t: 0, at: [178, 518] }, { t: .35, at: [178.5, 536] }, { t: .6, at: [181, 543] }, { t: .8, at: [182.25, 541.3] }, { t: 1, at: [182.25, 540.8] }],
       },
       // the wet rag wiped along the row of blobs in short strokes, left to right; the grime comes away behind it, so the blobs
       // come up one by one, in the order they are read

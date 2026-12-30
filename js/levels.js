@@ -657,7 +657,7 @@ const LevelData = [
       // the workbench
       { id: 'gears', view: 'bench', hit: [36, 196, 150, 112], sayAfter: { gears: 'The gears, freed now, wet with oil' } },
       { id: 'lampB', view: 'bench', hit: [236, 118, 96, 150], say: 'A bench lamp, bent low over the work' },
-      { id: 'loupeSpot', view: 'bench', hit: [218, 294, 80, 56], glint: [244, 312] },
+      { id: 'loupeSpot', view: 'bench', hit: [218, 294, 80, 56], glint: [252, 334] },
       { id: 'tray', view: 'bench', hit: [26, 334, 136, 47], say: 'Tiny screws, sorted by size' },
       { id: 'drawerSpot', view: 'bench', hit: [104, 404, 152, 70], go: 'drawer', goAfter: 'gears', say: 'A drawer under the bench. It won\u2019t budge' },
       { id: 'pendSpot', view: 'drawer', hit: [80, 130, 200, 72], showAfter: 'drawer', glint: [180, 167] },
