@@ -256,7 +256,10 @@ const capAt = {};
 // its key: what the measure depends on: the width the words have (the caption's own, or less where the room has less beside
 // it), font and spacing; the same whether the room is shown or not (free: the room's width from the caption's left on)
 const capKey = (L, cs, free = Infinity) => [L.id, Math.min(parseFloat(cs.maxWidth) || 1e9, free).toFixed(1), cs.font, cs.letterSpacing].join('|');
-const capFree = c => (c.offsetParent ? c.offsetParent.clientWidth - c.offsetLeft : Infinity);
+// the caption stands centred, as wide as its words: so the room is measured from its middle, either side, not from its left
+// edge (which moves with what it says: an empty caption gave a narrow key, and the first turn of a box measured it all again)
+const capFree = c => { const p = c.offsetParent; if (!p) return Infinity; const ps = getComputedStyle(p), mid = c.offsetLeft + c.offsetWidth / 2;
+  return 2 * Math.min(mid - parseFloat(ps.paddingLeft || 0), p.clientWidth - parseFloat(ps.paddingRight || 0) - mid); };
 function capMeasure(L, cs, at) {   // at: the caption, to measure beside it in the room; none: in the page, at the caption's own width
   const t = [L.intro, 'Turn the wheels. When they are right, it opens by itself', 'It won\u2019t open yet. Find its clue first', 'Nothing gives yet. Find its clue first', 'Too dark to see. Bring the light closer'],
     walk = o => { if (o && typeof o === 'object') for (const [k, x] of Object.entries(o)) typeof x === 'string' ? /^(say|locked|text|later|name)$/.test(k) && t.push(x) : walk(x); };
@@ -624,7 +627,7 @@ function goPlay(id) {
   const run = RUN();
   // the blurred room without its filters (grain, wood, cloth, soft shadows): under a 28px blur at 38% light they cannot be
   // seen, and drawing them at the phone's full resolution made the first close-up's long frame (raster)
-  { const bd = bdLayers(); bd._t.innerHTML = ownIds(thumbSvg(L, 'bd').replace(/\sfilter="url\(#[^"]+\)"/g, ''), 'bdT'); bd._r.innerHTML = ''; bd._run = 0; bdShow(false); }
+  { const bd = bdLayers(); bd._t.innerHTML = ownIds(thumbSvg(L, 'bd').replace(/\sfilter="url\(#[^"]+\)"/g, ''), 'bdT'); bdRunDrop(bd); bdShow(false); }
   show('play');
   beam = { x: 180, y: 300 };
   drawAll();
@@ -638,21 +641,25 @@ const isWall = v => LV().walls.includes(v);
 let tuneAt = null;   // the music box's tune plays as you come to look through its glass, not again while you stay
 // the room's picture now; with a box in 3D, the room under it and what you tap (in #scene), and the light and the glints
 // that go over the box
-// the backdrop holds both its drawings, each built once: the level's blurred room, and a box's room run on round the picture.
-// The one not shown is left out of drawing, its styles and layout kept (bdShow), so going into a close-up and back does not build and style them anew
-// (some 1500 elements: a long frame on a phone). The room run on comes first, so it is the backdrop's first picture
+// the backdrop holds its drawings, each built once: the level's blurred room, and a box's room run on round the picture,
+// one for each wall of the box (bd._rs, by wall and what is done; bd._r: the one for the wall now). The blurred one, when not
+// shown, is left out of drawing, its styles and layout kept (bdShow); the walls' rooms each lie on a layer of their own,
+// drawn at opacity 0. So going into a close-up and back, or turning the box, builds and styles nothing anew (some 1500
+// elements, or a whole room: a long frame on a phone). The rooms run on come first, the blurred one last
 function bdLayers() {
   const bd = $('backdrop');
-  if (!bd._t) { bd.innerHTML = '<div class="bdl"></div><div class="bdl"></div>'; [bd._r, bd._t] = bd.children; }
+  if (!bd._t) { bd.innerHTML = '<div class="bdl bt"></div>'; bd._t = bd.firstChild; bd._r = null; bd._rs = new Map(); }
   return bd;
 }
+function bdRunDrop(bd, keep) { for (const [k, l] of bd._rs) if (!keep || !keep(k)) { l.remove(); bd._rs.delete(k); } if (bd._r && !bd._r.isConnected) bd._r = null; }
 // both stay in the page, so each drawing's own ids (its gradients, patterns, clips) get a prefix: what the picture and the box
 // point to never finds the backdrop's copies, which may be drawn differently (the thumbnail's)
 const ownIds = (svg, p) => { const ids = [...new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]))]; if (!ids.length) return svg;
   const re = new RegExp('(url\\(#|href="#|\\bid=")(' + ids.map(i => i.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?=[")])', 'g'); return svg.replace(re, '$1' + p + '$2'); };
 // the one not shown is left out of the drawing altogether (content-visibility: its styles and layout are kept, so showing
   // it again builds nothing; at opacity 0 alone it was still drawn: on the phone, the first close-up's long frame was raster)
-function bdShow(run) { const bd = bdLayers(); for (const [l, on] of [[bd._r, run], [bd._t, !run]]) { l.style.opacity = on ? '' : 0; l.style.contentVisibility = on ? '' : 'hidden'; } }
+function bdShow(run) { const bd = bdLayers(); bd._t.style.opacity = run ? 0 : ''; bd._t.style.contentVisibility = run ? 'hidden' : '';
+  for (const l of bd._rs.values()) l.style.opacity = run && l === bd._r ? '' : 0; }   // the walls' rooms: drawn already, on layers of their own (fit.css): showing another changes its opacity only
 // a box's room runs on round the picture on a wide screen: where the blurred backdrop would be, the same wall and
 // table, lined up with the picture and mirrored at its sides (no seam)
 function backRun() {
@@ -660,19 +667,43 @@ function backRun() {
   const L = LV(), run = RUN();
   const on = !!(L.type === 'boxes' && L.walls.includes(run.view) && ($('stage').getBoundingClientRect().width < innerWidth - 1 || document.body.classList.contains('bars')));
   bd.classList.toggle('run', on); document.body.classList.toggle('runon', on);
-  bdShow(on); if (!on) return;
+  if (!on) { bdShow(false); return; }
+  const now = bdKey(L, run, run.view); bdRunDrop(bd, k => { const [a, , c] = k.split('|'), [x, , z] = now.split('|'); return a === x && c === z; });   // what is done changed: drawn again
+  bd._r = bd._rs.get(now) || bdRoom(bd, L, run, run.view); bdShow(true);
   const r = $('scene').getBoundingClientRect(), vw = $('view').getBoundingClientRect(); if (!r.width) return;
   bd.style.setProperty('--vt', vw.top.toFixed(1) + 'px'); bd.style.setProperty('--vb', vw.bottom.toFixed(1) + 'px');   // the view's own fades, top and foot, carry on at the sides
-  const k = r.width / vb[2], x0 = vb[0] - r.left / k, y0 = vb[1] - r.top / k, key = [L.id, run.view, Object.keys(run.done).length].join();
-  const box = [x0, y0, innerWidth / k, innerHeight / k].map(n => +n.toFixed(2)).join(' ');
-  if (bd._run !== key) {
-    bd._run = key;
-    // the same room as the picture, drawn the same way (a thumbnail's simpler drawing would show a step where they meet);
-    // without what is tapped or glints on the box, which the picture covers here anyway. What lies over the box is a
-    // layer of its own in the picture (its glow screens onto nothing there): kept apart here too, or the light differs
-    const { m, over } = roomNow(L, run), room = (m.s + `<g style="isolation:isolate">${over}</g>`).replace(/<path class="(hit|glint)"[^>]*\/>/g, '').replace(/\bbx(Room\d*|Tile)\b/g, 'bk$1');
-    bd._r.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true">${room}</svg>`;
-  } else bd._r.firstChild.setAttribute('viewBox', box);
+  const k = r.width / vb[2], x0 = vb[0] - r.left / k, y0 = vb[1] - r.top / k;
+  bd._box = [x0, y0, innerWidth / k, innerHeight / k].map(n => +n.toFixed(2)).join(' ');
+  for (const q of bd._rs.values()) if (q.firstChild.getAttribute('viewBox') !== bd._box) q.firstChild.setAttribute('viewBox', bd._box);   // all framed alike: a turn only shows another
+  bdAhead();
+}
+const bdKey = (L, run, view) => [L.id, view, Object.keys(run.done).length].join('|');
+// a wall's room run on: the same room as the picture, drawn the same way (a thumbnail's simpler drawing would show a step
+// where they meet); without what is tapped or glints on the box, which the picture covers here anyway. What lies over the box
+// is a layer of its own in the picture (its glow screens onto nothing there): kept apart here too, or the light differs
+function bdRoom(bd, L, run, view) {
+  const { m, over } = roomNow(L, view === run.view ? run : { ...run, view }), room = (m.s + `<g style="isolation:isolate">${over}</g>`).replace(/<path class="(hit|glint)"[^>]*\/>/g, '').replace(/\bbx(Room\d*|Tile)\b/g, 'bk$1');
+  const l = document.createElement('div'); l.className = 'bdl rn';
+  l.innerHTML = `<svg viewBox="${bd._box || '0 0 360 640'}" preserveAspectRatio="none" aria-hidden="true">${room}</svg>`;
+  bd._t.before(l); bd._rs.set(bdKey(L, run, view), l); return l;
+}
+// the walls a turn comes to, built ahead while nothing moves (one in each quiet moment), and drawn unseen at opacity 0,
+// so they are styled, laid out and drawn already: a turn then only shows another (before, the end of each turn built and styled the next
+// wall's room in its last frame, a long frame on a phone)
+let bdIdle = 0;
+function bdAhead() {
+  if (bdIdle) return;
+  const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 20 }), 300));
+  bdIdle = ric(dl => {
+    bdIdle = 0; const bd = $('backdrop');
+    if (document.body.dataset.screen !== 'play' || !bd.classList.contains('run') || document.hidden || !S.cur) return;
+    if (busy || bxDrag || performance.now() - capTouch < 600 || dl.timeRemaining() < 15) { setTimeout(bdAhead, 250); return; }
+    const L = LV(), run = RUN(), i = L.walls.indexOf(run.view); if (i < 0) return;
+    const w = [L.walls[(i + 1) % 4], L.walls[(i + 3) % 4], L.walls[(i + 2) % 4]].find(v => !bd._rs.has(bdKey(L, run, v)));
+    if (!w) return;
+    bdRoom(bd, L, run, w).style.opacity = 0;   // styled, laid out and drawn unseen (the next frame)
+    requestAnimationFrame(() => requestAnimationFrame(bdAhead));
+  });
 }
 function roomNow(L, run) {
   const live = boxLive(L, run.view), m = sceneMarkup(L, run, run.view, { live }); let over = '';
