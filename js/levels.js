@@ -237,8 +237,8 @@ const LevelData = [
       { id: 'pane', view: 'berth', hit: [62, 156, 236, 140], say: 'Dark fields rush past. Rain on the glass' },
       { id: 'tray', view: 'berth', hit: [112, 296, 136, 47], sayAfter: { tray: 'The little table, folded down' } },
       { id: 'bitSpot', view: 'berth', hit: [130, 324, 100, 44], showAfter: 'tray', glint: [180, 345] },
-      { id: 'pillow', view: 'berth', hit: [28, 368, 104, 47], say: 'A flat pillow', moved: { after: 'pillow', hit: [236, 367, 100, 47] } },
-      { id: 'ticketSpot', view: 'berth', hit: [40, 374, 72, 47], showAfter: 'pillow', glint: [76, 398] },
+      { id: 'pillow', view: 'berth', hit: [28, 354, 108, 47], say: 'A flat pillow', moved: { after: 'pillow', hit: [230, 354, 108, 47] } },
+      { id: 'ticketSpot', view: 'berth', hit: [36, 358, 80, 47], showAfter: 'pillow', glint: [76, 380] },
       { id: 'blanket', view: 'berth', hit: [140, 414, 200, 50], say: 'A scratchy blanket. Nothing under it' },
       { id: 'handleSpot', view: 'case', hit: [110, 414, 140, 52], showAfter: 'caseDial', glint: [180, 440] },
       // the washbasin wall
@@ -787,7 +787,7 @@ const LevelData = [
       // the keeper's desk, under a bare plaster wall
       { id: 'plaster', view: 'desk', hit: [36, 128, 200, 160], say: 'A bare white wall, plastered smooth', sayAfter: { shine: 'The card threw 4 1 7 3 on this wall, in dots of light' } },
       { id: 'lampSpot', view: 'desk', hit: [256, 262, 70, 72], glint: [291, 296] },
-      { id: 'logbook', view: 'desk', hit: [48, 330, 150, 48], say: 'The log: FOG AGAIN. THE LIGHT MUST NOT GO OUT' },
+      { id: 'logbook', view: 'desk', hit: [48, 300, 150, 42], say: 'The log: FOG AGAIN. THE LIGHT MUST NOT GO OUT' },
       { id: 'chair', view: 'desk', hit: [216, 346, 108, 166], say: 'The keeper\u2019s chair, worn smooth' },
       // the stove corner
       { id: 'sconceS', view: 'stove', hit: [30, 150, 72, 92], sayAfter: { stoveLamp: 'The wall lamp burns, steady and warm' } },
@@ -852,15 +852,15 @@ const LevelData = [
     spots: [
       // the telescope, under the dome
       { id: 'wheel', view: 'scope', hit: [20, 246, 96, 96], sayAfter: { dome: 'The dome wheel, its crank still in it. The slit is open' } },
-      { id: 'scope', view: 'scope', hit: [166, 222, 126, 164], go: 'eyepiece', goAfter: 'dome', say: 'A brass telescope, aimed at the shut dome' },
+      { id: 'scope', view: 'scope', hit: [118, 176, 154, 244], go: 'eyepiece', goAfter: 'dome', say: 'A brass telescope, aimed at the shut dome' },
       { id: 'blur', view: 'eyepiece', hit: [40, 180, 280, 280], hideAfter: 'focus', say: 'All a blur. The focus knob is missing' },
       { id: 'stool', view: 'scope', hit: [40, 420, 92, 90], say: 'An observer\u2019s stool, worn smooth' },
       { id: 'logbook', view: 'scope', hit: [236, 430, 104, 70], say: 'A logbook: CLOUDY. CLOUDY. CLEAR AT LAST' },
       // the desk
       { id: 'chartSpot', view: 'desk', hit: [34, 114, 172, 200], go: 'chart', goAfter: 'lampUp', say: 'A star chart, in the shadow. Too dark to make out' },
-      { id: 'caseSpot', view: 'desk', hit: [224, 272, 112, 74], go: 'case' },
+      { id: 'caseSpot', view: 'desk', hit: [208, 272, 110, 74], go: 'case' },
       { id: 'armSpot', view: 'desk', hit: [56, 384, 128, 50], glint: [118, 406] },
-      { id: 'lampD', view: 'desk', hit: [238, 150, 90, 110], sayAfter: { lampUp: 'The desk lamp, turned up bright' } },
+      { id: 'lampD', view: 'desk', hit: [290, 150, 70, 110], sayAfter: { lampUp: 'The desk lamp, turned up bright' } },
       // the star chart, close
       { id: 'figures', view: 'chart', hit: [30, 150, 300, 340], say: 'Three figures in stars: a cup, a crown, a crescent' },
       // the instrument case, close

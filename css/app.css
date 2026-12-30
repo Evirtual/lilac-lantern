@@ -52,6 +52,10 @@ body[data-screen=home],body[data-screen=levels]{--appw:100vw}   /* the rooms, an
 .door b,.door p,.door .num,.door .arch,.arch .shade{--k:inherit}.door .arch,.arch svg{--px:inherit}
 .arch{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#000;transform:translateZ(0)}
 .arch svg{position:absolute;inset:0;width:100%;height:100%;will-change:transform;transform:translateX(calc(var(--px) * 1.6px)) scale(1.16)}
+/* each kind framed on its own: the inn: its window, calm wall under the title, the caddy left out rather than cut; the box whole between the title and its words */
+.door[data-type=rooms] .arch svg{transform:translateX(calc(var(--px) * 1.6px + 8%)) translateY(10%) scale(1.3)}
+@media (min-aspect-ratio:13/25){.door[data-type=rooms] .arch svg{transform:translateX(calc(var(--px) * 1.6px + 11%)) translateY(24%) scale(1.5)}}   /* a wider, shorter card: closer still, so the rod stays under the words and the caddy out */
+.door[data-type=boxes] .arch svg{transform:translateX(calc(var(--px) * 1.6px)) translateY(-21%) scale(.94)}
 .arch:after{content:"";position:absolute;inset:0;background:linear-gradient(#120b1ae6,#120b1a00 calc(var(--top) + 110px)),linear-gradient(#120b1a00 42%,#120b1ae0 74%,#120b1a 92%)}
 .arch .shade{position:absolute;inset:0;z-index:3;background:#0a0612;opacity:calc(var(--k) * .55);pointer-events:none}
 .door b,.door p,.door .num{will-change:transform,opacity;opacity:calc(1 - var(--k) * .7);transform:translateY(calc(var(--k) * 10px))}
