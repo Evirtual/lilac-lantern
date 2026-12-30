@@ -443,7 +443,7 @@ const LevelData = [
     spots: [
       // the easel
       { id: 'sheet', view: 'easel', hit: [84, 136, 192, 200], say: 'A house at dusk. Some of its windows glow' },
-      { id: 'ragSpot', view: 'easel', hit: [98, 329, 68, 47], glint: [132, 352] },
+      { id: 'ragSpot', view: 'easel', hit: [98, 334, 68, 68], glint: [132, 356] },
       { id: 'stool', view: 'easel', hit: [10, 394, 90, 110], say: 'A stool, spattered with every colour' },
       { id: 'brushes', view: 'easel', hit: [262, 364, 86, 150], say: 'Brushes in a jar. Stiff with paint' },
       // the paint shelf

@@ -519,23 +519,23 @@ const Scenes = (() => {
   // the rag hung over the easel's ledge (its top face y 334-340, its front 340-350; the left front leg runs down behind it):
   // the top lies on the ledge and bends over its front edge, the rest hangs in loose folds to an uneven hem, one corner longer;
   // its shadow on the ledge and on the leg. Paint smeared along the folds
-  function easelRag(v) {
-    const c = '#d6c6a0', d = '#8a7850', l = '#efe2c0', B = v === 'B';
-    const hem = B ? 'M100 342C99 352 101 360 99 368Q105 372 111 368.6Q117 375 124 371.6Q131 379 138 377Q144 385 150 387Q154 401 158.6 398.6Q160.4 380 162 362C162 352 160 347 161 342z'
-      : 'M104 342C102 352 106 364 103 377Q108 383 113 378.4Q118 386 124 380.4Q130 387.6 137 381.4Q143 386.4 148 380.6Q153 396 160.4 393.4Q158 378 161 364C161 354 159 348 160 342z';
-    const folds = B ? [[112, 116, 369], [128, 134, 376], [145, 152, 390]] : [[113, 113, 378], [124, 124, 381], [137, 137, 382], [148, 150, 384]];
-    let s = E(132, 334.6, 32, 1.8, '#000', 'opacity=".3"') + P(B ? 'M161 341q5 1 5 5t-5 4z' : 'M160 341q5 1 5 5t-5 4z', '#000', 'opacity=".2"')   // its shadow on the ledge, top and front
-      + P(B ? 'M110 398c2 4 4 10 3 16l5-1c0-6-1-11-4-16z' : 'M111 392c2 4 3 9 2 14l5-1c0-5-1-9-4-14z', '#000', 'opacity=".2"');   // and on the leg under the hem
-    s += P(hem, c) + folds.map(([x0, x1, y1]) => P(`M${x0 - 2.4} 343C${x0 - 3} 355 ${x1 + 1} 366 ${x1 - 1.6} ${y1}L${x1 + 2.4} ${y1 + 1}C${x1 + 4} 366 ${x0 + 1} 355 ${x0 + 2.4} 343z`, d, 'opacity=".42"')).join('')
-      + folds.map(([x0, x1, y1]) => P(`M${x0 + 5} 343C${x0 + 5} 356 ${x1 + 7} 366 ${x1 + 5.6} ${y1 - 3}`, 'none', `stroke="${l}" stroke-width="1.6" stroke-linecap="round" opacity=".55"`)).join('')
-      // paint, smeared along the folds
-      + P(B ? 'M119 350q3-2 4 1l2 13q0 3-3 2l-4-12q-1-3 1-4z' : 'M120 349q3-2 4 1l1 14q0 3-3 2l-3-13q-1-3 1-4z', '#d83a2a', 'opacity=".6"')
-      + P(B ? 'M139 356q3-1 4 2l3 14q0 3-3 2l-5-13q-1-4 1-5z' : 'M141 353q3-1 4 2l1 15q0 3-3 2l-3-14q-1-4 1-5z', '#3a6ad8', 'opacity=".55"')
-      + E(B ? 128 : 131, B ? 364 : 368, 2, 3.4, '#e6b030', 'opacity=".6"')
-      // the roll over the front edge, lit, and the part lying on top of the ledge, bunched
-      + P(B ? 'M99 336Q130 332.6 162 336Q163.4 341 161 343.6Q130 340.4 100 343.6Q97.6 340 99 336z' : 'M103 336Q131 333 161 336Q162.4 341 160 343Q131 340 104 343Q101.6 340 103 336z', l)
-      + P(B ? 'M100 337Q103 328 112 330Q118 326 126 329.5Q134 327 142 330Q152 328.6 158 333L161 337z' : 'M104 337Q106 331 114 331.4Q122 329.6 130 331Q140 329 148 330.8Q156 330.4 160 335L160 337z', c)
-      + P(B ? 'M108 334q6-3 12-1M128 332q6-2 12 0M146 333q5-2 9 0' : 'M110 335q6-2.4 12-1M132 333.6q6-2 12 0', 'none', `stroke="${d}" stroke-width=".9" opacity=".6"`);
+  function easelRag() {
+    const c = '#d6c6a0', d = '#8a7850', l = '#efe2c0';
+    const hem = 'M100 341C99 352 101 360 99 368Q105 372 111 368.6Q117 375 124 371.6Q131 379 138 377Q144 385 150 387Q154 401 158.6 398.6Q160.4 380 162 362C162 352 160 347 161 341z';
+    const folds = [[112, 116, 369], [128, 134, 376], [145, 152, 390]];
+    let s = E(132, 334.6, 32, 1.8, '#000', 'opacity=".3"') + P('M161 341q5 1 5 5t-5 4z', '#000', 'opacity=".2"')   // its shadow on the ledge, top and front
+      + P('M110 398c2 4 4 10 3 16l5-1c0-6-1-11-4-16z', '#000', 'opacity=".2"');   // and on the leg under the hem
+    // the part lying on top of the ledge, bunched; the roll over the front edge, lit from above and shading into the hanging part
+    s += P('M100 337Q103 328 112 330Q118 326 126 329.5Q134 327 142 330Q152 328.6 158 333L161 337z', c)
+      + P('M99 336Q130 332.6 162 336Q163.4 340 161 342Q150 340.6 140 342.4Q128 340.4 116 342.6Q108 340.8 100 342.2Q97.6 340 99 336z', c)
+      + P('M99.4 336Q130 332.6 161.6 336Q162 337.6 161.4 338.6Q130 335.6 99.8 338.8Q99 337.6 99.4 336z', l, 'opacity=".8"')
+      + P(hem, c)
+      // folds run from the top, over the roll and down the hanging part, so it reads as one cloth
+      + folds.map(([x0, x1, y1]) => P(`M${x0 - 2.6} 331C${x0 - 3} 350 ${x1 + 1} 366 ${x1 - 1.6} ${y1}L${x1 + 2.4} ${y1 + 1}C${x1 + 4} 366 ${x0 + 1} 350 ${x0 + 1.6} 331z`, d, 'opacity=".38"')).join('')
+      + folds.map(([x0, x1, y1]) => P(`M${x0 + 5} 334C${x0 + 5} 352 ${x1 + 7} 366 ${x1 + 5.6} ${y1 - 3}`, 'none', `stroke="${l}" stroke-width="1.6" stroke-linecap="round" opacity=".5"`)).join('')
+      // paint, smeared across the folds and fading out at both ends
+      + P('M115 345Q121 357 132 367', 'none', 'stroke="url(#gSmR)" stroke-width="4.4"') + P('M137 350Q145 362 151 378', 'none', 'stroke="url(#gSmB)" stroke-width="3.8"') + P('M122 358Q127 364 128 373', 'none', 'stroke="url(#gSmY)" stroke-width="3.2"')
+      + P('M108 333.4q6-2.4 12-1M128 332q6-2 12 0M146 333q5-2 9 0', 'none', `stroke="${d}" stroke-width=".9" opacity=".6"`);
     return s;
   }
   const shopLamp = (x, y, s = 1, col = '#2e2a26') => `<g transform="translate(${x} ${y}) scale(${s})">` + P('M-6 -30c0-9 12-9 12 0', 'none', `stroke="${col}" stroke-width="2"`) + P('M-14 -30h28l-5 8h-18z', col) + R(-13, -22, 26, 34, '#a8c4c8', 'rx="4" opacity=".3"')
@@ -1172,7 +1172,7 @@ const Scenes = (() => {
       // the ledge: a tray on the front legs, its top and its front
       s += R(70, 334, 220, 6, '#b07a48') + R(70, 340, 220, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(70, 350, 220, 4, '#0006') + R(70, 334, 220, 1.5, '#e8c89a', 'opacity=".5"');
       // the rag, hung over the front of the ledge
-      if (!done(st, 'rag')) s += easelRag(typeof window !== 'undefined' && window.__ragV === 'B' ? 'B' : 'A');
+      if (!done(st, 'rag')) s += easelRag();
       // the stool, spattered
       s += shadow(54, 502, 42, 6) + Ln(54, 410, 54, 490, '#4a2c16', 5) + Ln(24, 410, 16, 500, '#5a361d', 5) + Ln(84, 410, 92, 502, '#5a361d', 5) + Ln(22, 466, 88, 466, '#5a361d', 3)
         + E(54, 410, 40, 7, '#4a2c16') + E(54, 406, 40, 9, 'url(#gWoodLt)') + [['red', 42, 404], ['blue', 66, 408], ['yellow', 52, 402]].map(([c, x, y]) => E(x, y, 3.4, 1.6, paint[c], 'opacity=".85"')).join('');
