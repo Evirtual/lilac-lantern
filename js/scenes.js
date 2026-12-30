@@ -516,6 +516,28 @@ const Scenes = (() => {
   const pendant = (x, on) => E(x, 87, 7, 2.5, '#2a2620') + Ln(x, 86, x, 70 + 2, '#1a1a1a', 2) + R(x - 4, 66, 8, 6, '#2a2620', 'rx="1"') + P(`M${x - 22} 92c0-14 10-22 22-22s22 8 22 22z`, '#2e4a40') + P(`M${x - 18} 88c2-8 8-13 14-14`, 'none', 'stroke="#fff" stroke-opacity=".18" stroke-width="2"') + E(x, 92, 22, 4, on ? '#fff3c8' : '#3a3a30') + (on ? glow(x, 100, 190, 'Warm', 1) : '');
   const shopLight = st => powered(st) ? R(0, 0, W, H, '#ffcf7a', 'opacity=".06" style="mix-blend-mode:screen" pointer-events="none"') : R(0, 0, W, H, '#0a1418', 'opacity=".3" pointer-events="none"');
   // a lantern for the shelves: ring handle, brass top, glass with a wick, a base
+  // the rag hung over the easel's ledge (its top face y 334-340, its front 340-350; the left front leg runs down behind it):
+  // the top lies on the ledge and bends over its front edge, the rest hangs in loose folds to an uneven hem, one corner longer;
+  // its shadow on the ledge and on the leg. Paint smeared along the folds
+  function easelRag(v) {
+    const c = '#d6c6a0', d = '#8a7850', l = '#efe2c0', B = v === 'B';
+    const hem = B ? 'M100 342C99 352 101 360 99 368Q105 372 111 368.6Q117 375 124 371.6Q131 379 138 377Q144 385 150 387Q154 401 158.6 398.6Q160.4 380 162 362C162 352 160 347 161 342z'
+      : 'M104 342C102 352 106 364 103 377Q108 383 113 378.4Q118 386 124 380.4Q130 387.6 137 381.4Q143 386.4 148 380.6Q153 396 160.4 393.4Q158 378 161 364C161 354 159 348 160 342z';
+    const folds = B ? [[112, 116, 369], [128, 134, 376], [145, 152, 390]] : [[113, 113, 378], [124, 124, 381], [137, 137, 382], [148, 150, 384]];
+    let s = E(132, 334.6, 32, 1.8, '#000', 'opacity=".3"') + P(B ? 'M161 341q5 1 5 5t-5 4z' : 'M160 341q5 1 5 5t-5 4z', '#000', 'opacity=".2"')   // its shadow on the ledge, top and front
+      + P(B ? 'M110 398c2 4 4 10 3 16l5-1c0-6-1-11-4-16z' : 'M111 392c2 4 3 9 2 14l5-1c0-5-1-9-4-14z', '#000', 'opacity=".2"');   // and on the leg under the hem
+    s += P(hem, c) + folds.map(([x0, x1, y1]) => P(`M${x0 - 2.4} 343C${x0 - 3} 355 ${x1 + 1} 366 ${x1 - 1.6} ${y1}L${x1 + 2.4} ${y1 + 1}C${x1 + 4} 366 ${x0 + 1} 355 ${x0 + 2.4} 343z`, d, 'opacity=".42"')).join('')
+      + folds.map(([x0, x1, y1]) => P(`M${x0 + 5} 343C${x0 + 5} 356 ${x1 + 7} 366 ${x1 + 5.6} ${y1 - 3}`, 'none', `stroke="${l}" stroke-width="1.6" stroke-linecap="round" opacity=".55"`)).join('')
+      // paint, smeared along the folds
+      + P(B ? 'M119 350q3-2 4 1l2 13q0 3-3 2l-4-12q-1-3 1-4z' : 'M120 349q3-2 4 1l1 14q0 3-3 2l-3-13q-1-3 1-4z', '#d83a2a', 'opacity=".6"')
+      + P(B ? 'M139 356q3-1 4 2l3 14q0 3-3 2l-5-13q-1-4 1-5z' : 'M141 353q3-1 4 2l1 15q0 3-3 2l-3-14q-1-4 1-5z', '#3a6ad8', 'opacity=".55"')
+      + E(B ? 128 : 131, B ? 364 : 368, 2, 3.4, '#e6b030', 'opacity=".6"')
+      // the roll over the front edge, lit, and the part lying on top of the ledge, bunched
+      + P(B ? 'M99 336Q130 332.6 162 336Q163.4 341 161 343.6Q130 340.4 100 343.6Q97.6 340 99 336z' : 'M103 336Q131 333 161 336Q162.4 341 160 343Q131 340 104 343Q101.6 340 103 336z', l)
+      + P(B ? 'M100 337Q103 328 112 330Q118 326 126 329.5Q134 327 142 330Q152 328.6 158 333L161 337z' : 'M104 337Q106 331 114 331.4Q122 329.6 130 331Q140 329 148 330.8Q156 330.4 160 335L160 337z', c)
+      + P(B ? 'M108 334q6-3 12-1M128 332q6-2 12 0M146 333q5-2 9 0' : 'M110 335q6-2.4 12-1M132 333.6q6-2 12 0', 'none', `stroke="${d}" stroke-width=".9" opacity=".6"`);
+    return s;
+  }
   const shopLamp = (x, y, s = 1, col = '#2e2a26') => `<g transform="translate(${x} ${y}) scale(${s})">` + P('M-6 -30c0-9 12-9 12 0', 'none', `stroke="${col}" stroke-width="2"`) + P('M-14 -30h28l-5 8h-18z', col) + R(-13, -22, 26, 34, '#a8c4c8', 'rx="4" opacity=".3"')
     + R(-2, 2, 4, 8, '#e8e0cc', 'opacity=".7"') + P('M-13 -22v34M13 -22v34', 'none', `stroke="${col}" stroke-width="2.4"`) + R(-16, 12, 32, 10, col, 'rx="3"') + R(-13, -22, 26, 34, 'url(#gGlass)', 'rx="4"') + '</g>';
   // a small bracket under a wall shelf
@@ -1148,7 +1170,7 @@ const Scenes = (() => {
       // the ledge: a tray on the front legs, its top and its front
       s += R(70, 334, 220, 6, '#b07a48') + R(70, 340, 220, 10, 'url(#gWoodLt)', 'filter="url(#fWood)"') + R(70, 350, 220, 4, '#0006') + R(70, 334, 220, 1.5, '#e8c89a', 'opacity=".5"');
       // the rag, hung over the front of the ledge
-      if (!done(st, 'rag')) s += item('rag', 132, 350, 1.5, -6);   // the same crumpled cloth as on the shelf
+      if (!done(st, 'rag')) s += easelRag(typeof window !== 'undefined' && window.__ragV === 'B' ? 'B' : 'A');
       // the stool, spattered
       s += shadow(54, 502, 42, 6) + Ln(54, 410, 54, 490, '#4a2c16', 5) + Ln(24, 410, 16, 500, '#5a361d', 5) + Ln(84, 410, 92, 502, '#5a361d', 5) + Ln(22, 466, 88, 466, '#5a361d', 3)
         + E(54, 410, 40, 7, '#4a2c16') + E(54, 406, 40, 9, 'url(#gWoodLt)') + [['red', 42, 404], ['blue', 66, 408], ['yellow', 52, 402]].map(([c, x, y]) => E(x, y, 3.4, 1.6, paint[c], 'opacity=".85"')).join('');
@@ -2371,7 +2393,7 @@ const Scenes = (() => {
     if (!fn) return R(0, 0, W, H, '#111');
     let s = fn({ ...st, L, v: id });
     const side = L.walls.indexOf(id), b3 = side >= 0 && box3d(L);
-    if (b3) { const sp = boxSplit(s); if (sp) s = runOn(sp.under, st) + '<!--box-->' + (st.live ? '' : Box3D.flat(box3full(L, st), { ...st, L }, Box3D.rest(side), st.thumb ? `bxt${st.tid || ''}_` : 'bxs')) + (st.thumb ? sp.over : sp.over.replace('<rect x="0" y="0" width="360" height="640" fill="url(#gVig)"', '<rect x="-1080" y="0" width="2520" height="640" fill="url(#gVigW)"')); }
+    if (b3) { const sp = boxSplit(s); if (sp) s = runOn(sp.under, st) + '<!--box-->' + (st.live ? '' : Box3D.flat(box3full(L, st), { ...st, L }, Box3D.rest(side), st.thumb ? `bxt${st.tid || ''}_` : 'bxs')) + (st.thumb ? sp.over : sp.over.replace('<rect x="0" y="0" width="360" height="640" fill="url(#gVig)"', '<rect x="-1080" y="0" width="2520" height="640" fill="url(#gVigW)"') + R(-1080, 556, 2520, 84, 'url(#gFootFade)', 'pointer-events="none"') + R(-1080, 639.5, 2520, 640, '#000', 'pointer-events="none"')); }
     // a box lets you out through a little door in its face: the piece around the keyhole, cut from the box's own picture,
     // swings open on its left hinge with the key still turned in it, and warm light shows inside
     const o = L.type === 'boxes' && !b3 && L.steps.find(x => x.id === 'out'), sp = o && Engine.spot(L, o.spot);
@@ -2555,6 +2577,7 @@ const Scenes = (() => {
   // next to it, a step in the light where the picture ends. Under the seams, the room moved 3 units each way: where two
   // soft edges meet, that is what shows through, not the stretched room. The vignette over it all is gVigW: gVig as it
   // lay over -360..720, in picture units, so it carries on past the copies without an edge
+  // and at its foot the room fades into the screen's black, so where the picture is fitted small it has no hard edge
   const once = s => `<!--once-->${s}<!--/once-->`;
   const runOn = (under, st) => {
     if (st.thumb) return under;

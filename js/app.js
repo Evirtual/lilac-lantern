@@ -179,6 +179,9 @@ function fitScene() {
     // and in any close-up what is written or to tap there stays clear of the controls: shown smaller if it must
     // a box stands whole above the caption, its lid open or shut
     const Lb = LV(), sideB = boxSide(Lb, RUN().view);
+    // by a box, the words take the free width either side of the picture, up to the Hint button, in fewer lines (so the box can stay big)
+    { const hb = $('hintBtn').getBoundingClientRect(), x = sideB >= 0 && hb.width ? Math.max(0, Math.min(hb.left - v.left - 8 - (w + pw) / 2, (w - pw) / 2 - 12)) : 0;
+      $('app').style.setProperty('--capx', x.toFixed(1) + 'px'); }
     if (sideB >= 0) { const bn = boxAll(), top = 8, bot = $('where').getBoundingClientRect().top - v.top - capRoom(Lb);
       if (bot > top) { s = Math.min(s, (bot - top) / (bn[3] - bn[1])); oy = Math.min(Math.max(oy, top - bn[1] * s), bot - bn[3] * s); } }
     const lk = lockBounds(), nd = needBounds(), near = lk && nd ? [Math.min(lk[0], nd[0]), Math.min(lk[1], nd[1]), Math.max(lk[2], nd[2]), Math.max(lk[3], nd[3])] : lk || nd;

@@ -40,8 +40,9 @@ body.runon[data-screen=play] #app,body.runon[data-screen=play] #play{background:
   body[data-screen=play] .chips{left:var(--sl);right:auto;width:var(--col);top:max(calc(var(--top) + 52px),var(--tb,0px));flex-direction:column;align-items:center;gap:6px}
   body[data-screen=play] .edge{z-index:6;bottom:var(--sb);height:56px;border-radius:16px;border:1px solid #ffffff1f}   /* over the shelf's column, which runs down to the corner */
   body[data-screen=play] .edge.l{left:var(--sl)}body[data-screen=play] .edge.r{right:var(--sr)}
-  body[data-screen=play] .under{left:var(--g);right:var(--g);bottom:calc(var(--safe-bottom) + 14px);padding:0 8px}   /* clear of the fade into the bar colour at the foot of the screen */
+  body[data-screen=play] .under{left:calc(var(--g) - var(--capx,0px));right:calc(var(--g) - var(--capx,0px));bottom:calc(var(--safe-bottom) + 14px);padding:0 8px}   /* clear of the fade into the bar colour at the foot of the screen */
   body[data-screen=play] #cap{font-size:15px}
+  body[data-screen=play] #cap{max-width:min(440px,calc(320px + 2 * var(--capx,0px)))}   /* by a box: as wide as the room beside it allows (app.js fitScene) */
   body[data-screen=play] .shelf{left:auto;right:var(--sr);top:calc(var(--top) - 2px);bottom:var(--sb);width:var(--col);height:auto;padding:0;justify-content:flex-start;gap:0;
     --slot:min(60px,calc((var(--col) - 10px) / 2))}
   body[data-screen=play] .plank{flex-direction:column;align-items:center;gap:0;height:100%}

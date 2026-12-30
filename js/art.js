@@ -61,12 +61,13 @@ const Art = (() => {
   // wet: darker, a wet sheen, drips
   const ragIcon = wet => { const [c, d, l] = wet ? ['#a89a7a', '#6e6046', '#c4b896'] : ['#d6c6a0', '#9a8862', '#efe2c0'];
     const drop = (x, y, k) => `<path d="M${x} ${y - 4 * k}C${x + 1.6 * k} ${y - 1.4 * k} ${x + 2.6 * k} ${y} ${x + 2.6 * k} ${y + 1.2 * k}A${2.6 * k} ${2.6 * k} 0 0 1 ${x - 2.6 * k} ${y + 1.2 * k}C${x - 2.6 * k} ${y} ${x - 1.6 * k} ${y - 1.4 * k} ${x} ${y - 4 * k}z" fill="#d8ecf4" fill-opacity=".85" stroke="#7a9aa8" stroke-width=".5"/><path d="M${x - 1.1 * k} ${y + .4 * k}a1.2 1.2 0 0 0 .8 1.4" fill="none" stroke="#fff" stroke-width=".5" opacity=".8"/>`;
-    return `<path d="M7 17Q21 12 35 12Q38 22 41 33Q27 37 12 39Q8 28 7 17z" fill="${d}"/>`   // the layer underneath, showing at the edges
-      + `<path d="M8 15Q14 12 20 13.6T31 11.4T36 10Q39 18 37 26Q31 24.6 24 27.6T11 31Q11 22 8 15z" fill="${c}"/>`   // the top layer
-      + `<path d="M11 31Q18 27.4 24 27.6T37 26Q38.6 30 40 33Q34 31.6 27 35T13 38Q12 34 11 31z" fill="${l}"/><path d="M11 31Q18 27.4 24 27.6T37 26" stroke="${d}" stroke-width="1" fill="none"/><path d="M19 29.4q1 4 .4 8.4M30 27q1.4 3.6.6 6.4" stroke="${d}" stroke-width=".8" fill="none" opacity=".6"/>`   // its folded edge, lit
-      + `<path d="M36 10L30 11.1Q33 15 37.4 17z" fill="${d}"/><path d="M30 11.1Q33 15 37.4 17" stroke="${l}" stroke-width=".8" fill="none"/>`   // a corner turned back
-      + `<path d="M14 18q3-2 5 0t4 2-1 3-4 1-4-1-1-3z" fill="#d83a2a" opacity=".85"/><path d="M24 21q4-1 6 1t1 4-5 1-3-2 1-4z" fill="#3a6ad8" opacity=".8"/><circle cx="31" cy="15.4" r="1.8" fill="#e6b030" opacity=".9"/><circle cx="19" cy="26" r="1.2" fill="#3a6ad8" opacity=".7"/><path d="M22 34q2-1.4 4 0t-1 2-3-2z" fill="#d83a2a" opacity=".7"/>`
-      + (wet ? `<path d="M9 16L35 11" stroke="#eef8ff" stroke-width="1" opacity=".45"/>` + drop(19, 43, 1) + drop(29, 45.6, .8) : ''); };
+    // the same cloth as on the easel, held up by a pinch of it at the top: folds fall from there to an uneven hem, one corner longer
+    return `<path d="M21.6 8C14 15 11 25 8 36.4Q12 39.6 16 36.6Q20 40.6 25 37.4Q30 40.6 34 36.4Q38.4 41.6 41.4 40C38.6 27 33.4 15 26.4 8z" fill="${c}"/>`
+      + [[15, 13.4], [22, 20.4], [29.4, 29], [36, 35.4]].map(([x, y]) => `<path d="M23.6 9.6C${(x + 24) / 2 - 1} 20 ${x - 1} 28 ${x - 1.6} ${Math.min(y + 22, 37)}L${x + 1.6} ${Math.min(y + 23, 38)}C${x + 1} 28 ${(x + 24) / 2 + 1} 20 24.6 9.6z" fill="${d}" opacity=".42"/>`).join('')
+      + [[18, 37], [26, 38.6], [33, 37]].map(([x, y]) => `<path d="M24.6 10C${(x + 24) / 2 + 1.4} 20 ${x + 1.6} 28 ${x + 1} ${y - 2.4}" fill="none" stroke="${l}" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>`).join('')
+      + '<path d="M19.4 19q2.4-1.4 3 1l-.6 9q-.4 2.4-2.6 1l-1-8.6q-.2-2 1.2-2.4z" fill="#d83a2a" opacity=".6"/><path d="M28 23q2.4-1 3.2 1.4l1.2 9q0 2.4-2.4 1.4l-2.6-9q-.6-2.2.6-2.8z" fill="#3a6ad8" opacity=".55"/><ellipse cx="24.4" cy="31" rx="1.4" ry="2.4" fill="#e6b030" opacity=".6"/>'
+      + `<path d="M20 9.6Q19.6 4.4 24 4.6Q28.4 4.4 28 9.6Q24 11.4 20 9.6z" fill="${l}"/><path d="M21.4 7.4q2.6 1.4 5.2 0" fill="none" stroke="${d}" stroke-width=".8" opacity=".7"/>`
+      + (wet ? drop(16.6, 42.6, .72) + drop(30.6, 43, .64) : ''); };
   // a five-pointed star head, gold; short: one point left off (a gap where it goes)
   const starPath = (cx, cy, r1, r2, n, short) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? r2 : (short && i === 0 ? r2 : r1); d += (i ? 'L' : 'M') + f(cx + r * Math.cos(a)) + ' ' + f(cy + r * Math.sin(a)); } return '<path d="' + d + 'z" fill="url(#gGold)" stroke="#6a4a10" stroke-width="1"/>'; };
   // the pricked card's even grid of pricks, every one drawn alike (the ones that go right through look the same): cols x rows from x0 y0, gap apart, rows 1.18 gaps apart (E.pinGrid's shape)
@@ -274,6 +275,7 @@ const Art = (() => {
     <radialGradient id="gTintFire"><stop offset="0" stop-color="#ffd9a8"/><stop offset=".6" stop-color="#ffc88a"/><stop offset="1" stop-color="#ffb878" stop-opacity="0"/></radialGradient>
     <radialGradient id="gGlowBeamFire"><stop offset="0" stop-color="#ffc070" stop-opacity=".42"/><stop offset=".55" stop-color="#ff9a40" stop-opacity=".16"/><stop offset="1" stop-color="#ff8a30" stop-opacity="0"/></radialGradient>
     <radialGradient id="gGlowBeam"><stop offset="0" stop-color="#fff4d8" stop-opacity=".25"/><stop offset="1" stop-color="#fff4d8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gFootFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></linearGradient>
     <radialGradient id="gVig" cx=".5" cy=".5" r=".72"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient><radialGradient id="gVigW" gradientUnits="userSpaceOnUse" cx="180" cy="320" r="460.8" gradientTransform="translate(180 320) scale(1.6875 1) translate(-180 -320)"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>
     <radialGradient id="gBeamHole"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
     <radialGradient id="gBeamIn"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
