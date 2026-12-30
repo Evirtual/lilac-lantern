@@ -611,7 +611,7 @@ const Scenes = (() => {
       s += shadow(152, 330, 20, 4) + E(152, 328, 18, 4, '#3a2a18') + P('M138 328c0-14 6-20 14-20s14 6 14 20z', 'url(#gGold)') + C(152, 306, 3, 'url(#gGold)') + P('M142 322c0-7 3-11 7-12', 'none', 'stroke="#fff" stroke-opacity=".5" stroke-width="1.6"');
       s += shadow(254, 332, 56, 6) + P('M208 330l6-58h80l6 58z', 'url(#gBrassBody)') + R(214, 236, 80, 38, 'url(#gBrassBody)', 'rx="6"') + R(222, 244, 64, 22, '#1a1208', 'rx="3"')
         + T(254, 255, 14, '#f4e8c8', done(st, 'till') ? '2 6 0 4' : typed(st.run.pz.till || { v: '' }, 4), 'font-family="Georgia,serif"')
-        + [...Array(12)].map((_, i) => C(236 + (i % 3) * 18, 281 + Math.floor(i / 3) * 11, 4, '#efe6d0')).join('')   // 1 to 9, C, 0, OK: as in its close-up + R(206, 326, 96, 8, '#5a3e10', 'rx="2"');
+        + [...Array(12)].map((_, i) => C(236 + (i % 3) * 18, 279 + Math.floor(i / 3) * 9, 3.6, '#efe6d0')).join('')   // 1 to 9, C, 0, OK: as in its close-up + R(206, 326, 96, 8, '#5a3e10', 'rx="2"');
       // the till's drawer, shot out over the edge of the counter
       if (done(st, 'till')) s += shadow(254, 338, 54, 3) + R(208, 314, 92, 10, '#1a0e06') + E(232, 319, 6, 2, 'url(#gGold)') + E(270, 320, 6, 2, 'url(#gGold)') + [0, 1, 2, 3].map(i => R(211 + i * 22, 315, 20, 8, 'none', 'stroke="#5a3e10" stroke-width="1"')).join('') + R(204, 322, 100, 15, 'url(#gBrassBody)', 'rx="3"') + R(206, 323, 96, 1.4, '#fff3c8', 'opacity=".45"') + R(244, 327, 20, 5, '#5a3e10', 'rx="2"');   // its four compartments
       return s + shopLight(st) + vignette();
@@ -1710,7 +1710,7 @@ const Scenes = (() => {
       // the tray of screws at the front edge of the bench, in front of the gear frame's foot and clear of it
       s += shadow(94, 369, 66, 3) + P('M34 342h120l4 17H30z', '#2a2e34') + R(30, 359, 128, 8, '#1a1e22', 'rx="1.5"') + P('M34 342h120', 'none', 'stroke="#6a7078" stroke-width="1.4"') // four compartments, screws by size: each a round head with its slot
         + [62, 94, 126].map(x => Ln(x, 342, x, 359, '#4a5058', 2)).join('') + [...Array(16)].map((_, i) => { const c = Math.floor(i / 4), r = 1.8 + c * .7, x = 38 + c * 32 + (i % 2) * 11 + (i % 4 > 1 ? 4 : 0), y = 347 + (i % 4 > 1 ? 7 : 0); return E(x, y, r, r * .55, '#c0c6cc') + Ln(x - r * .7, y, x + r * .7, y, '#5a6068', .8); }).join('');
-      if (!done(st, 'loupe')) s += E(256, 342, 30, 3, '#000', 'opacity=".45"') + '<g transform="translate(0 342) scale(1 0.5) translate(0 -342)">' + item('loupe', 256, 314, 1.45, -30) + '</g>';   // lying on the bench
+      if (!done(st, 'loupe')) s += E(247.4, 329.6, 20, 10, '#000', 'opacity=".35"') + Ln(272.6, 333, 290.6, 335.6, '#000', 5.4, 'stroke-opacity=".35" stroke-linecap="round"') + '<g transform="translate(0 342) scale(1 0.5) translate(0 -342)">' + item('loupe', 256, 314, 1.45, -30) + '</g>';   // lying on the bench
       return s + clockLight(250, 214) + vignette();
     },
     drawer(st) {

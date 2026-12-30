@@ -259,10 +259,14 @@ async function playLevel(page, cdp, id, size) {
     if (!s) { await record('fail', `nothing left to do, yet not escaped (done: ${s0.done})`); break; }
     if (!reloaded && s0.done.length >= mid) {
       reloaded = true;
-      await page.reload(); await page.waitForFunction(() => window.__ll && window.__probe); await page.evaluate(f => { __ll.fast = f; }, fast); await settle(200);
+      await page.reload(); await page.waitForFunction(() => window.__ll && window.__probe); await page.waitForTimeout(650);
+      // the screen as the reload drew it, against a fresh drawing in that same mode: before the test's fast mode goes back on
+      // (a fresh drawing in fast mode differs from a box drawn in 3D, though the screen is right)
+      const stale0 = await P('stale');
+      await page.evaluate(f => { __ll.fast = f; }, fast); await settle(200);
       const s1 = await snap(), keys = ['view', 'done', 'items', 'held', 'pz', 'flags'], lost = keys.filter(k => !same(s0[k], s1[k]));
       if (lost.length || s1.screen !== 'play') await record('fail', `reload mid-level lost ${lost.map(k => `${k} (${JSON.stringify(s0[k])} became ${JSON.stringify(s1[k])})`).join(', ')}${s1.screen !== 'play' ? '; came back on ' + s1.screen : ''}`);
-      { const st = await P('stale'); if (st.length) await record('fail', 'after reload the screen is not the state: ' + st.join(', ')); }
+      if (stale0.length) await record('fail', 'after reload the screen is not the state: ' + stale0.join(', '));
       if (!/Carrying on/.test(s1.cap)) await record('fail', `reload mid-level: no "Carrying on" caption (got "${s1.cap}")`);
     }
     if (s.escape && !shots) await sweep('end');
@@ -271,7 +275,7 @@ async function playLevel(page, cdp, id, size) {
     if (s.kind === 'combine') {
       await hold(s.items[0], w);
       const b = await snap(), t = await P('itemTap', s.items[1]); await tap(t.x, t.y);
-      await expect(b, await snap(), { done: [w], itemsAdd: [s.make], itemsDel: s.items, held: s.make, cap: s.say }, `${w}: put ${s.items.join(' and ')} together`, [t.x, t.y]);
+      await expect(b, await snap(), { done: [w], itemsAdd: [s.make], itemsDel: s.items.filter(i => !(s.keep || []).includes(i)), held: s.make, cap: s.say }, `${w}: put ${s.items.join(' and ')} together`, [t.x, t.y]);
     } else if (s.kind === 'solve') {
       await goTo(s.view, w); await solve(s); await settle(600);   // a lock that opens holds taps for a moment, then steps back
     } else {
