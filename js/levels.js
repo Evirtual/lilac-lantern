@@ -565,7 +565,7 @@ const LevelData = [
     walls: ['counter', 'sorting', 'door'],
     views: {
       counter: { name: 'The counter' }, sorting: { name: 'The sorting room' }, door: { name: 'The yard door' },
-      safe: { up: 'counter', name: 'The stamp safe' }, holes: { up: 'sorting', name: 'The pigeonholes' }, board: { up: 'door', name: 'The switches' },
+      safe: { up: 'counter', name: 'The stamp safe', whole: true }, holes: { up: 'sorting', name: 'The pigeonholes' }, board: { up: 'door', name: 'The switches' },
     },
     start: { items: ['lighter'] },
     // dark till the power is on; the sorting room (and its pigeonholes) stays dark after, its switch left off at night
