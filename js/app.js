@@ -844,12 +844,34 @@ function onBox(L, vw, a) { if (!a || boxSide(L, vw) < 0) return a;
 function boxAt(L, view, p) { const i = boxSide(L, view); return i < 0 ? p : Box3D.boxPoint(i, p, undefined, lidUp(L, RUN())); }
 // the room changes, and its parts answer: the old ones leave (copies of them over the new room), the new ones come into place
 // copies of the parts that leave, taken from the drawing as it is now (a lock takes them before it draws itself open)
+// a leaving part keeps its depth: what is drawn just after it (its next siblings, then those of each group round it, nearest
+// first; none that move themselves), as markup. Once the room is drawn anew, its copy goes back just before the first of
+// those still drawn the same, and only once (before, it went over the whole room: the observatory's shutter slid off over
+// the telescope that stands before it). level: only its own siblings (on a box's face, which has no room for a turn)
+function drawnAfter(e, root, level = false) {
+  const out = [];
+  for (let n = e; n && n !== root && out.length < 12; n = level ? null : n.parentNode)
+    for (let s = n.nextElementSibling; s && out.length < 12; s = s.nextElementSibling) if (!s.matches('[data-mv]') && !s.querySelector('[data-mv]')) out.push(s.outerHTML);
+  return out;
+}
+function placeGhost(g, root, sameLevel) {
+  for (const sig of g._after || []) {
+    const tag = /^<([\w:-]+)/.exec(sig); if (!tag) continue;
+    const hit = [...root.getElementsByTagName(tag[1])].filter(x => x.outerHTML === sig); if (hit.length !== 1) continue;
+    const f = hit[0];
+    if (sameLevel) { if (f.parentNode !== root) continue; root.insertBefore(g._w, f); return; }
+    const m = f.parentNode.getScreenCTM().inverse().multiply(root.getScreenCTM()).multiply(g._m);
+    g._w.setAttribute('transform', `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map(n => +n.toFixed(4)).join(' ')})`);
+    f.parentNode.insertBefore(g._w, f); return;
+  }
+  root.append(g._w);   // nothing drawn after it is left as it was: over the room, as before
+}
 function ghostsOf(A) {
   const sc0 = $('scene'), seen = new Set();
   return !A.ghost ? [] : mvAll().filter(e => A.ghost[e.dataset.mv] && !(e.parentNode.closest && e.parentNode.closest('[data-mv]') && A.ghost[e.parentNode.closest('[data-mv]').dataset.mv]) && !seen.has(e.dataset.mv) && seen.add(e.dataset.mv)).map(e => {
     const g = e.cloneNode(true); g.dataset.mv = e.dataset.mv;
-    const pl = B3 && e.closest('.bx-plane'); if (pl) { g._pl = [...B3.host.querySelectorAll('.bx-plane')].indexOf(pl); g._w = g; return g; }   // on the box: put back in its face, once it is drawn anew
-    const m = sc0.getScreenCTM().inverse().multiply(e.parentNode.getScreenCTM());
+    const pl = B3 && e.closest('.bx-plane'); if (pl) { g._pl = [...B3.host.querySelectorAll('.bx-plane')].indexOf(pl); g._w = g; g._after = drawnAfter(e, pl.querySelector('svg'), true); return g; }   // on the box: put back in its face, once it is drawn anew
+    const m = sc0.getScreenCTM().inverse().multiply(e.parentNode.getScreenCTM()); g._m = m; g._after = drawnAfter(e, sc0);
     const w = document.createElementNS('http://www.w3.org/2000/svg', 'g'); w.setAttribute('transform', `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map(n => +n.toFixed(4)).join(' ')})`); w.append(g); g._w = w; return g; })
     .map(g => { const c = A.ghost[g.dataset.mv].clip; if (!c) return g;   // it goes into a slit: seen only on this side of it
       const id = 'mvc' + Math.random().toString(36).slice(2, 8), cg = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -861,7 +883,7 @@ function answer(A, change, pre) {
   change();
   if (still()) return Promise.resolve();
   const sc = $('scene'), all = [], kf = o => o.k.map(([t, tr, op]) => ({ offset: t, transform: tr || 'none', opacity: op == null ? 1 : op }));
-  for (const g of olds) { const o = A.ghost[g.dataset.mv]; g.removeAttribute('data-mv'); if (g._pl != null) { const pl = B3 && B3.host.querySelectorAll('.bx-plane')[g._pl]; if (!pl) continue; pl.querySelector('svg').append(g._w); } else sc.append(g._w); g.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
+  for (const g of olds) { const o = A.ghost[g.dataset.mv]; g.removeAttribute('data-mv'); if (g._pl != null) { const pl = B3 && B3.host.querySelectorAll('.bx-plane')[g._pl]; if (!pl) continue; placeGhost(g, pl.querySelector('svg'), true); } else placeGhost(g, sc); g.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;
     all.push(anim(g, kf(o), { duration: o.dur || 600, easing: o.ease || 'ease-in-out', delay: o.delay || 0, fill: 'forwards' }).then(() => g._w.remove()));
     for (const n of g.querySelectorAll('[data-mv]')) { const o2 = A.ghost[n.dataset.mv]; n.removeAttribute('data-mv'); if (!o2) continue; n.style.transformOrigin = `${o2.origin[0]}px ${o2.origin[1]}px`; all.push(anim(n, kf(o2), { duration: o2.dur || 600, easing: o2.ease || 'ease-in-out', delay: o2.delay || 0, fill: 'forwards' })); } }
   for (const e of mvAll()) { const o = A.parts && A.parts[e.dataset.mv]; if (!o) continue; e.style.transformOrigin = `${o.origin[0]}px ${o.origin[1]}px`;

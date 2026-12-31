@@ -388,6 +388,24 @@ function checkCard(sel, label) {
     await click($('enter')); ok(!root.dataset.move, 'still: no move'); eq(S().screen, 'levels', 'still: straight in');
   });
 
+  // a part that moves keeps its place in depth: the observatory's shutter slides off the slit behind the telescope, in every
+  // frame (its moving copy went back over the whole room, so it slid across in front of the telescope)
+  await t('a part that moves keeps its depth: the dome shutter slides behind the telescope, not over it', async () => {
+    await open(412, 915); W.__ll.goPlay('observatory'); await sleep(30);
+    if (W.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const Lv = L(), plan = E().plan(Lv); await playLevel('observatory', plan.indexOf('dome'));
+    const s = E().step(Lv, 'dome'), sp = E().spot(Lv, s.spot); await goTo(sp.view);
+    if (run().held !== s.item) await tapItem(s.item);
+    W.__ll.fast = false; await tapSpot(s.spot); await sleep(1200);   // the shutter is under way now
+    const moving = W.document.getAnimations().map(a => a.effect && a.effect.target).find(e => e && e.closest && e.closest('#scene') && e.querySelector && e.querySelector('rect[x="18"][width="110"]'));
+    ok(moving, 'the shutter is moving');
+    const scope = [...q('#scene').querySelectorAll('g[transform]')].find(g => /rotate\(/.test(g.getAttribute('transform')) && g.querySelector('rect[width="204"]'));
+    ok(scope, 'the telescope is drawn');
+    ok(moving.compareDocumentPosition(scope) & W.Node.DOCUMENT_POSITION_FOLLOWING, 'the telescope is drawn after (in front of) the sliding shutter');
+    for (let i = 0; i < 60 && W.document.getAnimations().length; i++) await sleep(50);
+    W.__ll.fast = true; ok(run().done.dome, 'the dome is open');
+  });
+
   await t('a turn never shows anything empty or dark: in every frame the room covers its whole view, at full strength, both ways, upright and on its side', async () => {
     for (const [w, h] of [[412, 915], [915, 412]]) {
       await open(w, h); W.__ll.goPlay('inn'); W.__ll.fast = false; await sleep(300);
@@ -479,6 +497,16 @@ function checkCard(sel, label) {
       eq(starts.length, nodes.length - 1, `${label}: a stretch of path between each two stops`);
       nodes.slice(0, -1).forEach((n, i) => { const words = n.offsetTop + Math.max(...[...n.children].map(c => c.offsetTop + c.offsetHeight));
         ok(starts[i] >= words + 4, `${label}: the path from ${n.dataset.level} starts under its words (${starts[i]} against ${words})`); });
+    }
+  });
+
+  // the Menu's close cross sits in the middle of its button (the hidden letter for readers took a row of its own: 11 px high)
+  await t('the Menu\'s close cross is in the middle of its button', async () => {
+    for (const [w, h] of [[412, 915], [1366, 768]]) {
+      await open(w, h); await menu();
+      const x = $('menuClose'), rows = getComputedStyle(x).gridTemplateRows.split(' ').map(parseFloat);
+      ok(Math.abs(rows[0] - x.clientHeight) < .5, `${w}x${h}: the cross's row is the whole button (${rows.join(', ')} of ${x.clientHeight})`);
+      await closeMenu();
     }
   });
 
