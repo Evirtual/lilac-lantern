@@ -467,6 +467,21 @@ function checkCard(sel, label) {
     eq(S().screen, 'home', 'back to the main screen');
   });
 
+  // the dots from one stop to the next start under the first stop's words as they are laid out: a name or a note on two lines
+  // (a narrow phone), or the phone's large text (130%, as the CSS scaled here), ends lower than one fixed place
+  await t('the path between stops starts below each stop\'s words: at 412 and 320, at normal and large text', async () => {
+    for (const [w, h] of [[412, 915], [320, 568]]) for (const k of [1, 1.3]) {
+      await open(w, h);
+      if (k !== 1) { const f = r => { if (r.cssRules) for (const q of r.cssRules) f(q); if (r.style) for (const p of ['fontSize', 'lineHeight']) if (/^[\d.]+px$/.test(r.style[p])) r.style[p] = parseFloat(r.style[p]) * k + 'px'; };
+        for (const sh of W.document.styleSheets) try { for (const r of sh.cssRules) f(r); } catch {} }
+      W.__ll.goLevels('rooms'); await sleep(30);
+      const label = `${w}x${h}, text ${k * 100}%`, starts = [...q('#path svg path').getAttribute('d').matchAll(/M([\d.]+) ([\d.]+)/g)].map(m => +m[2]), nodes = qa('#path .node');
+      eq(starts.length, nodes.length - 1, `${label}: a stretch of path between each two stops`);
+      nodes.slice(0, -1).forEach((n, i) => { const words = n.offsetTop + Math.max(...[...n.children].map(c => c.offsetTop + c.offsetHeight));
+        ok(starts[i] >= words + 4, `${label}: the path from ${n.dataset.level} starts under its words (${starts[i]} against ${words})`); });
+    }
+  });
+
   // ---- the level screen's fireflies and lanterns ----
   // a lantern lit beside each level escaped, and only those; it covers none of the level's picture, number, name or words
   const lanternsRight = (label) => {

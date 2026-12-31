@@ -38,7 +38,7 @@ body[data-screen=home],body[data-screen=levels]{--appw:100vw}   /* the rooms, an
 #home{display:flex;flex-direction:column;align-items:center;padding:var(--top) 0 0;--words:calc(150px + var(--safe-bottom))}
 .glowfloor,.lantern{display:none}
 .lead,.sublead{position:relative;z-index:2;pointer-events:none}   /* a swipe that starts on the heading still moves the rooms */
-.lead{flex:none;margin:14px 0 0;font:400 22px/1.15 Bungee,sans-serif;color:var(--gold);text-shadow:0 3px 0 #0007}
+.lead{flex:none;margin:14px 0 0;padding:0 12px;text-wrap:balance;text-align:center;font:400 22px/1.15 Bungee,sans-serif;color:var(--gold);text-shadow:0 3px 0 #0007}   /* clear of the screen's edges: with the phone's large text it breaks, evenly */
 .sublead{flex:none;margin:6px 0 0;color:#d8cce6;font-size:15px;text-shadow:0 1px 6px #000}
 .doors{position:absolute;inset:0;z-index:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;--dw:100%}
 .doors::-webkit-scrollbar{display:none}

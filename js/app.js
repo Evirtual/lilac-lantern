@@ -608,12 +608,14 @@ function goLevels(type) {
   });
   if (ls.length < E.PLANNED) nodes.push({ html: `<div class="node soon" aria-label="More levels coming later: ${ls.length} of ${E.PLANNED} built so far"><span class="win"></span><span class="n">${ls.length + 1}</span><b>Coming later</b><span class="s">${ls.length} of ${E.PLANNED} built so far</span></div>` });
   const w = Math.min(412, $('levels').clientWidth || 412), xs = i => (i % 2 ? .68 : .32) * w, ys = i => 24 + i * STEP_Y, h = ys(nodes.length - 1) + 200;
-  // the path runs from under one stop's words to the top of the next window
-  let d = '';
-  for (let i = 1; i < nodes.length; i++) { const y0 = ys(i - 1) + 172, y1 = ys(i) - 8; d += `M${xs(i - 1)} ${y0} C ${xs(i - 1)} ${y0 + 40}, ${xs(i)} ${y1 - 40}, ${xs(i)} ${y1}`; }
   $('path').style.height = h + 'px';
-  $('path').innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="height:${h}px" aria-hidden="true"><path d="${d}" fill="none" stroke="#ffcf7a" stroke-opacity=".38" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/></svg>`
-    + nodes.map((n, i) => n.html.replace(/^<(button|div) class="node/, `<$1 style="left:${xs(i)}px;top:${ys(i)}px" class="node`)).join('');
+  $('path').innerHTML = nodes.map((n, i) => n.html.replace(/^<(button|div) class="node/, `<$1 style="left:${xs(i)}px;top:${ys(i)}px" class="node`)).join('');
+  // the path runs from under one stop's words to the top of the next window: from where its words end as laid out (a name
+  // or a note on two lines, or the phone's large text, ends lower; a fixed place put the dots through the letters)
+  const bot = [...$('path').children].map((e, i) => Math.max(ys(i) + 172, ys(i) + e.offsetHeight + 10));
+  let d = '';
+  for (let i = 1; i < nodes.length; i++) { const y0 = bot[i - 1], y1 = ys(i) - 8, k = Math.min(40, (y1 - y0) / 2); d += `M${xs(i - 1)} ${y0} C ${xs(i - 1)} ${y0 + k}, ${xs(i)} ${y1 - k}, ${xs(i)} ${y1}`; }
+  $('path').insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 ${w} ${h}" style="height:${h}px" aria-hidden="true"><path d="${d}" fill="none" stroke="#ffcf7a" stroke-opacity=".38" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/></svg>`);
   fireflies(type, w, nodes.length, xs, ys);
   const nowEl = now && $('path').querySelector(`[data-level="${now.id}"]`);
   $('pathwrap').scrollTop = nowEl ? Math.max(0, nowEl.offsetTop - 120) : 0;
