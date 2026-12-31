@@ -81,23 +81,31 @@ const Art = (() => {
   // the pricked card's even grid of pricks, every one drawn alike (the ones that go right through look the same): cols x rows from x0 y0, gap apart, rows 1.18 gaps apart (E.pinGrid's shape)
   const pinCard = (cols, rows, x0, y0, gap, side) => { let s = ''; for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
     const x = x0 + (side ? r * 1.18 : c) * gap, y = y0 + (side ? c : r * 1.18) * gap; s += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(gap * .32).toFixed(2)}" fill="#7a6440" class="prick"/>`; } return s; };
-  // the star key: its shaft, a neck widening into the star, and the star are one piece of brass: one outline round them all and
-  // one light across them, the star's facets laid over as light and shade. Its front point runs straight on along the shaft,
-  // so held shaft up at its socket it stands as the socket does (scenes.js: the socket is this star at the size the key goes in).
-  // short: one point short, a notch where the point's peg goes
+  // the star key, cut like its star: a straight shaft, one width from the bow to the star, with a light upper side and a dark
+  // lower side, as each point of the star has; the two run straight on into the star's two back facets, so bar and star are one
+  // cast, cut piece. Its front point runs straight on along the shaft, so held shaft up at its socket it stands as the socket
+  // does (scenes.js: the socket is this star at the size the key goes in). Drawn so the join never shows a seam: the outlines
+  // first, under everything; the star's dark sides as one solid star, its light sides over them; then the shaft's two sides over
+  // the star, cut along its two back edges and reaching a fraction past them into the facet of their own colour (by then the
+  // shaft is that colour), so where they meet there is no edge at all. short: one point short, a notch where the point's peg goes
   const SK = { cx: 38.6, r1: 8.6, r2: 3.8, turn: 18 };
   const starKeyArt = short => {
-    const { cx, r1, r2, turn } = SK, pts = [];
+    const { cx, r1, r2, turn } = SK, pts = [], LT = '#f4d27c', DK = '#b4862c', OL = '#6a4a10', q = v => f(v[0]) + ' ' + f(v[1]);
     for (let i = 0; i < 10; i++) { const a = (turn - 90 + i * 36) * Math.PI / 180, r = i % 2 ? r2 : (short && i === 0 ? r2 : r1); pts.push([cx + r * Math.cos(a), 24 + r * Math.sin(a)]); }
-    const star = 'M' + pts.map(([x, y]) => f(x) + ' ' + f(y)).join('L') + 'z';
-    const piece = 'M10.4 21.7H27C31 21.7 32.6 20.4 ' + f(cx - 4) + ' 20.4V27.6C32.6 27.6 31 26.3 27 26.3H10.4z' + star;
-    let fac = '';
-    for (let i = 0; i < 5; i++) { const T = pts[2 * i], Lp = pts[(2 * i + 9) % 10], Rp = pts[2 * i + 1], c = f(cx) + ' 24', p = q => f(q[0]) + ' ' + f(q[1]);
-      fac += '<path d="M' + c + 'L' + p(Lp) + 'L' + p(T) + 'z" fill="#f4d27c"/><path d="M' + c + 'L' + p(T) + 'L' + p(Rp) + 'z" fill="#b4862c"/>'; }
-    const k = r1 / 7.6, notch = short ? '<g transform="translate(' + cx + ' 24) rotate(' + turn + ')"><path d="M' + f(-1.94 * k) + ' ' + f(-2.67 * k) + 'H' + f(1.94 * k) + '" stroke="#6a4a10" stroke-width=".9"/><rect x="' + f(-.8 * k) + '" y="' + f(-4.4 * k) + '" width="' + f(1.6 * k) + '" height="' + f(1.9 * k) + '" rx=".3" fill="#3a2408"/></g>' : '';
-    return '<path d="' + piece + '" fill="none" stroke="#6a4a10" stroke-width="2" stroke-linejoin="round"/><path d="' + piece + '" fill="url(#gGold)"/>'
-      + '<defs><linearGradient id="gSkHi" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".55" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="11" y="22.8" width="' + f(cx - 6 - 11) + '" height=".8" fill="url(#gSkHi)"/>' + fac + notch
-      + '<rect x="4" y="10" width="7" height="28" rx="2.4" fill="url(#gGold)" stroke="#6a4a10" stroke-width="1"/><path d="M6 14v20" stroke="#fff" stroke-width="1" opacity=".45"/>';
+    const star = 'M' + pts.map(q).join('L') + 'z', shaft = 'M10.4 21.7H' + cx + 'V26.3H10.4z';
+    // the shaft's end: along the star's back edges (from the notch, pts[7], out to the back points), pushed .35 into the star
+    const n = pts[7], e = .35, edge = (o, y) => n[0] + (o[0] - n[0]) * (y - 24) / (o[1] - 24) + e;
+    const upper = 'M10.4 21.7H' + f(edge(pts[8], 21.7)) + 'L' + f(n[0] + e) + ' 24H10.4z', lower = 'M10.4 24H' + f(n[0] + e) + 'L' + f(edge(pts[6], 26.3)) + ' 26.3H10.4z';
+    let fac = '<path d="' + star + '" fill="' + DK + '"/>';
+    for (let i = 0; i < 5; i++) fac += '<path d="M' + f(cx) + ' 24L' + q(pts[(2 * i + 9) % 10]) + 'L' + q(pts[2 * i]) + 'z" fill="' + LT + '"/>';
+    const k = r1 / 7.6, notch = short ? '<g transform="translate(' + cx + ' 24) rotate(' + turn + ')"><path d="M' + f(-1.94 * k) + ' ' + f(-2.67 * k) + 'H' + f(1.94 * k) + '" stroke="' + OL + '" stroke-width=".9"/><rect x="' + f(-.8 * k) + '" y="' + f(-4.4 * k) + '" width="' + f(1.6 * k) + '" height="' + f(1.9 * k) + '" rx=".3" fill="#3a2408"/></g>' : '';
+    // the sides reach the facets' own colours at x 33, before the cut edges begin
+    const side = (id, from, to) => '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="11" x2="33"><stop offset="0" stop-color="' + from + '"/><stop offset="1" stop-color="' + to + '"/></linearGradient>';
+    return '<defs>' + side('gSkU', '#e2b858', LT) + side('gSkL', '#94681c', DK)
+      + '<linearGradient id="gSkHi" gradientUnits="userSpaceOnUse" x1="11" x2="30.5"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".55" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'
+      + '<path d="' + shaft + '" fill="none" stroke="' + OL + '" stroke-width="2"/><path d="' + star + '" fill="none" stroke="' + OL + '" stroke-width="2" stroke-linejoin="round"/>'
+      + fac + notch + '<path d="' + lower + '" fill="url(#gSkL)"/><path d="' + upper + '" fill="url(#gSkU)"/><rect x="11" y="22.6" width="19.5" height=".8" fill="url(#gSkHi)"/>'
+      + '<rect x="4" y="10" width="7" height="28" rx="2.4" fill="url(#gGold)" stroke="' + OL + '" stroke-width="1"/><path d="M6 14v20" stroke="#fff" stroke-width="1" opacity=".45"/>';
   };
   const ICON = {
     poker: () => `<g transform="rotate(-40 24 24)"><rect x="4" y="22.4" width="34" height="3.2" rx="1.6" fill="#3a3e44"/><path d="M38 24c5 0 6 6 1 7" fill="none" stroke="#3a3e44" stroke-width="3" stroke-linecap="round"/><rect x="2" y="20" width="10" height="8" rx="3" fill="#b68a3a"/><path d="M6 24h28" stroke="#9aa4ae" stroke-width=".8" opacity=".7"/></g>`,
