@@ -128,10 +128,14 @@ async function playLevel(id, upTo = Infinity) {
 const results = [];
 async function t(name, fn) {
   if (ONLY && !name.includes(ONLY)) return;
-  const row = out.insertRow();
+  const i = tIndex++;
+  if (LANES > 1 && !await claim(i, name)) return;
+  const row = out.insertRow(); row.dataset.i = i; row.dataset.lane = LANE; const t0 = performance.now();   // its lane and how long it took, for the record
+  try { return await run1(); } finally { row.dataset.ms = Math.round(performance.now() - t0); if (LANE) tellMain({ k: 'row', i, html: row.innerHTML, pass: results.at(-1), ms: row.dataset.ms }); }
+  async function run1() {
   try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
   catch (e) { const at = (e.stack || '').split('\n').filter(l => /ui\.html/.test(l)).slice(0, 3).map(l => (l.match(/:(\d+):\d+\)?$/) || [])[1]).join(' < '); row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')} (line ${at})</td>`; results.push(false); }
-}
+}}
 
 // ---- layout checks ----
 const rect = el => el.getBoundingClientRect();
@@ -209,6 +213,46 @@ function checkCard(sel, label) {
     ok(inside(rect(b), s, 1.5), `${label}: ${b.textContent.slice(0, 30)} inside the card`);
     ok(!cutOff(b), `${label}: ${b.textContent.slice(0, 30)} not cut off`);
   }
+}
+
+// Two lanes: this page, and a window of its own on another address of this machine (localhost), so a saved game of its own
+// and a history of its own (the game steps back through the page's history: two frames in one page would step each
+// other back). Each lane takes the next test nobody has started; every result comes back here, and the summary waits for
+// both. ?lanes=1 runs all of it here, one test after another, as before
+const QS = new URLSearchParams(location.search), LANE = +(QS.get('lane') || 0), LANES = LANE ? 2 : Math.max(1, Math.min(2, +(QS.get('lanes') || 2)));
+let tIndex = 0, other = null, otherDone = false, otherSeen = false;
+const claimed = new Set(), otherRunning = new Map(), asks = new Map();
+const tellMain = m => opener.postMessage(m, '*');
+async function claim(i, name) {
+  if (LANE) return new Promise(r => { asks.set(i, r); tellMain({ k: 'claim', i, name }); });
+  if (claimed.has(i)) return false;
+  claimed.add(i); return true;
+}
+addEventListener('message', e => {
+  const m = e.data || {};
+  if (LANE) { if (m.k === 'claimed' && asks.has(m.i)) { asks.get(m.i)(m.ok); asks.delete(m.i); } return; }
+  if (m.k === 'hello' && other === true) { other = e.source; otherSeen = true; }
+  if (e.source !== other) return;
+  else if (m.k === 'claim') { const ok = !claimed.has(m.i); if (ok) { claimed.add(m.i); otherRunning.set(m.i, m.name); } other.postMessage({ k: 'claimed', i: m.i, ok }, '*'); }
+  else if (m.k === 'row') { otherRunning.delete(m.i); const row = out.insertRow(); row.dataset.i = m.i; row.dataset.lane = 1; row.dataset.ms = m.ms; row.innerHTML = m.html; results.push(m.pass); }
+  else if (m.k === 'fatal') { const row = out.insertRow(); row.dataset.i = 1e6; row.innerHTML = `<td class="fail">FAIL</td><td>the second lane</td><td>${m.msg.replace(/</g, '&lt;')}</td>`; results.push(false); }
+  else if (m.k === 'done') otherDone = true;
+});
+if (LANE) { addEventListener('error', e => tellMain({ k: 'fatal', msg: 'stopped: ' + e.message })); addEventListener('unhandledrejection', e => tellMain({ k: 'fatal', msg: 'stopped: ' + e.reason })); tellMain({ k: 'hello' }); }
+else if (LANES > 1) {
+  const u = new URL(location.href); u.hostname = u.hostname === 'localhost' ? '127.0.0.1' : 'localhost'; u.searchParams.set('lane', 1);
+  // a link into a window of its own (window.open is the tests' own open() here); it is known by its first message
+  const a = document.createElement('a'); a.href = u.href; a.target = 'lane1'; document.body.appendChild(a); a.click(); a.remove(); other = true;
+}
+// the other lane's end: its summary, or it never came, or its window went away part way
+async function otherEnd() {
+  if (!other) return;
+  for (let n = 0; other === true && n < 200; n++) await sleep(50);   // 10 s to start; else this lane has run everything
+  if (other === true) return;
+  for (let n = 0; !otherSeen && n < 200; n++) await sleep(50);   // 10 s to start; else this lane has run everything
+  while (otherSeen && !otherDone && !other.closed) await sleep(100);
+  for (const [i, name] of otherRunning) { const row = out.insertRow(); row.dataset.i = i; row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>the second lane stopped before this test ended</td>`; results.push(false); }
+  if (!other.closed) other.close();
 }
 
 (async () => {
@@ -1346,8 +1390,7 @@ function checkCard(sel, label) {
       for (const n of nodes) { const r = rect(n); ok(r.left >= app.left - 1 && r.right <= app.right + 1, `a stop on the path fits across (the path scrolls down): ${n.querySelector('b').textContent} at ${r.left.toFixed(0)}..${r.right.toFixed(0)} x ${r.top.toFixed(0)}..${r.bottom.toFixed(0)}, app ${app.left.toFixed(0)}..${app.right.toFixed(0)} x ${app.top.toFixed(0)}..${app.bottom.toFixed(0)}`); }
       for (let i = 1; i < nodes.length; i++) ok(!overlap(rect(nodes[i]), rect(nodes[i - 1])), 'stops do not overlap');
       for (const id of LEVEL_IDS) {
-        await open(w, h);
-        W.__ll.goPlay(id);
+        delete S().runs[id]; W.__ll.goPlay(id);   // a fresh start, as on a page just loaded (the open at the test's start cleared the saved game)
         const Lv = E().level(id);
         checkLayout(id + ' start');
         // every view, in the state the way out reaches it
@@ -1419,6 +1462,9 @@ function checkCard(sel, label) {
 
   await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; });   // unload the app before putting the saved game back
   restore();
+  if (LANE) { tellMain({ k: 'done' }); return; }
+  await otherEnd();
+  [...out.rows].sort((x, y) => x.dataset.i - y.dataset.i).forEach(r => out.tBodies[0].appendChild(r));
   const pass = results.filter(Boolean).length;
   const sum = document.getElementById('sum');
   sum.textContent = `${pass} / ${results.length} passed`;

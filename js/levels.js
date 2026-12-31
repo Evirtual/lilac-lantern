@@ -921,7 +921,7 @@ const LevelData = [
     },
     spots: [
       // the front: a glass window on the works, the keyhole under it
-      { id: 'window', view: 'front', hit: [86, 244, 188, 132], go: 'comb', goAfter: 'wind', say: 'Through the glass: a brass cylinder and a steel comb, quite still' },
+      { id: 'window', view: 'front', hit: [86, 244, 188, 132], go: 'comb', goAfter: 'wind', say: 'Through the glass: a brass cylinder and a steel comb, still' },
       { id: 'noteHole', view: 'front', hit: [150, 396, 60, 60] },
       // the right side: a panel that slides, and the winding hole
       { id: 'panel', view: 'right', hit: [98, 254, 164, 90], say: 'The panel, slid away into the box', moved: { after: 'slide', hit: [244, 250, 47, 98] } },

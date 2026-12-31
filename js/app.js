@@ -353,8 +353,10 @@ function needBounds() {
   if (!bs.length) return null;
   return [Math.min(...bs.map(b => b[0])), Math.max(0, Math.min(...bs.map(b => b[1])) - up), Math.max(...bs.map(b => b[0] + b[2])), Math.min(VH, Math.max(...bs.map(b => b[1] + b[3])))];
 }
-// how small the picture may get before a lock's key is under 32px on screen (keys come before the caption's room)
-const keyScale = () => { const m = Math.min(...[...$('scene').querySelectorAll('[data-pz]')].map(e => { const b = e.getBBox(); return Math.min(b.width, b.height); }).filter(n => n > 0)); return isFinite(m) ? 33 / m : 0; };
+// how small the picture may get before a lock's key is under 32px on screen (keys come before the caption's room). A lock
+// already solved has no key left to press: then nothing holds the picture that large, and it fits whole (the stamp safe's
+// open compartment, under its keypad, above the view's name on a short screen)
+const keyScale = () => { const L = LV(), run = RUN(), lk = L.steps.find(x => x.kind === 'solve' && x.view === run.view); if (lk && run.done?.[lk.id]) return 0; const m = Math.min(...[...$('scene').querySelectorAll('[data-pz]')].map(e => { const b = e.getBBox(); return Math.min(b.width, b.height); }).filter(n => n > 0)); return isFinite(m) ? 33 / m : 0; };
 function lockBounds() {
   const L = LV(), run = RUN();
   if (!L.views[run.view]?.up || !L.steps.some(x => x.kind === 'solve' && x.view === run.view)) return null;
