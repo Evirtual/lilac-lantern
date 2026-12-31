@@ -795,6 +795,50 @@ function onScreen(a) {
   if (!a) return null; const m = $('scene').getScreenCTM(), q = new DOMPoint(a[0], a[1]).matrixTransform(m);
   return { x: q.x, y: q.y, w: a[2] == null ? null : a[2] * m.a, r: a[3] == null ? null : a[3] };
 }
+// turning round its own shaft: [offset, degrees] along the turn, with the flyer's own path (it grows a little smaller as it goes
+// in). A key shows its face as it flies, turns edge on just before the hole (fly: the share of the flight it takes), so that its
+// bit goes in upright, in line with the keyhole's slot, as a real key does; in, it turns a quarter, until its bow faces you, and
+// stays so, as the room draws it in its lock. A winder: two whole turns, a half at a time with a moment to grip again between,
+// and it ends flat, as it came (a quarter on from where it started, as the room draws it)
+const ROLL = {
+  unlock: { fly: .35, f: [[0, ''], [.3, ' scale(.8)'], [1, ' scale(.8)'], 860], path: [[0, 90], [.32, 90], [.88, 0], [1, 0]] },
+  // the star key's end is a star, as its hole is: it goes in face on, so that the two fit, then turns a quarter and back
+  star: { fly: 0, f: [[0, ''], [.3, ' scale(.8)'], [1, ' scale(.8)'], 860], path: [[0, 0], [.3, 0], [.62, 90], [.94, 0], [1, 0]] },
+  turn: { fly: 0, f: [[0, ''], [.12, ' scale(.8)'], [1, ' scale(.8)'], 1700], path: [[0, 0], [.12, 0], [.3, 180], [.36, 180], [.54, 360], [.6, 360], [.78, 540], [.84, 540], [1, 720]] },
+};
+// half the width of each one's round shaft, in its 48-unit drawing, measured from the drawings just outside the hole (the hive
+// key's flat blade, the winders' stems): it is round, so it keeps its width all the way round
+const SHAFT = { doorKey: 1.8, shopKey: 1.8, drawerKey: 1.8, yardKey: 1.8, darkKey: 1.8, moonKey: 2, sunKey: 2, noteKey: 2, cupKey: 1.5, squareKey: 3, chestKey: 1.85,
+  boardKey: 1.5, hiveKey: 3.5, windKey: 2, starKey: 3.3, winder: 2.8, mbWinder: 3.1 };
+// what lies across the shaft (bow, bit, wings) narrows as it turns towards edge on and widens again, never thinner than the
+// metal (EDGE of its width), a little darker as its edge and back come round; the axis is the shaft's own middle line, through
+// the point where it meets the hole, so that line stays put. The shaft itself is a strip of the drawing along that line that
+// does not change
+const EDGE = .18;
+// a bow with a hole in it is solid metal seen edge on: how far back from the lock it reaches along the shaft, from and to (the same
+// units). There a piece of the shaft, drawn out that long, covers it as it comes edge on
+const RING = Object.assign({ cupKey: [22.7, 7.7], boardKey: [26.2, 13.2] }, ...['doorKey', 'shopKey', 'drawerKey', 'yardKey', 'darkKey'].map(k => ({ [k]: [27, 9.4] })));
+function keyRoll(f, it, ins, R, fly0, filt) {
+  const u = ins.u, o = ins.at, h = SHAFT[it] || 0, deg = Math.PI / 180;
+  const phi = Math.atan2(u[1], u[0]) / deg, pc = (x, y) => `${(x / 48 * 100).toFixed(2)}% ${(y / 48 * 100).toFixed(2)}%`;
+  const svg = f.firstElementChild, wrap = document.createElement('div'); wrap.style.cssText = `position:absolute;inset:0;transform-origin:${pc(...o)}`; f.prepend(wrap); wrap.append(svg);
+  const look = t => { const c = Math.cos(t * deg), s = Math.max(Math.abs(c), EDGE); return { transform: `rotate(${phi.toFixed(2)}deg) scaleY(${s.toFixed(3)}) rotate(${(-phi).toFixed(2)}deg)`, filter: `brightness(${(.86 + .14 * c).toFixed(3)})` }; };
+  const along = P => { const ks = []; for (let i = 0; i < P.length - 1; i++) { const [o0, t0] = P[i], [o1, t1] = P[i + 1], n = Math.max(1, Math.ceil(Math.abs(t1 - t0) / 10)); for (let j = 0; j < n; j++) ks.push([o0 + (o1 - o0) * j / n, t0 + (t1 - t0) * j / n]); }
+    return ks.concat([P.at(-1)]); };
+  // a strip of the drawing along the shaft, from a to b along it from the lock
+  const strip = (a, b) => { const H = h + .25, n = [-u[1] * H, u[0] * H], at = (d, q) => pc(o[0] + u[0] * d + n[0] * q, o[1] + u[1] * d + n[1] * q), e = svg.cloneNode(true);
+    Object.assign(e.style, { position: 'absolute', inset: 0, filter: fly0 || 'none', visibility: '', clipPath: `polygon(${at(a, 1)}, ${at(b, 1)}, ${at(b, -1)}, ${at(a, -1)})` }); f.append(e); return e; };
+  const ring = RING[it], k = ring && (ring[0] - ring[1]) / 3, solid = ring && strip(-4, -1), shows = c => Math.max(0, Math.min(1, (.45 - Math.abs(c)) / .25));
+  if (solid) Object.assign(solid.style, { opacity: 0, transformOrigin: pc(...o), transform: `rotate(${phi.toFixed(2)}deg) translateX(${((4 * k - ring[0]) / 48 * 100).toFixed(2)}%) scaleX(${k.toFixed(3)}) rotate(${(-phi).toFixed(2)}deg)` });
+  const both = (P, o) => { wrap.animate(P.map(([offset, t]) => ({ offset, ...look(t) })), o); if (solid) solid.animate(P.map(([offset, t]) => ({ offset, opacity: shows(Math.cos(t * deg)) })), o); };
+  const band = h ? strip(-400, 400) : null;
+  return {
+    // in flight its face shows; just before the hole it turns to where its turn starts
+    fly: dur => { const t = R.path[0][1]; if (t) both(along([[0, 0], [1 - R.fly, 0], [1, t]]), { duration: dur, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' }); },
+    turn: d => { both(along(R.path), { duration: d, easing: 'ease-in-out', fill: 'forwards' }); if (band) band.animate([{ filter: fly0 || 'none' }, { filter: filt || 'none' }], { duration: d * .3, fill: 'forwards' }); },
+    end: () => { band?.remove(); solid?.remove(); wrap.getAnimations().forEach(x => x.cancel()); f.prepend(svg); wrap.remove(); },
+  };
+}
 // fly from the shelf to the thing and act there; returns how to finish once the room has changed
 // to: where it comes to rest instead, on screen, {x, y, w} (its middle and size)
 async function useFx(it, sp, act, keep, to) {
@@ -812,18 +856,23 @@ async function useFx(it, sp, act, keep, to) {
   const lit = f.classList.contains('red') ? 'url(#fRedLit) ' : '', tint = L.type === 'boxes' && ins ? Scenes.KEY_TINT : '';
   if (tint && f.firstElementChild) f.firstElementChild.style.filter = lit + tint + 'drop-shadow(0 6px 6px #0009)';
   f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`; if (ins) f.style.clipPath = tipAt;
-  const at = `translate(${dx}px,${dy}px) scale(${k})` + ((r => r ? ` rotate(${r}deg)` : '')(to && to.r != null ? to.r : how === 'unlock' ? -90 - Art.tilt(it) : 0));   // a key comes lined up with its slot, shaft up   // at the angle the room will draw it at, once turned
+  // a key or a winder turns round its own shaft (keyRoll), as real ones do: the table's flat swing gives way
+  const R = ins && ROLL[it === 'starKey' ? 'star' : how], roll = R && keyRoll(f, it, ins, R, lit + tint, lit + (tint ? tint + 'drop-shadow(0 0 .9px #170b00) drop-shadow(0 0 .9px #170b00)' : ''));
+  if (roll) roll.fly(360);
+  const at = `translate(${dx}px,${dy}px) scale(${k})` + ((r => r ? ` rotate(${r}deg)` : '')((to && to.r != null ? to.r : how === 'unlock' ? -90 - Art.tilt(it) : 0) + (R && how === 'turn' ? 90 : 0)));   // a key comes lined up with its slot, shaft up   // at the angle the room will draw it at, once turned
   await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at + back }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
-  const a = ACTS[how] || ACTS.place, d = a.at(-1);
+  // a key, a winder and the screwdriver turn round their own shaft (keyRoll), as real ones do: the table's flat swing gives way
+  const a = R ? R.f : ACTS[how] || ACTS.place, d = a.at(-1);
   // in the lock it lies on the door: its shadow goes as it goes in, as the room draws it, with none
   // (a box's key keeps the edge and shadow it has in its gold lock plate, Scenes keyIn: it reads as a key there)
   const inPlate = L.type === 'boxes' ? tint + 'drop-shadow(0 0 .9px #170b00) drop-shadow(0 0 .9px #170b00) drop-shadow(2.6px 3.6px 1px rgba(8,4,0,.85))' : 'drop-shadow(0 0 0 #0000)';
-  if (ins && f.firstElementChild) f.firstElementChild.animate([{ filter: lit + tint + 'drop-shadow(0 6px 6px #0009)' }, { filter: lit + inPlate }], { duration: d * .3, fill: 'forwards' });
+  if (ins) f.querySelector('svg')?.animate([{ filter: lit + tint + 'drop-shadow(0 6px 6px #0009)' }, { filter: lit + inPlate }], { duration: d * .3, fill: 'forwards' });
+  if (roll) roll.turn(d);
   await anim(f, a.slice(0, -1).map(([o, t]) => ins ? { offset: o, transform: at + (o ? '' : back) + t, clipPath: o ? inAt : tipAt } : { offset: o, transform: at + t }), { duration: d, easing: 'ease-in-out', fill: 'forwards' });
   // stays: the room will show it (back on the shelf, or drawn where it is, or drawn put down): it goes as the room is redrawn.
   // Otherwise it is used up: it fades away first, and then the room changes, so nothing hangs over what the change uncovers
   const done = async () => {
-    if (keep) { if (ins) { f.getAnimations().forEach(x => x.cancel()); f.style.clipPath = ''; } f.style.transformOrigin = ''; const s2 = (slotOf(it) || slot).getBoundingClientRect(); await anim(f, [{ transform: at }, { transform: `translate(${s2.left + (s2.width - w0) / 2 - x0}px,${s2.top + (s2.height - w0) / 2 - y0}px)` }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); }
+    if (keep) { if (roll) roll.end(); if (ins) { f.getAnimations().forEach(x => x.cancel()); f.style.clipPath = ''; } f.style.transformOrigin = ''; const s2 = (slotOf(it) || slot).getBoundingClientRect(); await anim(f, [{ transform: at }, { transform: `translate(${s2.left + (s2.width - w0) / 2 - x0}px,${s2.top + (s2.height - w0) / 2 - y0}px)` }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); }
     else if (!(to && to.r != null)) await anim(f, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' });   // where the room now draws it just where it came to rest (a key in its lock), it is simply the room's
     f.remove(); const i2 = slotOf(it)?.querySelector('svg'); if (i2) i2.style.visibility = '';
   };

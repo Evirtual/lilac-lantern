@@ -367,7 +367,7 @@ const Art = (() => {
   // (a key's: the far end of its shaft, measured from its drawing; tools/keytips in the review notes)
   const TIP = { winder: [31.8, 37.5], mbWinder: [38.74, 13.67], mbWings: [24, 23], crank: [10, 36], knob: [24, 24], coin: [24, 24], redBulb: [24, 43], driver: [42, 11.4],
     doorKey: [38.59, 30.8], moonKey: [39.59, 15], shopKey: [38.59, 17.2], cupKey: [35.28, 19.9], squareKey: [42.13, 15.55], chestKey: [37.94, 15.95], boardKey: [38.28, 29.2], hiveKey: [39.59, 15],
-    drawerKey: [39.13, 18.49], yardKey: [38.59, 17.2], windKey: [41.32, 14], starKey: [44.09, 12.4], sunKey: [39.59, 15], noteKey: [39.59, 15], darkKey: [38.59, 17.2] };
+    drawerKey: [39.13, 18.49], yardKey: [38.59, 17.2], windKey: [41.32, 14], starKey: [44.09, 12.4], sunKey: [39.59, 15], noteKey: [41.09, 17.6], darkKey: [38.59, 17.2] };
   const tip = id => TIP[id] || (/key/i.test(id) ? [40.32, 19.2] : [24, 24]);
   // the part of a key that goes into its lock and is hidden there: in its drawing before the tilt, the key runs along x (bow
   // left, bit right), the clock's winder along y (wings up, socket down); its teeth (or socket) start here, and all from

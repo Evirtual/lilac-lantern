@@ -824,9 +824,9 @@ const Scenes = (() => {
       // the air vent, high on the wall above your coat, inside its panel and clear of the door frame: four screws at its corners (the
       // first is where the screwdriver goes, HOLE.train.vent). Once open, its grille lies on the floor below it, the same grille seen flat
       const V = { x: 28, y: 106, w: 52, h: 30 }, screws = [[V.x + 4, V.y + 4], [V.x + V.w - 4, V.y + 4], [V.x + 4, V.y + V.h - 4], [V.x + V.w - 4, V.y + V.h - 4]];
-      // each screw a domed head with its slot, each slot at its own angle
+      // each screw a domed head with its slot, each slot at its own angle, as the screwdriver's blade meets it (SLOTS in js/actions.js)
       if (!vent) s += '<g data-mv="grille">' + shadow(V.x + V.w / 2, V.y + V.h + 2, V.w / 2, 2, .4) + R(V.x, V.y, V.w, V.h, 'url(#gSteel)', 'rx="3"') + [0, 1, 2, 3].map(i => R(V.x + 6, V.y + 8 + i * 5, V.w - 12, 2.6, '#3a4048')).join('') + '</g>'
-        + screws.map(([x, y], i) => `<g data-mv="s${i}">` + C(x, y, 3, '#1a1e22') + C(x, y, 2.4, '#aab4be') + C(x - .7, y - .7, .9, '#fff', 'opacity=".6"') + `<path d="M${x - 2.2} ${y}h4.4" stroke="#1a1e22" stroke-width=".9" transform="rotate(${[20, 75, -40, 5][i]} ${x} ${y})"/>` + '</g>').join('');
+        + screws.map(([x, y], i) => `<g data-mv="s${i}">` + C(x, y, 3, '#1a1e22') + C(x, y, 2.4, '#aab4be') + C(x - .7, y - .7, .9, '#fff', 'opacity=".6"') + `<path d="M${x - 2.2} ${y}h4.4" stroke="#1a1e22" stroke-width=".9" transform="rotate(${[-30, -50, -40, -25][i]} ${x} ${y})"/>` + '</g>').join('');
       else {
         s += R(V.x, V.y, V.w, V.h, '#05040a', 'rx="3"') + R(V.x + 2, V.y + 2, V.w - 4, 4, '#000', 'opacity=".5"') + screws.map(([x, y]) => C(x, y, 1.2, '#2a2e34')).join('');   // the empty holes the screws came out of
         if (!done(st, 'cupKey')) s += item('cupKey', 53, 121, .6, 10);

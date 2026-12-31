@@ -100,16 +100,28 @@ const Actions = (() => {
   // the screwdriver at each of the vent's four screws in turn, its tip in the slot, twisting; each screw turns out and drops;
   // with the last out the grille tips forward and falls to the floor, the screws with it; the screwdriver is put down by it
   const SCREWS = [[32, 110], [76, 110], [32, 132], [76, 132]], AT = [.1, .3, .5, .7];
-  const twist = (t0, [x, y]) => [{ t: t0, at: [x, y], r: -100 }, { t: t0 + .04, at: [x, y], r: -84 }, { t: t0 + .08, at: [x, y], r: -100 }, { t: t0 + .12, at: [x, y], r: -84 }, { t: t0 + .16, at: [x + 1, y + 1], r: -96 }];
+  // the blade lies along each screw's slot (its slot's angle in Scenes, SLOTS there: the shaft is square to it), and the screwdriver
+  // turns once round its own shaft while the screw turns once: the round handle keeps its width and its grooves go round, the
+  // flat blade narrows to its thickness and widens again
+  const SLOTS = [-30, -50, -40, -25], TURN = .15, face = i => SLOTS[i] - 55;
+  const twist = (t0, [x, y], i) => [{ t: t0, at: [x, y], r: face(i) }, { t: t0 + TURN, at: [x, y], r: face(i) }, { t: t0 + TURN + .01, at: [x + 1, y + 1], r: face(i) }];
+  const rolled = look => [[0, ...look(0)]].concat(...AT.map(t0 => Array.from({ length: 25 }, (_, j) => [t0 + TURN * j / 24, ...look(j * 15 * Math.PI / 180)])), [[1, ...look(0)]]);
+  const GROOVES = [-30, 0, 30, 150, 180, 210];
+  const DRIVER = '<g data-tp="lie"><g transform="rotate(-35 24 24)"><rect x="2" y="18" width="20" height="12" rx="5" fill="#c8402a"/>' + GROOVES.map((_, i) => `<path data-tp="g${i}" d="M5 24h14" stroke="#8a2418" stroke-width="1.2"/>`).join('')
+    + '<rect x="22" y="22.4" width="17" height="3.2" rx="1" fill="url(#gSteel)"/><g data-tp="blade"><path d="M39 22.4L42.4 21.4H46V26.6H42.4L39 25.6z" fill="#b4bcc4" stroke="#5a626c" stroke-width=".6"/><path d="M42.4 22.4H45.4" stroke="#fff" stroke-width=".6" opacity=".6"/></g></g></g>';
   const u = t => ((t - .08) * 2890) / 2600;   // a time of the work, as a share of the parts' own 2600 ms from the touch
   A.train = {
     vent: {
-      pivot: [42, 11.4], size: .9, dur: 3400, arrive: .15, contact: .08, then: 'stay',
-      keys: [{ t: 0, at: [44, 124], r: -100 }].concat(...SCREWS.map((p, i) => twist(AT[i], p)), [{ t: .9, at: [140, 300], r: -40 }, { t: 1, at: [180.4, 503.2], r: -6, k: .833 }]),
+      draw: DRIVER, pivot: [42, 11.4], size: .9, dur: 3400, arrive: .15, contact: .08, then: 'stay',
+      tool: Object.assign({ blade: { origin: [42, 24], k: rolled(p => [`scaleY(${Math.max(.3, Math.abs(Math.cos(p))).toFixed(3)})`]) },
+        // put down, it lies on the floor, seen as flat as the room draws it there
+        lie: { origin: [42, 11.4], k: [[0, 'rotate(6deg) scaleY(1) rotate(-6deg)'], [.9, 'rotate(6deg) scaleY(1) rotate(-6deg)'], [1, 'rotate(6deg) scaleY(.55) rotate(-6deg)']] } },
+        ...GROOVES.map((g, i) => ({ [`g${i}`]: { origin: [12, 24], k: rolled(p => { const q = p + g * Math.PI / 180; return [`translateY(${(6 * Math.sin(q)).toFixed(2)}px)`, +Math.max(0, Math.min(1, Math.cos(q) / .4)).toFixed(2)]; }) } }))),
+      keys: [{ t: 0, at: [44, 124], r: face(0) }].concat(...SCREWS.map((p, i) => twist(AT[i], p, i)), [{ t: .9, at: [140, 300], r: -40 }, { t: 1, at: [180.4, 511.7], r: -6, k: .833 }]),
       ghost: Object.assign({ grille: { origin: [54, 121], dur: 2600, ease: 'linear', k: [[0, 'none'], [.86, 'none'], [.89, 'translate(0,4px) rotate(-6deg)'], [.98, 'translateY(384px) scaleY(.5)', 1], [1, 'translateY(386px) scaleY(.5)', 0]] } },
-        ...SCREWS.map(([x, y], i) => ({ [`s${i}`]: { origin: [x, y], dur: 2600, ease: 'linear', k: [[0, 'none'], [Math.max(.001, u(AT[i])), 'none'], [u(AT[i] + .15), 'rotate(720deg) scale(1.15)'], [u(AT[i] + .19), 'translateY(10px) rotate(760deg) scale(1.1)', 0], [1, 'none', 0]] } }))),
+        ...SCREWS.map(([x, y], i) => ({ [`s${i}`]: { origin: [x, y], dur: 2600, ease: 'linear', k: [[0, 'none'], [Math.max(.001, u(AT[i])), 'none'], [u(AT[i] + .15), 'rotate(360deg) scale(1.15)'], [u(AT[i] + .19), 'translateY(10px) rotate(400deg) scale(1.1)', 0], [1, 'none', 0]] } }))),
       parts: { grilleDown: { origin: [60, 500], dur: 2600, k: [[0, 'none', 0], [.975, 'none', 0], [1, 'none', 1]] },
-        driverDown: { origin: [168, 514], dur: 2600, k: [[0, 'none', 0], [.99, 'none', 0], [1, 'none', 1]] } },
+        driverDown: { origin: [168, 514], dur: 2659, ease: 'linear', k: [[0, 'none', 0], [.996, 'none', 0], [1, 'none', 1]] } },   // drawn by the room as the flying one comes to rest on it, not before
     },
   };
   A.observatory = {
