@@ -223,6 +223,7 @@ function fitScene() {
         bot = $('where').getBoundingClientRect().top - v.top - capRoom(L);   // the caption's room: its longest text's lines at this size, large phone text too
       s = Math.min(s, (w - 8) / (bn[2] - bn[0]), (bot - top) / (bn[3] - bn[1]));
       oy = Math.min(Math.max(oy, top - bn[1] * s), bot - bn[3] * s);
+      oy = (oy + bot - bn[3] * s) / 2;   // a little lower: halfway down to the lowest it may stand, a clear gap above the words
       ox = Math.min(Math.max((w - VW * s) / 2, 4 - bn[0] * s), w - 4 - bn[2] * s);
     }
     pw = VW * s;

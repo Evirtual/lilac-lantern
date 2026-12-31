@@ -1810,9 +1810,12 @@ const Scenes = (() => {
       s += cut(272, 30, 'TO OPEN,') + cut(318, 34, 'A QUARTER') + cut(362, 34, 'TO FOUR');
       // the glass: the room dims outside it; a brass rim, a wooden handle, a gleam on the glass
       s += P('M0 0H360V640H0zM180 168a152 152 0 1 0 .1 0z', '#000', 'fill-rule="evenodd" opacity=".55"')
-        + Ln(290, 430, 334, 600, '#3a2010', 26, 'stroke-linecap="round"') + Ln(290, 430, 334, 600, '#7a4a24', 16, 'stroke-linecap="round"') + Ln(284, 412, 294, 446, 'url(#gGold)', 24)
-        + C(180, 320, 152, 'url(#gGlass)', 'opacity=".5"') + C(180, 320, 152, 'none', 'stroke="#5a3e10" stroke-width="18"') + C(180, 320, 152, 'none', 'stroke="url(#gGold)" stroke-width="11"')
-        + P('M70 268a122 122 0 0 1 78-82', 'none', 'stroke="#fff" stroke-opacity=".35" stroke-width="8" stroke-linecap="round"');
+        // the shelf's own magnifying glass (art.js loupe), made big over the plate: its handle at the same slant, its collar
+        // up to the rim, the same brass; only the rim drawn thinner at this size, so the words stay clear
+        + '<g transform="translate(-42.15 97.85) scale(11.6923)">'
+        + '<path d="M32 32l9.4 9.4" stroke="#3a2010" stroke-width="7" stroke-linecap="round"/><path d="M33.2 33.2l7.6 7.6" stroke="#7a4a24" stroke-width="4" stroke-linecap="round"/><path d="M28.1 28.1l5.1 5.1" stroke="#c99a3e" stroke-width="6.5"/>'
+        + '<circle cx="19" cy="19" r="13" fill="url(#gGlass)" opacity=".5"/><path d="M11.5 16a8.5 8.5 0 0 1 6.5-6.4" fill="none" stroke="#fff" stroke-width=".84" stroke-linecap="round" opacity=".5"/>'
+        + '<circle cx="19" cy="19" r="13" fill="none" stroke="#5a3e10" stroke-width="1.75"/><circle cx="19" cy="19" r="13" fill="none" stroke="#e0b450" stroke-width="1.05"/></g>';
       return s + glow(-30, 100, 420, 'Warm', .4) + vignette(.85);
     },
   };
@@ -2073,8 +2076,8 @@ const Scenes = (() => {
       + at.map(([x, y]) => C(x, y, 5.5 * k, '#1a2a5a', 'class="star"') + C(x - 1.6 * k, y - 1.6 * k, 1.6 * k, '#fff', 'opacity=".5"')).join('');
   }
   // the same figures engraved on the case as plain outlines, not stars: you match them by their shape
-  function obsSymbol(kind, cx, cy, s, col = '#3a2410') {
-    const st = 'fill="none" stroke="' + col + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+  function obsSymbol(kind, cx, cy, s, col = '#3a2410', w = 2.6) {
+    const st = 'fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"';
     if (kind === 'crescent') return P('M' + f(cx + s * .3) + ' ' + f(cy - s) + 'A' + f(s) + ' ' + f(s) + ' 0 1 0 ' + f(cx + s * .3) + ' ' + f(cy + s) + 'A' + f(s * .78) + ' ' + f(s * .78) + ' 0 1 1 ' + f(cx + s * .3) + ' ' + f(cy - s) + 'z', 'none', st);
     if (kind === 'cup') return P('M' + f(cx - s) + ' ' + f(cy - s * .8) + 'Q' + f(cx - s) + ' ' + f(cy + s * .4) + ' ' + f(cx) + ' ' + f(cy + s * .35) + 'Q' + f(cx + s) + ' ' + f(cy + s * .4) + ' ' + f(cx + s) + ' ' + f(cy - s * .8) + 'z' + 'M' + f(cx) + ' ' + f(cy + s * .35) + 'V' + f(cy + s) + 'M' + f(cx - s * .55) + ' ' + f(cy + s) + 'H' + f(cx + s * .55), 'none', st);
     return P('M' + f(cx - s) + ' ' + f(cy + s * .6) + 'L' + f(cx - s * 1.1) + ' ' + f(cy - s * .6) + 'L' + f(cx - s * .5) + ' ' + f(cy) + 'L' + f(cx) + ' ' + f(cy - s * .9) + 'L' + f(cx + s * .5) + ' ' + f(cy) + 'L' + f(cx + s * 1.1) + ' ' + f(cy - s * .6) + 'L' + f(cx + s) + ' ' + f(cy + s * .6) + 'z', 'none', st);
@@ -2195,7 +2198,7 @@ const Scenes = (() => {
       if (open) s += P('M230 297h100l-6-47h-88z', '#3a1a14') + P('M240 291h80l-5-35h-70z', 'url(#gVelvet)', 'filter="url(#fCloth)"')   // the lid stands on its hinge at the case's back edge: no wall between
         + R(230, 291, 100, 5, '#2a120e') + [[244, 293], [316, 293]].map(([x, y]) => R(x - 7, y, 14, 4, 'url(#gGold)', 'rx="1.5"') + Ln(x - 7, y + 2, x + 7, y + 2, '#5a3e10', .6)).join('');
       s += shadow(280, 346, 58, 5) + R(228, 296, 104, 48, 'url(#gRosewood)', 'rx="4"') + shine(228, 296, 104, 4, 0, 4, '#fff', 'opacity=".15"') + R(248, 304, 64, 34, 'url(#gBrassBody)', 'rx="3"')
-        + OBS_ORDER.map((k, i) => obsSymbol(k, 262 + i * 18, 310, 3.4, '#3a2410')).join('') + lockWindows(st, 'case', [262, 280, 298], 316, 13, 18, 10);
+        + OBS_ORDER.map((k, i) => obsSymbol(k, 262 + i * 18, 310, 3.4, '#3a2410', .9)).join('') + lockWindows(st, 'case', [262, 280, 298], 316, 13, 18, 10);
       if (!open) s += P('M226 296h108l-6-8h-96z', 'url(#gRosewood)');
       s += '</g>';
       return s + (bright ? obsLight(326, 214) : R(0, 0, W, H, '#05060e', 'opacity=".45" pointer-events="none"')) + vignette();
