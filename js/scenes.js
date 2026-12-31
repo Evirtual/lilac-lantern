@@ -28,6 +28,10 @@ const Scenes = (() => {
   // scale: as big as the spot makes it). The room draws the hole and what stays in it from here, and the app flies the thing
   // to it, held by its tip, so it comes to rest as big and at the angle the room then draws it
   const SCOPE = [200, 295, -134], KNOB = [-58, 23], scopePt = ([x, y]) => { const a = SCOPE[2] * Math.PI / 180; return [+(SCOPE[0] + x * Math.cos(a) - y * Math.sin(a)).toFixed(2), +(SCOPE[1] + x * Math.sin(a) + y * Math.cos(a)).toFixed(2)]; };
+  // the star socket is cut to the star key's working end as it goes in (a box's last key flies at keyScale, below): its star
+  // (art.js SK, radius 8.6 and 3.8 in its drawing) at this scale, on the box's back face. Measured on screen at four sizes
+  // (31 Dec): as wide as the key's star, the same way up; a little shorter, as the face is seen from above
+  const STAR_S = .93;
   const HOLE = {
     inn: { wind: { at: [170, 203], s: .62, rot: 280 } },   // the clock's winding hole, low on the left of the face; the key rests bow to the left, clear of the hands, and turns in from below
     train: { cupboard: { at: [180, 404], s: .42, key: true }, vent: { at: [32, 110], s: .6 } },   // the keyhole on the cupboard doors (a small key for a small lock, left in it); the screwdriver to the vent's first screw
@@ -1886,7 +1890,7 @@ const Scenes = (() => {
       if (!clean) s += '<g data-mv="soot">' + R(72, 244, 216, 146, '#1a1410', 'rx="4" filter="url(#fFuzz)" opacity=".96"') + R(72, 244, 216, 146, '#2a2418', 'rx="4" filter="url(#fGrain)"') + '</g>';
       s += R(72, 244, 216, 146, 'url(#gGlass)', 'rx="4"');
       // the star socket: a five-pointed hole the size of the star key's working end, which goes in end first and turns
-      const sock = Art.starPath(180, 434, 7.4, 3.2, 5, 0).match(/d="([^"]+)"/)[1];
+      const sock = Art.starPath(180, 434, 8.6 * STAR_S, 3.8 * STAR_S, 5, 0).match(/d="([^"]+)"/)[1];
       s += C(180, 434, 18, 'url(#gGold)') + C(180, 434, 18, 'none', 'stroke="#6a4a10" stroke-width="1.2"') + C(180, 434, 12, '#2a1a04', 'opacity=".35"') + P(sock, '#3a2608', 'transform="translate(0 -.8)"') + P(sock, '#05060e');
       // once turned, the key's star end sits in the socket, seen end-on, and it glows
       if (done(st, 'out')) s += P(sock, 'url(#gGold)', 'stroke="#6a4a10" stroke-width=".8" transform="rotate(36 180 434)"') + glow(180, 434, 60, 'Warm', .7);

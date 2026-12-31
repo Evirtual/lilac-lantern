@@ -81,6 +81,24 @@ const Art = (() => {
   // the pricked card's even grid of pricks, every one drawn alike (the ones that go right through look the same): cols x rows from x0 y0, gap apart, rows 1.18 gaps apart (E.pinGrid's shape)
   const pinCard = (cols, rows, x0, y0, gap, side) => { let s = ''; for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
     const x = x0 + (side ? r * 1.18 : c) * gap, y = y0 + (side ? c : r * 1.18) * gap; s += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(gap * .32).toFixed(2)}" fill="#7a6440" class="prick"/>`; } return s; };
+  // the star key: its shaft, a neck widening into the star, and the star are one piece of brass: one outline round them all and
+  // one light across them, the star's facets laid over as light and shade. Its front point runs straight on along the shaft,
+  // so held shaft up at its socket it stands as the socket does (scenes.js: the socket is this star at the size the key goes in).
+  // short: one point short, a notch where the point's peg goes
+  const SK = { cx: 38.6, r1: 8.6, r2: 3.8, turn: 18 };
+  const starKeyArt = short => {
+    const { cx, r1, r2, turn } = SK, pts = [];
+    for (let i = 0; i < 10; i++) { const a = (turn - 90 + i * 36) * Math.PI / 180, r = i % 2 ? r2 : (short && i === 0 ? r2 : r1); pts.push([cx + r * Math.cos(a), 24 + r * Math.sin(a)]); }
+    const star = 'M' + pts.map(([x, y]) => f(x) + ' ' + f(y)).join('L') + 'z';
+    const piece = 'M10.4 21.7H27C31 21.7 32.6 20.4 ' + f(cx - 4) + ' 20.4V27.6C32.6 27.6 31 26.3 27 26.3H10.4z' + star;
+    let fac = '';
+    for (let i = 0; i < 5; i++) { const T = pts[2 * i], Lp = pts[(2 * i + 9) % 10], Rp = pts[2 * i + 1], c = f(cx) + ' 24', p = q => f(q[0]) + ' ' + f(q[1]);
+      fac += '<path d="M' + c + 'L' + p(Lp) + 'L' + p(T) + 'z" fill="#fff" opacity=".3"/><path d="M' + c + 'L' + p(T) + 'L' + p(Rp) + 'z" fill="#4a2c04" opacity=".28"/>'; }
+    const k = r1 / 7.6, notch = short ? '<g transform="translate(' + cx + ' 24) rotate(' + turn + ')"><path d="M' + f(-1.94 * k) + ' ' + f(-2.67 * k) + 'H' + f(1.94 * k) + '" stroke="#6a4a10" stroke-width=".9"/><rect x="' + f(-.8 * k) + '" y="' + f(-4.4 * k) + '" width="' + f(1.6 * k) + '" height="' + f(1.9 * k) + '" rx=".3" fill="#3a2408"/></g>' : '';
+    return '<path d="' + piece + '" fill="none" stroke="#6a4a10" stroke-width="2" stroke-linejoin="round"/><path d="' + piece + '" fill="url(#gGold)"/>'
+      + '<path d="M12 23.2H' + f(cx - 1.5) + '" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".4"/>' + fac + notch
+      + '<rect x="4" y="10" width="7" height="28" rx="2.4" fill="url(#gGold)" stroke="#6a4a10" stroke-width="1"/><path d="M6 14v20" stroke="#fff" stroke-width="1" opacity=".45"/>';
+  };
   const ICON = {
     poker: () => `<g transform="rotate(-40 24 24)"><rect x="4" y="22.4" width="34" height="3.2" rx="1.6" fill="#3a3e44"/><path d="M38 24c5 0 6 6 1 7" fill="none" stroke="#3a3e44" stroke-width="3" stroke-linecap="round"/><rect x="2" y="20" width="10" height="8" rx="3" fill="#b68a3a"/><path d="M6 24h28" stroke="#9aa4ae" stroke-width=".8" opacity=".7"/></g>`,
     matches: () => `<g transform="rotate(-18 24 24)"><rect x="24" y="17.5" width="20" height="15" rx="1" fill="#d8c08a"/><rect x="25.4" y="18.9" width="17.2" height="12.2" fill="#6a4a2a"/>${[20.4, 23.4, 26.4, 29.4].map(y => `<rect x="25.4" y="${y}" width="14" height="1.8" fill="#e8d0a0"/><ellipse cx="40.4" cy="${y + .9}" rx="1.9" ry="1.4" fill="#a0201a"/>`).join('')}<rect x="6" y="16" width="26" height="18" rx="2" fill="#c8402a"/><rect x="6" y="16" width="26" height="5" fill="#f2d24a"/><rect x="9" y="29" width="20" height="3" fill="#5a2a1a" opacity=".6"/><path d="M32 16.6v16.8" stroke="#7a2418" stroke-width="1"/></g>`,
@@ -156,10 +174,10 @@ const Art = (() => {
     cloth: () => '<path d="M8 18c6-6 14 0 20-4s12-2 12 4l-2 18c-6 6-12 0-20 4S6 40 8 34z" fill="#5a7ac8"/><path d="M12 22c6 2 12-2 18 0M11 30c7 2 14-2 20 0" stroke="#3a5aa8" stroke-width="1.6" fill="none"/><path d="M28 14c4 6 2 16 10 22" stroke="#7a9ae8" stroke-width="1.4" fill="none" opacity=".7"/>',
     tip: () => '<g transform="rotate(-28 24 26)"><rect x="22.4" y="36" width="3.2" height="5" rx="1.2" fill="#b68a3a" stroke="#6a4a10" stroke-width=".7"/><path d="M24 9L24 36L12 36z" fill="#f4d27c"/><path d="M24 9L36 36L24 36z" fill="#b4862c"/><path d="M24 9L36 36H12z" fill="none" stroke="#6a4a10" stroke-width="1.2" stroke-linejoin="round"/><path d="M24 10.5V35" stroke="#fff3c8" stroke-width=".7" opacity=".6"/></g>',   // one point of the star, the same shape as the others, with its peg
     // the star key (next) with one point of its star end missing, the top one: the star point you find clicks in there
-    body: () => '<g transform="rotate(-30 24 24)">' + '<rect x="4" y="10" width="7" height="28" rx="2.4" fill="url(#gGold)" stroke="#6a4a10" stroke-width="1"/><path d="M6 14v20" stroke="#fff" stroke-width="1" opacity=".45"/><rect x="11" y="22" width="23" height="4" rx="1.2" fill="#e0b04a"/><path d="M33 17.5h5.4v13H33z" fill="#b68a3a" stroke="#6a4a10" stroke-width=".8"/><path d="M34.2 18.5v11M36.4 18.5v11" stroke="#6a4a10" stroke-width=".6" opacity=".7"/>' + '<g transform="translate(41.4 24) rotate(30)">' + starFacets(0, 0, 7.6, 3.3, 5, 1) + '<path d="M-1.94 -2.67H1.94" stroke="#6a4a10" stroke-width=".9"/><rect x="-.8" y="-4.4" width="1.6" height="1.9" rx=".3" fill="#3a2408"/>' + '</g></g>',
+    body: () => '<g transform="rotate(-30 24 24)">' + starKeyArt(true) + '</g>',   // the star key, one point short: a notch where the point's peg goes
     // the star key: a T handle to turn it by, a shaft, and its working end a star in section, seen here from the side with its
     // star face towards you: it goes into the star socket end first, like a box spanner
-    starKey: () => '<g transform="rotate(-30 24 24)">' + '<rect x="4" y="10" width="7" height="28" rx="2.4" fill="url(#gGold)" stroke="#6a4a10" stroke-width="1"/><path d="M6 14v20" stroke="#fff" stroke-width="1" opacity=".45"/><rect x="11" y="22" width="23" height="4" rx="1.2" fill="#e0b04a"/><path d="M33 17.5h5.4v13H33z" fill="#b68a3a" stroke="#6a4a10" stroke-width=".8"/><path d="M34.2 18.5v11M36.4 18.5v11" stroke="#6a4a10" stroke-width=".6" opacity=".7"/>' + '<g transform="translate(41.4 24) rotate(30)">' + starFacets(0, 0, 7.6, 3.3, 5, 0) + '</g></g>',
+    starKey: () => '<g transform="rotate(-30 24 24)">' + starKeyArt(false) + '</g>',
     // the lighthouse
     lampBody: () => lanternIcon(true, false, false),
     wickLamp: () => lanternIcon(true, false, true),
@@ -344,14 +362,14 @@ const Art = (() => {
   // (a key's: the far end of its shaft, measured from its drawing; tools/keytips in the review notes)
   const TIP = { winder: [31.8, 37.5], mbWinder: [38.74, 13.67], mbWings: [24, 23], crank: [10, 36], knob: [24, 24], coin: [24, 24], redBulb: [24, 43], driver: [42, 11.4],
     doorKey: [38.59, 30.8], moonKey: [39.59, 15], shopKey: [38.59, 17.2], cupKey: [35.28, 19.9], squareKey: [42.13, 15.55], chestKey: [37.94, 15.95], boardKey: [38.28, 29.2], hiveKey: [39.59, 15],
-    drawerKey: [39.13, 18.49], yardKey: [38.59, 17.2], windKey: [41.32, 14], starKey: [45.48, 11.6], sunKey: [39.59, 15], noteKey: [39.59, 15], darkKey: [38.59, 17.2] };
+    drawerKey: [39.13, 18.49], yardKey: [38.59, 17.2], windKey: [41.32, 14], starKey: [44.09, 12.4], sunKey: [39.59, 15], noteKey: [39.59, 15], darkKey: [38.59, 17.2] };
   const tip = id => TIP[id] || (/key/i.test(id) ? [40.32, 19.2] : [24, 24]);
   // the part of a key that goes into its lock and is hidden there: in its drawing before the tilt, the key runs along x (bow
   // left, bit right), the clock's winder along y (wings up, socket down); its teeth (or socket) start here, and all from
   // there to the tip is inside the lock. inset(id): the point where the key meets the hole (its tip less the bit), the unit
   // way along the key towards the tip, and the bit's length, in the 48-unit drawing after its tilt; null for what has none
   const TEETH = { doorKey: 33, shopKey: 33, drawerKey: 33, yardKey: 33, darkKey: 33, moonKey: 34, cupKey: 31, squareKey: 36, chestKey: 33, boardKey: 33,
-    hiveKey: 32, windKey: 36, starKey: 34, sunKey: 34, noteKey: 34, winder: 37, mbWinder: 39 };   // the music box's winding key: its dark square end
+    hiveKey: 32, windKey: 36, starKey: 31, sunKey: 34, noteKey: 34, winder: 37, mbWinder: 39 };   // the music box's winding key: its dark square end
   const inset = id => {
     if (TEETH[id] == null) return null;
     const a = (tilt(id) + (id === 'winder' ? 90 : 0)) * Math.PI / 180, u = [Math.cos(a), Math.sin(a)], [tx, ty] = tip(id);
