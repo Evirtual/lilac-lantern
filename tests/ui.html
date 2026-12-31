@@ -126,9 +126,9 @@ async function playLevel(id, upTo = Infinity) {
 }
 
 const results = [];
-async function t(name, fn) {
+async function t(name, fn, now = false) {
   if (ONLY && !name.includes(ONLY)) return;
-  const i = tIndex++;
+  const i = now === false ? tIndex++ : now;
   if (LANES > 1 && !await claim(i, name)) return;
   const row = out.insertRow(); row.dataset.i = i; row.dataset.lane = LANE; const t0 = performance.now();   // its lane and how long it took, for the record
   try { return await run1(); } finally { row.dataset.ms = Math.round(performance.now() - t0); if (LANE) tellMain({ k: 'row', i, html: row.innerHTML, pass: results.at(-1), ms: row.dataset.ms }); }
@@ -213,6 +213,17 @@ function checkCard(sel, label) {
     ok(inside(rect(b), s, 1.5), `${label}: ${b.textContent.slice(0, 30)} inside the card`);
     ok(!cutOff(b), `${label}: ${b.textContent.slice(0, 30)} not cut off`);
   }
+}
+
+// a test that watches frames or an animation runs last and alone: a second window drawing its rooms holds up this one's
+// frames (one drawing process serves both), so it would watch next to nothing. It keeps its place in the list
+const later = [];
+function alone(name, fn) { if (ONLY && !name.includes(ONLY)) return; const i = tIndex++; if (!LANE) later.push([name, fn, i]); }
+// the browser has caught up: ten frames in a row on time (the first drawing of a room in a fresh browser can take a second).
+// It only waits, 15 s at most: whether enough frames were seen is for the test itself to say
+async function steady() {
+  const t0 = W.performance.now(); let last = t0, run = 0;
+  while (run < 10 && last - t0 < 15000) { await new Promise(r => W.requestAnimationFrame(r)); const now = W.performance.now(); run = now - last < 100 ? run + 1 : 0; last = now; }
 }
 
 // Two lanes: this page, and a window of its own on another address of this machine (localhost), so a saved game of its own
@@ -417,7 +428,7 @@ async function otherEnd() {
     }
   });
 
-  await t('stepping into a kind and back out is one continuous move, and with reduced motion the screen just changes', async () => {
+  alone('stepping into a kind and back out is one continuous move, and with reduced motion the screen just changes', async () => {
     await open(412, 915); W.__ll.fast = false;
     const root = W.document.documentElement, canMove = !!W.document.startViewTransition && !W.matchMedia('(prefers-reduced-motion: reduce)').matches;
     await click($('enter'));
@@ -434,7 +445,7 @@ async function otherEnd() {
 
   // a part that moves keeps its place in depth: the observatory's shutter slides off the slit behind the telescope, in every
   // frame (its moving copy went back over the whole room, so it slid across in front of the telescope)
-  await t('a part that moves keeps its depth: the dome shutter slides behind the telescope, not over it', async () => {
+  alone('a part that moves keeps its depth: the dome shutter slides behind the telescope, not over it', async () => {
     await open(412, 915); W.__ll.goPlay('observatory'); await sleep(30);
     if (W.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const Lv = L(), plan = E().plan(Lv); await playLevel('observatory', plan.indexOf('dome'));
@@ -450,9 +461,9 @@ async function otherEnd() {
     W.__ll.fast = true; ok(run().done.dome, 'the dome is open');
   });
 
-  await t('a turn never shows anything empty or dark: in every frame the room covers its whole view, at full strength, both ways, upright and on its side', async () => {
+  alone('a turn never shows anything empty or dark: in every frame the room covers its whole view, at full strength, both ways, upright and on its side', async () => {
     for (const [w, h] of [[412, 915], [915, 412]]) {
-      await open(w, h); W.__ll.goPlay('inn'); W.__ll.fast = false; await sleep(300);
+      await open(w, h); W.__ll.goPlay('inn'); W.__ll.fast = false; await sleep(300); await steady();
       if (W.matchMedia('(prefers-reduced-motion: reduce)').matches) { W.__ll.fast = true; continue; }
       for (const id of ['turnR', 'turnL']) {
         const v = $('view').getBoundingClientRect(), from = W.__ll.run.view; let n = 0, bad = null;
@@ -467,9 +478,9 @@ async function otherEnd() {
       W.__ll.fast = true;
     }
   });
-  await t('a step in or back never shows anything empty or dark: in every frame the new view covers the whole view at full strength, upright and on its side', async () => {
+  alone('a step in or back never shows anything empty or dark: in every frame the new view covers the whole view at full strength, upright and on its side', async () => {
     for (const [w, h] of [[412, 915], [915, 412]]) {
-      await open(w, h); W.__ll.goPlay('inn'); W.__ll.fast = true; await goTo('window'); W.__ll.fast = false; await sleep(300);
+      await open(w, h); W.__ll.goPlay('inn'); W.__ll.fast = true; await goTo('window'); await goTo('caddy'); await steady(); await goTo('window'); W.__ll.fast = false; await sleep(300); await steady();
       if (W.matchMedia('(prefers-reduced-motion: reduce)').matches) { W.__ll.fast = true; continue; }
       for (const [what, act, to] of [['in', () => svgClick(spotEl('caddySpot')), 'caddy'], ['back', () => click($('zoomOut')), 'window']]) {
         const v = $('view').getBoundingClientRect(); let n = 0, bad = null;
@@ -484,7 +495,7 @@ async function otherEnd() {
       W.__ll.fast = true;
     }
   });
-  await t('swiping between doorways, nothing in them jumps as the next one takes over: the picture and words follow the row step by step', async () => {
+  alone('swiping between doorways, nothing in them jumps as the next one takes over: the picture and words follow the row step by step', async () => {
     await open(412, 919);
     const box = $('doors'), frame2 = () => new Promise(r => W.requestAnimationFrame(() => W.requestAnimationFrame(r)));
     // where each doorway's picture, name and words sit, against the doorway itself
@@ -688,7 +699,7 @@ async function otherEnd() {
     const css = [...W.document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } }).filter(r => r.media && /prefers-reduced-motion:\s*reduce/.test(r.media.mediaText)).flatMap(r => [...r.cssRules].map(x => x.cssText)).join('\n');
     const st = W.document.createElement('style'); st.textContent = css; W.document.head.append(st); return st;
   };
-  await t('with reduced motion the fireflies and the lanterns hold still, and still show', async () => {
+  alone('with reduced motion the fireflies and the lanterns hold still, and still show', async () => {
     await open(412, 915);
     S().esc = { [E().levelsOf('rooms')[0].id]: 1 };
     await pickKind('rooms'); W.__ll.fast = false; await sleep(30);
@@ -700,7 +711,7 @@ async function otherEnd() {
     st.remove(); W.__ll.fast = true;
   });
 
-  await t('behind the Menu and while the page is hidden, the level screen holds still, and moves again after', async () => {
+  alone('behind the Menu and while the page is hidden, the level screen holds still, and moves again after', async () => {
     await open(412, 915);
     S().esc = { [E().levelsOf('dark')[0].id]: 1 };
     await pickKind('dark'); W.__ll.fast = false; await sleep(30);
@@ -1460,10 +1471,10 @@ async function otherEnd() {
     BARS = null;
   }
 
+  if (!LANE) { await otherEnd(); for (const [name, fn, i] of later) await t(name, fn, i); }   // the other window is closed by now
   await new Promise(r => { frame.onload = r; frame.src = 'about:blank'; });   // unload the app before putting the saved game back
   restore();
   if (LANE) { tellMain({ k: 'done' }); return; }
-  await otherEnd();
   [...out.rows].sort((x, y) => x.dataset.i - y.dataset.i).forEach(r => out.tBodies[0].appendChild(r));
   const pass = results.filter(Boolean).length;
   const sum = document.getElementById('sum');
