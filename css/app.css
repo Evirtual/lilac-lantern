@@ -427,4 +427,8 @@ html[data-move=out]::view-transition-new(root){animation:stepReturn .5s cubic-be
 
 /* a match burns down, goes out and the next is struck: the light shrinks with it (js/app.js 'burn') */
 .burn #bHole,.burn #bWarm,.burn #bIn{transform-box:fill-box;transform-origin:center;animation:matchBurn 16s linear infinite}
-@keyframes matchBurn{0%{transform:scale(1.18)}4%{transform:scale(1)}88%{transform:scale(.74)}94%{transform:scale(.55)}96%{transform:scale(.08)}97.4%{transform:scale(.08)}98.4%{transform:scale(1.3)}100%{transform:scale(1.18)}}
+/* the light lies in the darkness layer's mask, and each change to it draws the whole screen again: while the match burns down
+   (13 of its 16 s) it shrinks a step four times a second, under a pixel each, rather than every frame; going out and the next
+   one struck stay smooth. While the room turns, it holds still: a turn redraws nothing else */
+#stage.moving .burn #bHole,#stage.moving .burn #bWarm,#stage.moving .burn #bIn{animation-play-state:paused}
+@keyframes matchBurn{0%{transform:scale(1.18)}4%{transform:scale(1);animation-timing-function:steps(54,end)}88%{transform:scale(.74)}94%{transform:scale(.55)}96%{transform:scale(.08)}97.4%{transform:scale(.08)}98.4%{transform:scale(1.3)}100%{transform:scale(1.18)}}

@@ -962,25 +962,25 @@ async function moveTo(view, dir, from, keepCap) {
     const [x, y] = from || [VW / 2, VH / 2], o = `${(x - vb[0]) / vb[2] * 100}% ${(y - vb[1]) / vb[3] * 100}%`;
     // as a turn: the new view is drawn first, never smaller than the screen, and the old one grows (in) or shrinks (out)
     // and fades over it, so no frame shows anything empty or dark around or between them
-    const ghost = overOld(); ghost.style.transformOrigin = o; sc.style.transformOrigin = o;
+    const ghost = overOld(); ghost.style.transformOrigin = o; sc.style.transformOrigin = o; if ($('night').classList.contains('burn')) sc.classList.add('moving');   // a burning match holds still (css/app.css)
     run.view = view; drawScene(); save();
     try {
       await Promise.all([
         anim(ghost, dir === 'in' ? [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.2)', opacity: 0 }] : [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.7)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }),
         anim(sc, dir === 'in' ? [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }] : [{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,.6,.4,1)' })]);
-    } finally { ghost.remove(); }
+    } finally { ghost.remove(); sc.classList.remove('moving'); }
   } else {
     const d = dir === 'right' ? -1 : 1;
     // a turn never shows anything empty or dark: the next wall is drawn first, under the old one, and the old one
     // slides off and fades over it while the new one drifts in, a little larger than the screen so its edges never show.
     // The old wall is a copy laid after the room, so the room's own patterns and masks are the ones every url() finds.
-    const ghost = overOld();
+    const ghost = overOld(); if ($('night').classList.contains('burn')) sc.classList.add('moving');
     run.view = view; drawScene(); save();
     try {
       await Promise.all([
         anim(ghost, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${d * 16}%)`, opacity: 0 }], { duration: 300, easing: 'ease-in-out', fill: 'forwards' }),
         anim(sc, [{ transform: `translateX(${-d * 4}%) scale(1.1)` }, { transform: 'translateX(0) scale(1)' }], { duration: 300, easing: 'ease-out' })]);
-    } finally { ghost.remove(); }
+    } finally { ghost.remove(); sc.classList.remove('moving'); }
   }
 }
 let busy = false;
