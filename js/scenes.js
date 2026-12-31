@@ -66,8 +66,11 @@ const Scenes = (() => {
     return C(x, y - .8 * k, r, '#3a2608') + P(d, '#3a2608', `transform="translate(0 ${-.8 * k})"`) + C(x, y, r, '#05040a') + P(d, '#05040a') + P(`M${x - 3.6 * k} ${y + 8.4 * k}h${7.2 * k}`, 'none', `stroke="#fff" stroke-opacity=".35" stroke-width="${.8 * k}"`); };
   // a motif engraved into brass: a cut line with the light catching its lower edge
   const engrave = (d, w = 1.4) => P(d, 'none', `stroke="#fff" stroke-opacity=".3" stroke-width="${w + .2}" stroke-linecap="round" stroke-linejoin="round" transform="translate(.5 .7)"`) + P(d, 'none', `stroke="#3a2608" stroke-opacity=".8" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`);   // the turn that sets a key's shaft pointing up from its bow
-  // a box's key in its gold lock plate: a paler brass than the plate, a dark edge and a shadow cast on the plate, so it reads as a key
-  const KEY_ON_PLATE = 'saturate(.4) brightness(1.32) drop-shadow(0 0 .8px #170b00) drop-shadow(0 0 .8px #170b00) drop-shadow(2.2px 3.2px 1px rgba(8,4,0,.85))';
+  // a box's key in its gold lock plate: a dark edge and a shadow cast on the plate, so it reads as a key. Its metal stays what it
+  // is on the shelf, in the hand and in the lock (KEY_TINT: the same from the moment it leaves the shelf, app.js useFx; a key
+  // does not change metal on the way)
+  const KEY_TINT = "";
+  const KEY_ON_PLATE = KEY_TINT + 'drop-shadow(0 0 .8px #170b00) drop-shadow(0 0 .8px #170b00) drop-shadow(2.2px 3.2px 1px rgba(8,4,0,.85))';
   const keyIn = (L, x, y) => { const s = L.steps.find(s => s.id === 'out'), k = seatIn(s.item, [x, y], +keyScale(L, Engine.spot(L, s.spot)).toFixed(3), keyHang(s.item)); return L.type === 'boxes' ? `<g style="filter:${KEY_ON_PLATE}">${k}</g>` : k; };
   const rug = (y, col = '#5a2228', edge = '#d6a94a') => P(`M50 ${y}h260l40 ${H - y}H10z`, col, 'filter="url(#fCloth)"') + P(`M62 ${y + 10}h236l30 ${H - y - 14}H32z`, 'none', `stroke="${edge}" stroke-opacity=".45" stroke-width="2"`);
 
@@ -2697,6 +2700,6 @@ const Scenes = (() => {
     return `<clipPath id="bxTile"><rect x="0" y="-640" width="${W}" height="1920"/></clipPath>` + under.split(/<!--once-->([\s\S]*?)<!--\/once-->/).map((p, i) => i % 2 ? p : p.trim() ? tiles('bxRoom' + i, p) : '').join('');
   };
   const boxSplit = s => { const a = s.indexOf('<!--box-->'), b = s.indexOf('<!--/box-->'); return a < 0 || b < a ? null : { under: s.slice(0, a), box: s.slice(a, b), over: s.slice(b) }; };
-  return { view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit, orreryParts };
+  return { KEY_TINT, view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit, orreryParts };
 })();
 globalThis.Scenes = Scenes;

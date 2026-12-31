@@ -806,15 +806,17 @@ async function useFx(it, sp, act, keep, to) {
   const tipAt = ins ? cut(Art.tip(it)) : '', inAt = ins ? cut(ins.at) : '', w = s.width * .76, back = ins ? ` translate(${(-ins.u[0] * ins.b * w / 48).toFixed(2)}px,${(-ins.u[1] * ins.b * w / 48).toFixed(2)}px)` : '';
   const sb = spotBox(L, run, sp), w1 = to && to.w ? to.w : drawnSize(sb, how === 'turn' || how === 'unlock' ? 1.35 : 1), b = to ? { x: to.x - w1 / 2, y: to.y - w1 / 2, w: w1, h: w1 } : sb, k = w1 / w0, dx = b.x + b.w / 2 - (x0 + w0 * ox), dy = b.y + b.h / 2 - (y0 + w0 * oy);
   const f = flyer(it, x0, y0, w0, true), icon = slot.querySelector('svg'); if (icon) icon.style.visibility = 'hidden'; if (!keep) slot.classList.remove('held');   // the hand is empty as the thing goes
+  // a box's key or winder is one metal all the way, from the shelf into its gold plate (Scenes.KEY_TINT): only its edge and shadow come as it goes in
+  const lit = f.classList.contains('red') ? 'url(#fRedLit) ' : '', tint = L.type === 'boxes' && ins ? Scenes.KEY_TINT : '';
+  if (tint && f.firstElementChild) f.firstElementChild.style.filter = lit + tint + 'drop-shadow(0 6px 6px #0009)';
   f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`; if (ins) f.style.clipPath = tipAt;
   const at = `translate(${dx}px,${dy}px) scale(${k})` + ((r => r ? ` rotate(${r}deg)` : '')(to && to.r != null ? to.r : how === 'unlock' ? -90 - Art.tilt(it) : 0));   // a key comes lined up with its slot, shaft up   // at the angle the room will draw it at, once turned
   await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at + back }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
   const a = ACTS[how] || ACTS.place, d = a.at(-1);
   // in the lock it lies on the door: its shadow goes as it goes in, as the room draws it, with none
   // (a box's key keeps the edge and shadow it has in its gold lock plate, Scenes keyIn: it reads as a key there)
-  const inPlate = L.type === 'boxes' ? 'saturate(.4) brightness(1.32) drop-shadow(0 0 .9px #170b00) drop-shadow(0 0 .9px #170b00) drop-shadow(2.6px 3.6px 1px rgba(8,4,0,.85))' : 'drop-shadow(0 0 0 #0000)';
-  const lit = f.classList.contains('red') ? 'url(#fRedLit) ' : '';
-  if (ins && f.firstElementChild) f.firstElementChild.animate([{ filter: lit + (L.type === 'boxes' ? 'saturate(.4) brightness(1.32) drop-shadow(0 6px 6px #0009)' : 'drop-shadow(0 6px 6px #0009)') }, { filter: lit + inPlate }], { duration: d * .3, fill: 'forwards' });
+  const inPlate = L.type === 'boxes' ? tint + 'drop-shadow(0 0 .9px #170b00) drop-shadow(0 0 .9px #170b00) drop-shadow(2.6px 3.6px 1px rgba(8,4,0,.85))' : 'drop-shadow(0 0 0 #0000)';
+  if (ins && f.firstElementChild) f.firstElementChild.animate([{ filter: lit + tint + 'drop-shadow(0 6px 6px #0009)' }, { filter: lit + inPlate }], { duration: d * .3, fill: 'forwards' });
   await anim(f, a.slice(0, -1).map(([o, t]) => ins ? { offset: o, transform: at + (o ? '' : back) + t, clipPath: o ? inAt : tipAt } : { offset: o, transform: at + t }), { duration: d, easing: 'ease-in-out', fill: 'forwards' });
   // stays: the room will show it (back on the shelf, or drawn where it is, or drawn put down): it goes as the room is redrawn.
   // Otherwise it is used up: it fades away first, and then the room changes, so nothing hangs over what the change uncovers
