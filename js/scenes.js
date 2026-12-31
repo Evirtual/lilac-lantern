@@ -1814,8 +1814,9 @@ const Scenes = (() => {
         // up to the rim, the same brass; only the rim drawn thinner at this size, so the words stay clear
         + '<g transform="translate(-42.15 97.85) scale(11.6923)">'
         + '<path d="M32 32l9.4 9.4" stroke="#3a2010" stroke-width="7" stroke-linecap="round"/><path d="M33.2 33.2l7.6 7.6" stroke="#7a4a24" stroke-width="4" stroke-linecap="round"/><path d="M28.1 28.1l5.1 5.1" stroke="#c99a3e" stroke-width="6.5"/>'
-        + '<circle cx="19" cy="19" r="13" fill="url(#gGlass)" opacity=".5"/><path d="M11.5 16a8.5 8.5 0 0 1 6.5-6.4" fill="none" stroke="#fff" stroke-width=".84" stroke-linecap="round" opacity=".5"/>'
-        + '<circle cx="19" cy="19" r="13" fill="none" stroke="#5a3e10" stroke-width="1.75"/><circle cx="19" cy="19" r="13" fill="none" stroke="#e0b450" stroke-width="1.05"/></g>';
+        + '<circle cx="19" cy="19" r="13" fill="url(#gGlass)" opacity=".5"/>'
+        + '<circle cx="19" cy="19" r="13" fill="none" stroke="#5a3e10" stroke-width="1.75"/><circle cx="19" cy="19" r="13" fill="none" stroke="#e0b450" stroke-width="1.05"/></g>'
+        + P('M70 268a122 122 0 0 1 78-82', 'none', 'stroke="#fff" stroke-opacity=".35" stroke-width="8" stroke-linecap="round"');   // the shine as before, near the rim, clear of the words
       return s + glow(-30, 100, 420, 'Warm', .4) + vignette(.85);
     },
   };
