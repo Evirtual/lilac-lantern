@@ -93,10 +93,10 @@ const Art = (() => {
     const piece = 'M10.4 21.7H27C31 21.7 32.6 20.4 ' + f(cx - 4) + ' 20.4V27.6C32.6 27.6 31 26.3 27 26.3H10.4z' + star;
     let fac = '';
     for (let i = 0; i < 5; i++) { const T = pts[2 * i], Lp = pts[(2 * i + 9) % 10], Rp = pts[2 * i + 1], c = f(cx) + ' 24', p = q => f(q[0]) + ' ' + f(q[1]);
-      fac += '<path d="M' + c + 'L' + p(Lp) + 'L' + p(T) + 'z" fill="#fff" opacity=".3"/><path d="M' + c + 'L' + p(T) + 'L' + p(Rp) + 'z" fill="#4a2c04" opacity=".28"/>'; }
+      fac += '<path d="M' + c + 'L' + p(Lp) + 'L' + p(T) + 'z" fill="#f4d27c"/><path d="M' + c + 'L' + p(T) + 'L' + p(Rp) + 'z" fill="#b4862c"/>'; }
     const k = r1 / 7.6, notch = short ? '<g transform="translate(' + cx + ' 24) rotate(' + turn + ')"><path d="M' + f(-1.94 * k) + ' ' + f(-2.67 * k) + 'H' + f(1.94 * k) + '" stroke="#6a4a10" stroke-width=".9"/><rect x="' + f(-.8 * k) + '" y="' + f(-4.4 * k) + '" width="' + f(1.6 * k) + '" height="' + f(1.9 * k) + '" rx=".3" fill="#3a2408"/></g>' : '';
     return '<path d="' + piece + '" fill="none" stroke="#6a4a10" stroke-width="2" stroke-linejoin="round"/><path d="' + piece + '" fill="url(#gGold)"/>'
-      + '<path d="M12 23.2H' + f(cx - 1.5) + '" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".4"/>' + fac + notch
+      + '<defs><linearGradient id="gSkHi" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".55" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="11" y="22.8" width="' + f(cx - 6 - 11) + '" height=".8" fill="url(#gSkHi)"/>' + fac + notch
       + '<rect x="4" y="10" width="7" height="28" rx="2.4" fill="url(#gGold)" stroke="#6a4a10" stroke-width="1"/><path d="M6 14v20" stroke="#fff" stroke-width="1" opacity=".45"/>';
   };
   const ICON = {
