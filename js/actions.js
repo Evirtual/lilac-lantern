@@ -256,7 +256,7 @@ const Actions = (() => {
     // times round, the hour hand on to nine, slowing as it stops
     inn: { wind: { old: true, parts: { minHand: { origin: [180, 190], dur: 1900, ease: 'cubic-bezier(.4,0,.25,1)', k: [[0, 'rotate(-3330deg)'], [1, 'none']] }, hourHand: { origin: [180, 190], dur: 1900, ease: 'cubic-bezier(.4,0,.25,1)', k: [[0, 'rotate(-277.5deg)'], [1, 'none']] } } },
       cushion: { parts: { cushionDown: move([108, 508], 'translate(41px,-146px) rotate(-6deg)', 760) } },
-      caddy: { ghost: { caddyShut: shut([180, 214]) }, parts: { caddyLid: hinge([180, 214], 520, 60) } } },
+      caddy: { ghost: { caddyShut: shut([180, 186]) }, parts: { caddyLid: hinge([180, 186], 520, 60) } } },
     attic: { sheet: { ghost: { sheetOn: { origin: [180, 336], dur: 640, ease: 'ease-in', k: [[0, 'none', 1], [.55, 'translateY(110px) scaleY(.55)', 1], [1, 'translateY(196px) scaleY(.1)', 0]] } },
         parts: { sheetHeap: { origin: [180, 532], dur: 800, ease, k: [[0, 'scaleY(0)', 0], [.5, 'scaleY(0)', 0], [.62, 'scaleY(.3)', 1], [.85, 'scaleY(1.08)'], [1, 'none']] } } },
       padlock: { parts: { shackle: move([180, 170], 'translateY(30px)', 380) } } },

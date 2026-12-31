@@ -112,12 +112,28 @@ const Scenes = (() => {
     }
     const shade = 'M' + pts(edge(1)) + 'L' + pts(edge(1).map(([x, y]) => [f1(cx + (x - cx) * .4), y]).reverse()) + 'Z';
     return P(body + sl2, fill, fx) + P(shade, '#000', 'opacity=".16"') + over; };
+  // the tea caddy, a tin seen from the front and a little from above; its top's back edge runs x 70..290 at y 186, its front
+  // edge x 66..294 at y 214. The lid is hinged on that back edge and closes flush with the tin. Shut: it lies on the top,
+  // its top face and its thin front showing. Open: it stands on the same back edge, corner on corner (its sides go on up the
+  // tin's own edges), leaning far back so it ends below Step back and the clock (y 154; they reach y 149 on a small
+  // phone): its inside towards you, a rim round it. In front of it the opening, darker going down, its side walls and thin
+  // edge; the key stands in it, the tin's front drawn after it hides its foot
   const caddyTin = st => { const open = done(st, 'caddy'); let s = '';
-    if (open) s += '<g data-mv="caddyLid">' + P('M60 214l18-100h204l18 100z', '#2a4a36') + P('M74 204l14-80h184l14 80z', '#0e2018') + R(60, 206, 240, 8, 'url(#gGold)') + '</g>';
+    if (open) {
+      s += '<defs><linearGradient id="gCadIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34523f"/><stop offset=".55" stop-color="#0c1810"/><stop offset="1" stop-color="#030604"/></linearGradient>'
+        + '<linearGradient id="gCadSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22382a"/><stop offset="1" stop-color="#020403"/></linearGradient>'
+        + '<linearGradient id="gCadLid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a2a"/><stop offset="1" stop-color="#0e2018"/></linearGradient></defs>';
+      s += '<g data-mv="caddyLid">' + P('M70 186L75 154H285L290 186Z', '#2a4a36') + P('M76 184L80 159H280L284 184Z', 'url(#gCadLid)')
+        + P('M75 154H285L284.4 158H75.6Z', 'url(#gGold)') + P('M285 154L290 186', 'none', 'stroke="#4a6a56" stroke-width="1.6"') + P('M75 154L70 186', 'none', 'stroke="#1a3024" stroke-width="1.6"')
+        + R(94, 183, 18, 6, 'url(#gGold)', 'rx="1.5"') + R(248, 183, 18, 6, 'url(#gGold)', 'rx="1.5"') + '</g>';
+      s += P('M70 186H290L294 214H66Z', 'url(#gCadIn)') + P('M70 186L66 214H84L84 186Z', 'url(#gCadSide)') + P('M290 186L294 214H276L276 186Z', 'url(#gCadSide)')
+        + P('M66 214L70 186H290L294 214', 'none', 'stroke="#6a8a76" stroke-width="1.6" stroke-linejoin="round"');
+      if (!done(st, 'winder')) s += item('winder', 180, 196, 1.3, 110);   // standing in the tin, its bow over the rim
+    }
     s += R(66, 214, 228, 290, '#1e3a2a', 'rx="8"') + R(66, 214, 228, 290, '#000', 'rx="8" filter="url(#fGrain)"') + R(66, 214, 228, 12, 'url(#gGold)')
       + R(66, 492, 228, 12, 'url(#gGold)') + R(80, 236, 200, 250, 'none', 'rx="6" stroke="#d6a94a" stroke-opacity=".5" stroke-width="2"');
-    if (!open) s += '<g data-mv="caddyShut">' + R(56, 196, 248, 26, '#2a4a36', 'rx="6"') + R(56, 196, 248, 6, '#4a6a56', 'rx="3"') + R(56, 216, 248, 6, 'url(#gGold)') + '</g>';
-    else { s += R(70, 190, 220, 30, '#06100c', 'rx="4"'); if (!done(st, 'winder')) s += '<clipPath id="cadMouth"><rect x="60" y="120" width="240" height="96"/></clipPath><g clip-path="url(#cadMouth)">' + item('winder', 180, 196, 1.3, 110) + '</g>'; }   // standing in the tea, its bow over the rim
+    if (!open) s += '<g data-mv="caddyShut">' + P('M70 176H290L294 202H66Z', '#3e5e4a') + P('M70 176H290', 'none', 'stroke="#6a8a76" stroke-width="1.6"')
+      + R(66, 202, 228, 12, '#2a4a36') + R(66, 202, 228, 2, '#4a6a56') + R(94, 181, 18, 5, 'url(#gGold)', 'rx="1.5"') + R(248, 181, 18, 5, 'url(#gGold)', 'rx="1.5"') + '</g>';
     return s + R(96, 262, 168, 156, 'url(#gBrassBody)', 'rx="14"') + R(96, 262, 168, 156, 'none', 'rx="14" stroke="#5a3e10" stroke-width="2"'); };
   const sconceOut = (x, y) => R(x - 7, y + 4, 14, 26, '#6a4a14', 'rx="3"') + R(x - 7, y + 4, 14, 26, 'none', 'rx="3" stroke="#3a2408" stroke-width="1"') + C(x, y + 8, 1.4, '#3a2408') + C(x, y + 26, 1.4, '#3a2408') + R(x - 3, y, 6, 26, 'url(#gGold)', 'rx="2"') + E(x, y + 26, 12, 4, 'url(#gGold)') + E(x, y - 1, 8, 3, '#efe4c8') + P(`M${x - 7} ${y - 1}c0 5 2 9 3 12M${x + 6} ${y}c1 4 0 7-1 9`, 'none', 'stroke="#efe4c8" stroke-width="2.4" stroke-linecap="round"') + Ln(x, y - 2, x, y - 6, '#1a1208', 1.2);
   const innLight = (x, y) => glow(x, y, 420, 'Warm', .55) + R(0, 0, W, H, '#140a04', 'opacity=".18" pointer-events="none"');
