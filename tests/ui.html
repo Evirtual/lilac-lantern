@@ -555,6 +555,33 @@ async function otherEnd() {
     }
   });
 
+  // the phone's own text size multiplies every size written, the CSS's and the script's: a name made smaller to fit was made
+  // smaller twice (85%), or never small enough (200%)
+  await t('a level\'s name is as large as its place allows at any phone text size, 85 to 200%, and never wider than it', async () => {
+    for (const [w, h] of [[411, 918], [360, 640], [918, 411]]) for (const k of [.85, 1, 1.3, 2]) {
+      await open(w, h);
+      const f = r => { if (r.cssRules) for (const q of r.cssRules) f(q); if (r.style) for (const p of ['fontSize', 'lineHeight']) if (/^[\d.]+px$/.test(r.style[p])) r.style[p] = parseFloat(r.style[p]) * k + 'px'; };
+      for (const sh of W.document.styleSheets) try { for (const r of sh.cssRules) f(r); } catch {}
+      const el = $('tTitle'), real = el.style, shown = () => parseFloat(getComputedStyle(el).fontSize), fits = () => el.scrollWidth <= el.clientWidth + .5 && el.offsetHeight <= shown() * 2.6;
+      Object.defineProperty(el, 'style', { configurable: true, value: new Proxy(real, { get: (o, n) => n === 'fontSize' ? (o.fontSize && parseFloat(o.fontSize) / k + 'px') : typeof o[n] === 'function' ? o[n].bind(o) : o[n], set: (o, n, v) => { o[n] = n === 'fontSize' && v ? parseFloat(v) * k + 'px' : v; return true; } }) });
+      for (const Lv of E().LEVELS) {
+        W.__ll.goPlay(Lv.id); const label = `${w}x${h}, text ${k * 100}%, ${Lv.name}`, now = shown(), was = real.fontSize;
+        ok(fits(), `${label}: fits its place at ${now.toFixed(1)}px`);
+        if (!was || el.classList.contains('two')) continue;   // not made smaller, or on two lines
+        real.fontSize = now + 1 + 'px'; const more = fits(); real.fontSize = was; ok(!more, `${label}: ${now.toFixed(1)}px is smaller than it need be`);
+      }
+    }
+  });
+
+  await t('the main screen: the picture of the Rooms goes on up to the top of its card, with no edge', async () => {
+    for (const [w, h] of [[918, 411], [640, 360], [851, 393], [320, 568], [768, 1024], [412, 915], [1280, 800]]) {
+      await open(w, h); const a = rect(q('.door[data-type=rooms] .arch')), v = q('.door[data-type=rooms] .arch>svg');
+      const top = Math.min(...[...v.querySelectorAll('rect[width="360"]')].map(r => rect(r).top));
+      ok(top <= a.top, `${w}x${h}: the ceiling is drawn up to the top (${(top - a.top).toFixed(0)}px below it)`);
+      ok(rect(v).top <= a.top || getComputedStyle(v).overflow === 'visible', `${w}x${h}: the picture's frame cuts nothing off below the top`);
+    }
+  });
+
   // the Menu's close cross sits in the middle of its button (the hidden letter for readers took a row of its own: 11 px high)
   await t('the Menu\'s close cross is in the middle of its button', async () => {
     for (const [w, h] of [[412, 915], [1366, 768]]) {

@@ -125,10 +125,14 @@ function cap(t, ms = 2800) {
   capN++; c.textContent = t; c.classList.add('on'); clearTimeout(capT); capT = setTimeout(() => c.classList.remove('on'), ms);
 }
 function shake() { const v = $('view'); v.classList.remove('shake'); void v.offsetWidth; v.classList.add('shake'); }
+// letters are made smaller in px as shown. The phone's own text size (85 to 200%) multiplies every size written, so what is
+// written is the size wanted over that; read from the page, 1 where nothing multiplies
+function textK(el) { const was = el.style.fontSize; el.style.fontSize = '100px'; const k = parseFloat(getComputedStyle(el).fontSize) / 100 || 1; el.style.fontSize = was; return k; }
 function fitOne(el, min = 10) {   // one line, smaller if it must: never a word left alone below
   el.style.fontSize = '';
-  let fs = parseFloat(getComputedStyle(el).fontSize), k = 0;
-  while (el.scrollWidth > el.clientWidth + .5 && fs > min && k++ < 80) { fs -= .5; el.style.fontSize = fs + 'px'; }
+  if (el.scrollWidth <= el.clientWidth + .5) return;
+  let fs = parseFloat(getComputedStyle(el).fontSize); const z = textK(el);
+  while (el.scrollWidth > el.clientWidth + .5 && fs > min) { fs -= .5; el.style.fontSize = fs / z + 'px'; }
 }
 // the title stays on one line while it can (down to 10px: smaller letters first, as chosen), at least 14px clear of the buttons on each side (its own 8 and the
 // header's gap of 6: only long names get smaller); a long name on a narrow phone goes onto two balanced lines;
@@ -144,15 +148,15 @@ function belowTitle() {
 function fitTitleText() {
   const h = $('tTitle'); h.classList.remove('two');
   if (SIDE.matches && S.screen === 'play') {   // on its side the title has a narrow column of its own: two lines at most, above the clock
-    h.style.fontSize = ''; let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;
-    while ((h.offsetHeight > fs * 2.6 || h.scrollWidth > h.clientWidth + .5) && fs > 10 && k++ < 20) { fs -= .5; h.style.fontSize = fs + 'px'; }
+    h.style.fontSize = ''; let fs = parseFloat(getComputedStyle(h).fontSize); const z = textK(h);
+    while ((h.offsetHeight > fs * 2.6 || h.scrollWidth > h.clientWidth + .5) && fs > 10) { fs -= .5; h.style.fontSize = fs / z + 'px'; }
     return;
   }
   fitOne(h, 10);
   if (h.scrollWidth <= h.clientWidth + .5) return;
   h.classList.add('two');
-  let fs = parseFloat(getComputedStyle(h).fontSize), k = 0;   // smaller until no word sticks out and it takes two lines at most (down to 8px: a long word with large phone text)
-  while ((h.scrollWidth > h.clientWidth + .5 || h.offsetHeight > fs * 2.6) && fs > 8 && k++ < 30) { fs -= .5; h.style.fontSize = fs + 'px'; }
+  let fs = parseFloat(getComputedStyle(h).fontSize); const z = textK(h);   // smaller until no word sticks out and it takes two lines at most (down to 8px: a long word with large phone text)
+  while ((h.scrollWidth > h.clientWidth + .5 || h.offsetHeight > fs * 2.6) && fs > 8) { fs -= .5; h.style.fontSize = fs / z + 'px'; }
 }
 function setTitle(t, sub = '') { $('tTitle').textContent = t; $('tSub').textContent = sub; $('tSub').hidden = !sub; fitTitle(); fitScene(); }   // the main screen has the name alone, one line like the other games
 

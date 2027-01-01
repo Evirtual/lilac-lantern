@@ -52,6 +52,7 @@ body[data-screen=home],body[data-screen=levels]{--appw:100vw}   /* the rooms, an
 .door b,.door p,.door .num,.door .arch,.arch .shade{--k:inherit}.door .arch,.arch>svg{--px:inherit}
 .arch{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#000;transform:translateZ(0)}
 .arch>svg{position:absolute;inset:0;width:100%;height:100%;will-change:transform;transform:translateX(calc(var(--px) * 1.6px)) scale(1.16)}
+.door[data-type=rooms] .arch>svg{overflow:visible}   /* hung low in its card: what is drawn above its frame shows too, up to the top */
 /* each kind framed on its own: the inn: its window, calm wall under the title, the caddy left out rather than cut; the box whole between the title and its words */
 .door[data-type=rooms] .arch>svg{transform:translateX(calc(var(--px) * 1.6px + 8%)) translateY(max(10%, var(--top) + 84px - 50cqh + max(75.5cqw, 42.5cqh))) scale(1.3)}
 @media (min-aspect-ratio:13/25){.door[data-type=rooms] .arch>svg{transform:translateX(calc(var(--px) * 1.6px + 11%)) translateY(max(24%, var(--top) + 84px - 50cqh + max(87.1cqw, 49cqh))) scale(1.5)}}   /* a wider, shorter card: closer still, the caddy left out. On every card the rod (the picture's y 111, 209 above its middle) lands at least 84px under the top bar, so below the words: the picture's scale is max(width/360, height/640), hence the two terms */
