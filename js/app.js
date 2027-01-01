@@ -811,9 +811,9 @@ const ROLL = {
   turn: { fly: 0, f: [[0, ''], [.12, ' scale(.8)'], [1, ' scale(.8)'], 1700], path: [[0, 0], [.12, 0], [.3, 180], [.36, 180], [.54, 360], [.6, 360], [.78, 540], [.84, 540], [1, 720]] },
 };
 // half the width of each one's round shaft, in its 48-unit drawing, measured from the drawings just outside the hole (the hive
-// key's flat blade, the winders' stems): it is round, so it keeps its width all the way round
-const SHAFT = { doorKey: 1.8, shopKey: 1.8, drawerKey: 1.8, yardKey: 1.8, darkKey: 1.8, moonKey: 2, sunKey: 2, noteKey: 2, cupKey: 1.5, squareKey: 3, chestKey: 1.85,
-  boardKey: 1.5, hiveKey: 3.5, windKey: 2, starKey: 3.3, winder: 2.8, mbWinder: 3.1 };
+// key's neck, the winders' stems): it is round, so it keeps its width all the way round
+const SHAFT = { doorKey: 1.8, shopKey: 1.8, drawerKey: 1.8, yardKey: 1.8, darkKey: 1.8, moonKey: 2, sunKey: 3, noteKey: 3, cupKey: 1.5, squareKey: 3, chestKey: 2.85,
+  boardKey: 1.5, hiveKey: 2, windKey: 2, starKey: 3.3, winder: 2.8, mbWinder: 3.1 };
 // what lies across the shaft (bow, bit, wings) narrows as it turns towards edge on and widens again, never thinner than the
 // metal (EDGE of its width), a little darker as its edge and back come round; the axis is the shaft's own middle line, through
 // the point where it meets the hole, so that line stays put. The shaft itself is a strip of the drawing along that line that

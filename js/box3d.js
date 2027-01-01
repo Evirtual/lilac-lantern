@@ -102,7 +102,6 @@ const Box3D = (() => {
       iw(2, [W / 2 - th, -H / 2, -D / 2 + th], [0, 0, 1], D);        // right, seen from the left
       iw(0, [W / 2 - th, -H / 2, D / 2 - th], [-1, 0, 0], W);        // front, seen from the back
     }
-    // drawers, straight out of their faces along their rails: a front, two sides (outside and in), a back and a floor
     // a door in a face, on its hinges (left, right, or at its foot): the room behind it, and the door standing open, its
     // inside showing the bolt drawn back
     for (const p of doors) {
@@ -128,20 +127,22 @@ const Box3D = (() => {
       const open = leaf(A * p.open);
       open.forEach((q, j) => { q.on = i; q.door = key; q.at = fr => leaf(A * p.open * fr)[j]; out.push(q); });
     }
+    // drawers, straight out of their faces along their rails: a front, two sides (outside and in) and a floor, each only as far
+    // as it is out (e), from just in front of its hole (.4): the picture at rest is painted in order, with no depth of its own,
+    // so what is still in the box would show through its face
     for (const p of parts) {
       if (p.kind !== 'drawer') continue;
       const i = SIDES.indexOf(p.face), [x, y, w, hh] = p.rect, dd = p.depth, e = (p.out || 0) * dd, wt = p.wallTh || 4, top = p.top || 4, fy = p.floorY || hh - 6;
       const F = (lx, ly, lz) => ry([x - RX - W / 2 + lx, y - RY - H / 2 + ly, D / 2 + lz], i * 90), U = d => ry(d, i * 90);
       out.push({ id: 'hole', vb: [0, 0, w, hh], o: F(0, 0, .3), u: U([1, 0, 0]), v: U([0, 1, 0]), on: i, svg: `<rect width="${w}" height="${hh}" fill="#05030a"/><rect width="${w}" height="${hh * .5}" fill="#000"/>` });
       if (!e) continue;
-      const side = p.outer || p.wall, n0 = out.length, key = p.face + p.rect.join(','), back = U([0, 0, -e]);
-      out.push({ id: 'dFloor', vb: [0, 0, w - 2 * wt, dd], o: F(wt, fy, e - dd), u: U([1, 0, 0]), v: U([0, 0, 1]), svg: p.floor, on: i });
-      out.push({ id: 'dBack', vb: [0, 0, w - 2 * wt, fy - top], o: F(wt, top, e - dd + .5), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.wall, on: i });
+      const side = p.outer || p.wall, n0 = out.length, key = p.face + p.rect.join(','), back = U([0, 0, .5 - e]);   // shut, its front is just in front of its hole: it starts as the shut drawer it was, not as a black hole
+      out.push({ id: 'dFloor', vb: [0, dd - e + .4, w - 2 * wt, e - .4], o: F(wt, fy, .4), u: U([1, 0, 0]), v: U([0, 0, 1]), svg: p.floor, on: i });
       if (p.stand) out.push({ id: 'dStand', vb: [0, 0, w - 2 * wt, 90], o: F(wt, fy - 90, e * .45), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.stand, both: true, on: i });
-      out.push({ id: 'dLin', vb: [0, 0, dd, fy - top], o: F(wt, top, e), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: p.wall, on: i });
-      out.push({ id: 'dRin', vb: [0, 0, dd, fy - top], o: F(w - wt, top, e - dd), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: p.wall, on: i });
-      out.push({ id: 'dLout', vb: [0, 0, dd, hh], o: F(0, 0, e - dd), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: side, shade: i * 90 - 90, on: i });
-      out.push({ id: 'dRout', vb: [0, 0, dd, hh], o: F(w, 0, e), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: side, shade: i * 90 + 90, on: i });
+      out.push({ id: 'dLin', vb: [0, 0, e - .4, fy - top], o: F(wt, top, e), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: p.wall, on: i });
+      out.push({ id: 'dRin', vb: [dd - e + .4, 0, e - .4, fy - top], o: F(w - wt, top, .4), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: p.wall, on: i });
+      out.push({ id: 'dLout', vb: [dd - e + .4, 0, e - .4, hh], o: F(0, 0, .4), u: U([0, 0, 1]), v: U([0, 1, 0]), svg: side, shade: i * 90 - 90, on: i });
+      out.push({ id: 'dRout', vb: [0, 0, e - .4, hh], o: F(w, 0, e), u: U([0, 0, -1]), v: U([0, 1, 0]), svg: side, shade: i * 90 + 90, on: i });
       out.push({ id: 'dFront', vb: [0, 0, w, hh], o: F(0, 0, e), u: U([1, 0, 0]), v: U([0, 1, 0]), svg: p.front, shade: i * 90, on: i });
       for (const q of out.slice(n0)) { q.drawer = key; q.shut = back; }
     }
@@ -346,6 +347,6 @@ const Box3D = (() => {
 .bx-plane.bx-both{backface-visibility:visible}
 .bx-plane svg,.bx-foot svg{display:block;width:100%;height:100%}
 .bx-shade{position:absolute;inset:0;background:#000;opacity:0;will-change:opacity}`;
-  return { create, flat, bounds, boxPoint, hitPath, rest, RECT, D, CAM, SIDES, STYLE };
+  return { create, flat, planes, bounds, boxPoint, hitPath, rest, RECT, D, CAM, SIDES, STYLE };
 })();
 if (typeof module !== 'undefined') module.exports = Box3D;

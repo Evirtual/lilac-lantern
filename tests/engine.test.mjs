@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const file = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const { E, Scenes, Art } = new Function('module', ['levels', 'engine', 'art', 'box3d', 'boxart', 'scenes'].map(f => file(`js/${f}.js`)).join(';\n') + ';return { E: Engine, Scenes, Art }')(undefined);
+const { E, Scenes, Art, Box3D } = new Function('module', ['levels', 'engine', 'art', 'box3d', 'boxart', 'scenes'].map(f => file(`js/${f}.js`)).join(';\n') + ';return { E: Engine, Scenes, Art, Box3D }')(undefined);
 // every view is 360 x 640; what you tap stays in the middle 360 x 480 (y 80 to 560), which every screen shape shows
 const inSafe = ([x, y, w, h]) => x >= 0 && y >= 80 && w > 0 && h > 0 && x + w <= 360 && y + h <= 560;
 
@@ -622,4 +622,33 @@ test('the key that opens the way out lands where the open door draws it, turned 
     assert.ok(Math.abs(48 * s / .8 - ex[2]) < .5, `${L.id}: and as big (${ex[2]} vs ${(48 * s / .8).toFixed(1)})`);
   }
   assert.ok(n >= 8, `the exit keys are checked (${n})`);
+});
+
+test('an open drawer is drawn only outside its box: nothing of it lies behind the face, where it would show through', () => {
+  // the box at rest is painted in order, with no depth of its own, so a part still inside the box would cover its face
+  const B = Box3D, seen = new Set(), out = [[0, 1], [1, 0], [0, -1], [-1, 0]];   // the way out of each face (x, z), in the order of B.SIDES
+  for (const L of E.LEVELS) { if (L.type !== 'boxes' || !Scenes.box3d(L)) continue;
+    const run = E.freshRun(L);
+    for (const sid of E.plan(L)) { E.apply(L, run, E.step(L, sid));
+      const st = { L, run, pz: null }, spec = Scenes.box3full(L, st), ps = B.planes(spec, st);
+      for (const p of ps) { if (!p.drawer) continue;
+        const face = p.drawer.match(/^[a-z]+/)[0], i = B.SIDES.indexOf(face), hole = ps.find(h => h.id === 'hole' && h.on === i), far = v => v[0] * out[i][0] + v[2] * out[i][1];
+        seen.add(L.id + ' ' + face); assert.ok(hole, `${L.id} ${face}: its hole is drawn`);
+        const [, , w, h] = p.vb; assert.ok(w > 0 && h > 0, `${L.id} ${face}: its ${p.id} has a size`);
+        for (const [a, b] of [[0, 0], [w, 0], [0, h], [w, h]]) assert.ok(far(p.o.map((o, j) => o + p.u[j] * a + p.v[j] * b)) >= far(hole.o) - .01, `${L.id} ${face}: its ${p.id} is not inside the box`);
+        if (p.id === 'dFront') assert.ok(far(p.o.map((o, j) => o + p.shut[j])) > far(hole.o) + .05, `${L.id} ${face}: it starts shut in front of its hole, not as a black hole`);
+      } } }
+  assert.deepEqual([...seen].sort(), ['compass front', 'hive front', 'moonbox right', 'starbox front', 'starbox left'], 'every drawer in the game is checked');
+});
+
+test('the note, anchor and sun keys are one piece of gold, and their teeth are hidden in the lock with their outline', () => {
+  for (const id of ['noteKey', 'chestKey', 'sunKey']) {
+    const svg = Art.icon(id), bit = svg.match(/V[\d.]+q0 1 -1 1H[\d.]+zM([\d.]+) [\d.]+h[\d.]+v/), line = svg.match(/stroke="#6a4a10" stroke-width="2"/);
+    assert.ok(bit && line, `${id}: its shaft and teeth are one outlined shape`);
+    // what goes in starts at inset's own point, along the key from the middle of the drawing
+    const k = Art.inset(id), along = (k.at[0] - 24) * k.u[0] + (k.at[1] - 24) * k.u[1] + 24;
+    assert.ok(along <= +bit[1] - 1, `${id}: the first tooth's outline starts at ${+bit[1] - 1}, the lock hides from ${along.toFixed(2)}`);
+  }
+  // the bee key's whole bit goes in, not only the teeth under it
+  const k = Art.inset('hiveKey'); assert.ok((k.at[0] - 24) * k.u[0] + (k.at[1] - 24) * k.u[1] + 24 < 22.01, 'the bee key goes in up to its neck');
 });

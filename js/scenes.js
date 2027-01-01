@@ -1872,7 +1872,7 @@ const Scenes = (() => {
       s += T(180, 392, 6.4, '#d6a94a', 'EACH STAR WAKES ITS NEIGHBOURS', 'letter-spacing=".8" font-family="Georgia,serif"');
       if (!done(st, 'stars')) s += R(92, 410, 176, 54, 'url(#gStarTop)', 'rx="4"') + R(92, 410, 176, 54, 'none', 'rx="4" stroke="#d6a94a" stroke-opacity=".6" stroke-width="2"') + R(168, 432, 24, 8, 'url(#gGold)', 'rx="3"');
       else s += bxDrawer(92, 410, 176, 54, { deep: 58, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: 'url(#gGold)', bar: true,
-        stand: done(st, 'tip') ? '' : shadow(44, 88, 22, 3, .5) + item('tip', 44, 54, 1.7, -50),   // stood up, its top over the front
+        stand: done(st, 'tip') ? '' : shadow(44, 88, 22, 3, .5) + item('tip', 54, 50, 1.5, 40),   // stood up, its top over the front
         inside: (done(st, 'tip') ? '' : '') + shadow(224, 460, 36, 4, .5) + '<g transform="rotate(-4 224 438)">' + R(186, 420, 76, 36, '#efe2c4') + T(224, 431, 6.4, '#3a2410', 'WAKE THE MOONS,', 'font-family="Georgia,serif"') + T(224, 445, 6.4, '#3a2410', 'SMALLEST FIRST', 'font-family="Georgia,serif"') + '</g>' });
       return starScene(st, s, true);
     },
@@ -1924,7 +1924,7 @@ const Scenes = (() => {
         s += awake ? moon('full', x, 310, r, '#f4ecd0', '#1a2238') : C(x, 310, r, '#3a4058') + C(x - r * .3, 310 - r * .3, r * .35, '#4a5068', 'opacity=".6"'); });
       s += roomDots(st, 'moons', 180, 382, .6);
       if (!open) s += R(124, 396, 112, 60, 'url(#gStarTop)', 'rx="4"') + R(124, 396, 112, 60, 'none', 'rx="4" stroke="#d6a94a" stroke-opacity=".6" stroke-width="2"') + R(126, 398, 108, 2, '#fff', 'opacity=".15"');
-      else s += bxDrawer(124, 396, 112, 60, { deep: 52, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: '', stand: done(st, 'body') ? '' : shadow(52, 88, 24, 3, .5) + item('body', 52, 54, 1.7, -40), inside: done(st, 'body') ? '' : item('body', 180, 424, 1) });
+      else s += bxDrawer(124, 396, 112, 60, { deep: 52, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: '', stand: done(st, 'body') ? '' : shadow(52, 88, 24, 3, .5) + item('body', 50, 42, 1.7, -48), inside: done(st, 'body') ? '' : item('body', 180, 424, 1) });
       return starScene(st, s);
     },
     stars(st) {
