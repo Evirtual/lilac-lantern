@@ -108,15 +108,14 @@ test('found by the random players, kept fixed: the floorboard first, then the ca
   r.held = 'knife';   // a thing kept goes back on the shelf, let go: picked up again
   assert.equal(E.tap(at, r, 'canvases', { lit: true }).kind, 'use', 'and still cuts the string');
   assert.ok(winnable(E, at, r));
-  // the lighthouse: the lamp joined with the stencil before the door's wall lamp was lit left no lamp to light it with
+  // the lighthouse: the lamp joined with the stencil before the door's wall lamp was lit left no lamp to light it with. The wall
+  // lamps are lit with the matches now, which are kept: joined early, the door's lamp can still be lit and the room left
   const lh = E.level('lighthouse'), q = E.freshRun(lh);
   for (const id of ['lampBody', 'wick', 'lamp', 'stoveLamp', 'chest', 'stencil']) E.apply(lh, q, E.step(lh, id));
-  const c = E.combine(lh, q, 'lamp', 'stencil');
-  assert.equal(c.ok, false, 'not joined while a wall lamp still needs the flame');
-  assert.ok(c.later && /wall lamp/.test(c.text), 'and it says why: ' + c.text);
-  assert.ok(q.items.includes('lamp') && winnable(E, lh, q));
+  assert.equal(E.combine(lh, q, 'lamp', 'stencil').ok, true, 'they join before the door\'s lamp is lit');
+  assert.ok(!q.done.doorLamp && E.ready(lh, q, E.step(lh, 'doorLamp')) && winnable(E, lh, q), 'the door\'s lamp can still be lit, and the room left');
   E.apply(lh, q, E.step(lh, 'doorLamp'));
-  assert.equal(E.combine(lh, q, 'lamp', 'stencil').ok, true, 'once both wall lamps are lit, they join');
+  assert.ok(winnable(E, lh, q), 'and after it too');
 });
 
 test('a thing used up or joined into another is never still wanted elsewhere, whichever comes first', () => {
