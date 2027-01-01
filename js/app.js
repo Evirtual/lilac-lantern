@@ -781,6 +781,12 @@ const ACTS = {
   screw: [[0, ''], [.25, ' rotate(-16deg)'], [.5, ' rotate(12deg)'], [.75, ' rotate(-8deg)'], [1, ''], 520],   // a bulb: twisted into its socket, and left as it hangs
 };
 const actOf = (it, act) => act || (/key/i.test(it) ? 'turn' : 'place');
+// where a thing lies to be picked up: on a box, on its face as it is turned towards you (the flat drawing's place is beside it)
+function takeBox(L, run, sp) {
+  const [x, y, w, h] = E.spotHit(L, run, sp), m = $('scene').getScreenCTM(), q = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(p => PT(m, boxAt(L, sp.view, p))), c = PT(m, boxAt(L, sp.view, [x + w / 2, y + h / 2]));
+  const bw = Math.max(...q.map(p => p.x)) - Math.min(...q.map(p => p.x)), bh = Math.hypot(q[3].x - q[0].x, q[3].y - q[0].y);
+  return { x: c.x - bw / 2, y: c.y - bh / 2, w: bw, h: bh };
+}
 function spotBox(L, run, sp) {
   const [x, y, w, h] = E.spotHit(L, run, sp), m = $('scene').getScreenCTM(), a = new DOMPoint(x, y).matrixTransform(m), b = new DOMPoint(x + w, y + h).matrixTransform(m);
   return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
@@ -1190,7 +1196,7 @@ async function tapSpot(id) {
         if (d && !run.done[d.id] && !S.dialSeen) { S.dialSeen = true; save(); cap('Turn the wheels. When they are right, it opens by itself', 4200); } }
       return;
     }
-    case 'take': { const b = drawnBox(r.step.item) || spotBox(L, run, sp); SND.take(); drawAll(); cap(r.text); busy = true; await takeFx(r.step.item, b); busy = false; break; }
+    case 'take': { const b = drawnBox(r.step.item) || takeBox(L, run, sp); SND.take(); drawAll(); cap(r.text); busy = true; await takeFx(r.step.item, b); busy = false; break; }
     case 'open': case 'use': {
       // a step with its own movement (js/actions.js): the tool, or the hand, does it, and the room answers at the touch
       const A = Actions.of(L.id, r.step.id);
@@ -1736,6 +1742,7 @@ if (TEST) window.__ll = {
   setBeam, goHome, goLevels, goPlay,
   // what the room would draw now, fresh: the tools check the screen shows it (no stale picture left after a step)
   redraw: () => drawScene(),
+  takeAt: id => takeBox(LV(), RUN(), E.spot(LV(), id)),   // where a thing's way to the shelf starts
   capInfo: L => capInfo(L), capAt: () => capAt, capKey: L => { const c = $('cap'); return capKey(L, getComputedStyle(c), S.screen === 'play' ? capFree(c) : Infinity); },   // the room drawn again as it is (after fast is turned off: a box comes up in 3D)
   fresh: () => { const L = LV(), run = RUN(); return { ...roomNow(L, run).m, shelf: run.items.join(',') }; },
 };

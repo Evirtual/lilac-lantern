@@ -665,3 +665,21 @@ test('the star key: one point missing shows as an empty setting in a whole star;
   assert.ok(/clipPath/.test(last) && /stroke-linejoin="round"/.test(last), 'the star is drawn last, over the shaft, with its own edge all round');
   for (const roll of [0, 45, 90]) { const h = Scenes.starKeyIn(x, y, s, 1, roll); assert.equal(/height="7.1"/.test(h), roll !== 0, `turned ${roll}: the round shaft is drawn at its full width`); }
 });
+
+test('eight openings are hollow, not a flat dark patch: a back, a side and a floor; what lies in them is where its glint and its tap are', () => {
+  const draw = (id, view, upto) => { const L = E.level(id), run = E.freshRun(L); for (const s of E.plan(L)) { E.apply(L, run, E.step(L, s)); if (s === upto) break; }
+    for (const s of L.steps) if (s.kind === 'solve' && run.done[s.id]) run.pz[s.id] = { v: [...s.pz.answer] };
+    const st = { run, beam: null, thumb: false, pz: run.pz[upto] || null, live: false }; return L.type === 'boxes' ? Scenes.box3full(L, st).faces[Box3D.SIDES[L.walls.indexOf(view)]]() : Scenes.view(L, view, st); };
+  // the box sides: the floor comes forward from the back's foot to the opening's lower edge
+  for (const [id, view, step, x, y, w, h] of [['musicbox', 'right', 'slide', 98, 256, 150, 86], ['musicbox', 'back', 'flap', 116, 296, 128, 92], ['musicbox', 'left', 'keys', 128, 392, 104, 60], ['moonbox', 'left', 'slide', 112, 262, 136, 130], ['starbox', 'right', 'slat', 88, 250, 184, 56]]) {
+    const svg = draw(id, view, step), floor = [...svg.matchAll(/<path d="M([\d.]+) ([\d.]+)l([\d.]+) -([\d.]+)h([\d.]+)v([\d.]+)z"/g)].find(m => +m[1] === x && +m[2] === y + h);
+    assert.ok(floor, `${id} ${view}: a floor along the opening's lower edge`); assert.ok(+floor[4] >= 12 && Math.abs(+floor[3] + +floor[5] - w) < .2, `${id} ${view}: as wide as the opening, and deep enough to see`);
+    assert.ok(svg.includes(`<path d="M${x} ${y}h${floor[3]}v`), `${id} ${view}: and a side going back to it`);
+  }
+  for (const [id, view, step, floor] of [['lighthouse', 'chest', 'chest', 'M52 266h256l22 34H30z'], ['observatory', 'case', 'case', 'M64 212h232l20 68H44z'], ['train', 'case', 'caseDial', 'M30 426l22-20h256l22 20z']]) assert.ok(draw(id, view, step).includes(floor), `${id} ${view}: its floor, seen going back`);
+  for (const [id, view, step, spot, at] of [['musicbox', 'right', 'slide', 'stemSpot', [176, 308]], ['musicbox', 'back', 'flap', 'wingsSpot', [184, 356]], ['musicbox', 'left', 'keys', 'nkSpot', [184, 424]], ['observatory', 'case', 'case', 'knobSpot', [180, 233]]]) {
+    const sp = E.spot(E.level(id), spot), [x, y, w, h] = sp.hit;
+    assert.ok(draw(id, view, step).includes(`translate(${at[0]} ${at[1]})`), `${id}: the piece lies at ${at}`); assert.deepEqual([...sp.glint], at, `${id}: its glint is on it`);
+    assert.ok(at[0] - x > 20 && x + w - at[0] > 20 && at[1] - y > 20 && y + h - at[1] > 20, `${id}: and a tap anywhere on it takes it`);
+  }
+});

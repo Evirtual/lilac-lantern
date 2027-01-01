@@ -322,8 +322,9 @@ kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;border
   .lamp{width:72px;height:72px;margin-bottom:12px}.lamp svg{width:36px;height:36px}.lampword{width:72px}:root{--slot:min(58px,calc((var(--appw) - 32px - 78px - 46px) / 4))}.chip{height:34px}
   .edge{bottom:var(--shelf);height:50px}.under{bottom:calc(var(--shelf) + 16px)}}
 
-/* reduced motion: quick fades only, and glints hold still at half strength */
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+/* reduced motion: nothing slides or fades in its own time, and glints hold still at half strength. No transition at all, not a very
+   short one: with one, a size just written is read back as the old size, and a name made to fit came out several times too large */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
   #scene .glint{animation:none;opacity:.5}}
 .fast *,.fast *::before,.fast *::after{animation:none!important;transition:none!important}
 

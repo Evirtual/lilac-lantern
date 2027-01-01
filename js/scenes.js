@@ -426,6 +426,13 @@ const Scenes = (() => {
   // engraved into the lacquer: the cut's lower edge catches the light, its upper edge is in shadow, gold rubbed in
   const mbEngraved = (x, y, size, text) => T(x, y + .9, size, '#f3d68a', text, 'letter-spacing="2.5" font-family="Georgia,serif" opacity=".35"') + T(x, y - .5, size, '#000', text, 'letter-spacing="2.5" font-family="Georgia,serif" opacity=".7"')
     + T(x, y, size, '#8a6420', text, 'letter-spacing="2.5" font-family="Georgia,serif" opacity=".9"');
+  // (its shades are mixed here, not laid over it see-through: a turning box has less to draw)
+  const dim = (c, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+  const hollow = (x, y, w, h, d, { back, side, floor, lip = '#8a5a2a' }) => { const a = +(d * .23).toFixed(1), b = +(d * .31).toFixed(1);
+    return R(x + a, y, w - a, h - b, back) + R(x + a, y, w - a, h - b, 'url(#bxDeep)', 'opacity=".45"') + P(`M${x} ${y}h${a}v${h - b}l${-a} ${b}z`, dim(side, .28))
+      + P(`M${x} ${y + h}l${a} ${-b}h${w - a}v${b}z`, floor) + P(`M${x} ${y + h}l${a} ${-b}h${w - a}v${b * .4}H${x + a * .6}z`, dim(floor, .3))
+      + P(`M${x} ${y}h${w}v14H${x}zM${x} ${y}h${w}v6H${x}z`, '#000', 'opacity=".45"') + P(`M${x + a} ${y}V${y + h - b}H${x + w}`, 'none', 'stroke="#000" stroke-opacity=".6"')
+      + P(`M${x} ${y}h1.4v${h - 1.6}h${w - 1.4}v1.6H${x}z`, lip); };
   // bolt: its tongue across the seam at the free edge, shot (shut and locked); drawn back once the key has turned
   const bxSeam = ([x, y, w, h], hinge, col = 'url(#gGold)', bolt = true) => (bolt ? (bolt === 'slide' ? `<g class="bx-bolt" style="--bx:${hinge === 'left' ? -10 : hinge === 'right' ? 10 : 0}px;--by:${hinge === 'bottom' ? 10 : 0}px">` : '<g>') + (hinge === 'bottom' ? R(x + w / 2 - 5, y - 5, 10, 9, col, 'rx="1.5"') + R(x + w / 2 - 5, y - 5, 10, 1.4, '#fff', 'opacity=".4"')
       : R(hinge === 'right' ? x - 5 : x + w - 4, y + h / 2 - 5, 9, 10, col, 'rx="1.5"') + R(hinge === 'right' ? x - 5 : x + w - 4, y + h / 2 - 5, 9, 1.4, '#fff', 'opacity=".4"')) + '</g>' : '') + R(x - 1, y - 1, w + 2, h + 2, 'none', 'stroke="#000" stroke-opacity=".7" stroke-width="2"') + R(x + .6, y + .6, w - 1.2, h - 1.2, 'none', 'stroke="#fff" stroke-opacity=".12" stroke-width="1"')
@@ -491,8 +498,7 @@ const Scenes = (() => {
       // a panel of paler wood set in the lacquer, in gold-lipped grooves top and bottom; it slides away into the box
       // through a slit at its right edge, leaving its end in the slit
       let s = R(108, 256, 144, 6, 'url(#gGold)', 'rx="2"') + R(108, 392, 144, 6, 'url(#gGold)', 'rx="2"');
-      if (slid) s += R(112, 262, 136, 130, '#05040a') + R(116, 262, 128, 130, 'url(#bxDeep)') + R(116, 266, 4, 122, '#fff', 'opacity=".06"')
-        + R(118, 380, 118, 8, '#2a1a3a') + R(118, 380, 118, 2, '#fff', 'opacity=".1"')   // a little ledge at the bottom of the hollow
+      if (slid) s += hollow(112, 262, 136, 130, 74, { back: '#24183c', side: '#3a285a', floor: '#54407a', lip: '#a8843a' })
         + (done(st, 'pin') ? '' : shadow(180, 381, 36, 2.4, .7) + Ln(146, 378, 212, 376, '#d6a94a', 2.6) + C(214, 376, 4, '#e8c86a') + C(146, 378, 1.6, '#fff', 'opacity=".6"'))
         + R(236, 262, 12, 130, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(236, 262, 12, 130, '#000', 'opacity=".25"');
       else s += '<g data-mv="panel">' + R(112, 262, 136, 130, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(112, 262, 136, 130, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
@@ -754,7 +760,7 @@ const Scenes = (() => {
     // open: the case below, lined in red, the catches sprung on its front edge, the screwdriver handle lying in it; the lid
     // lifted on its hinges at the back, tilted away, so it shows shorter, still its top
     return R(14, 266, 332, 194, '#6a3a1e', 'rx="18"') + R(14, 266, 332, 194, 'none', 'rx="18" stroke="#3a1e0c" stroke-width="4"')
-      + R(30, 282, 300, 144, '#7a2a3a', 'rx="8" filter="url(#fCloth)"') + R(30, 282, 300, 26, '#000', 'rx="8" opacity=".35"') + R(30, 418, 300, 8, '#000', 'opacity=".2"')
+      + R(30, 282, 300, 144, '#7a2a3a', 'rx="8" filter="url(#fCloth)"') + P('M30 282h300l-22 34H52z', '#000', 'opacity=".55"') + P('M30 282l22 34v90l-22 20z', '#000', 'opacity=".3"') + P('M330 282l-22 34v90l22 20z', '#000', 'opacity=".42"') + P('M30 426l22-20h256l22 20z', '#ff9ab0', 'opacity=".13"') + R(52, 316, 256, 12, '#000', 'opacity=".3"') + R(52, 316, 256, 90, 'none', 'stroke="#3a0c18" stroke-opacity=".8" stroke-width="1.6"') + R(30, 282, 300, 144, 'none', 'rx="8" stroke="#c07a84" stroke-opacity=".5" stroke-width="1.6"')
       + R(14, 426, 332, 34, '#4a2814', 'rx="10"') + [92, 268].map(x => R(x - 6, 424, 12, 6, '#5a3e10') + `<g transform="rotate(14 ${x - 14} 428)">` + R(x - 13, 431, 28, 18, '#000', 'rx="3" opacity=".3"') + R(x - 14, 428, 28, 18, 'url(#gGold)', 'rx="3"') + R(x - 12, 429.4, 24, 1.4, '#fff3c8', 'opacity=".55"') + '</g>').join('')
       + (done(st, 'handle') ? '' : shadow(180, 396, 54, 4, .5) + item('handle', 180, 386, 1.1, 80))
       + '<g data-mv="caseLid"><g transform="translate(0 190) scale(1 .3) translate(0 -190)">' + lid + '</g></g>';
@@ -1904,7 +1910,7 @@ const Scenes = (() => {
       const slid = done(st, 'slat');
       let s = R(84, 246, 192, 4, 'url(#gGold)', 'rx="2"') + R(84, 306, 192, 4, 'url(#gGold)', 'rx="2"');
       if (slid) {
-        s += R(88, 250, 184, 56, '#05060e') + R(88, 250, 184, 56, 'url(#bxDeep)', 'opacity=".6"');
+        s += hollow(88, 250, 184, 56, 60, { back: '#141a3e', side: '#232c5e', floor: '#35407e', lip: '#a8843a' });
         if (!done(st, 'cloth')) s += shadow(170, 305, 30, 2.4, .6) + '<g transform="translate(168 286) rotate(-3) scale(1.15) translate(-24 -24)">' + Art.icon('cloth').replace(/<\/?svg[^>]*>/g, '') + '</g>';
         s += R(258, 250, 14, 56, 'url(#gStarTop)') + [264].map(x => Ln(x, 258, x, 298, '#0a0e24', 1.4, 'stroke-opacity=".7"')).join('') + R(258, 250, 14, 56, '#000', 'opacity=".3"');
       } else s += '<g data-mv="slat">' + R(88, 250, 184, 56, 'url(#gStarTop)') + R(88, 250, 184, 56, 'none', 'stroke="#d6a94a" stroke-opacity=".7" stroke-width="2"') + R(88, 250, 184, 2, '#fff', 'opacity=".15"')
@@ -2070,7 +2076,7 @@ const Scenes = (() => {
         // the lid thrown back, its inside towards you; the chest open, the card lying inside
         s += '<g data-mv="chestLid">' + P('M34 220l-10-110h312l-10 110z', 'url(#gWood)', 'filter="url(#fWoodV)"') + P('M34 220l-10-110h312l-10 110z', '#000', 'opacity=".35"') + R(60, 130, 240, 70, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"')
           + [70, 290].map(x => P(`M${x - 7} 220l${x < 180 ? -3 : 3} -110h14l${x < 180 ? 3 : -3} 110z`, '#2a2e34')).join('') + '</g>'
-          + P('M34 220h292l10 80H24z', '#1a0e06') + P('M40 226h280l6 68H34z', '#3a2a1c', 'filter="url(#fCloth)"') + P('M34 220h292l-4 10H38z', '#000', 'opacity=".5"');
+          + P('M34 220h292l10 80H24z', '#1a0e06') + P('M42 226h276l-10 40H52z', '#4a3018', 'filter="url(#fWood)"') + P('M42 226h276l-10 40H52z', 'url(#bxDeep)', 'opacity=".55"') + P('M42 226l10 40-22 34h-4z', '#5e3c20') + P('M318 226l-10 40 22 34h4z', '#2e1c0e') + P('M52 266h256l22 34H30z', '#6a5038', 'filter="url(#fCloth)"') + P('M52 266h256l6 9H46z', '#000', 'opacity=".4"') + P('M52 266h256', 'none', 'stroke="#000" stroke-opacity=".6" stroke-width="1.4"') + P('M34 220h292l-3 7H37z', '#8a5a30', 'opacity=".55"') + R(26, 292, 308, 8, '#000', 'opacity=".35"') + (done(st, 'stencil') ? '' : shadow(180, 291, 58, 4, .5));
         if (!done(st, 'stencil')) s += item('stencil', 180, 266, 2.4, 4);
       }
       s += R(24, 300, 312, 170, 'url(#gWood)', 'rx="6" filter="url(#fWoodV)"') + R(24, 300, 312, 14, '#000', 'opacity=".25"') + R(24, 300, 312, 170, 'none', 'rx="6" stroke="#1a0c04" stroke-opacity=".6" stroke-width="3"')
@@ -2250,8 +2256,8 @@ const Scenes = (() => {
       const open = done(st, 'case');
       let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWood)"') + R(0, 0, W, H, '#000', 'opacity=".3"');
       if (open) s += '<g data-mv="caseLid">' + P('M52 176h256l-6-110H58z', '#3a1a14') + P('M66 170h228l-5-92H71z', 'url(#gVelvet)', 'filter="url(#fCloth)"') + R(52, 172, 256, 8, 'url(#gGold)') + '</g>'
-        + P('M44 180h272l12 100H32z', '#1a0c10') + P('M58 190h244l8 80H50z', 'url(#gVelvet)', 'filter="url(#fCloth)"') + E(180, 214, 34, 16, '#0a0406')
-        + (done(st, 'knob') ? '' : item('knob', 180, 210, 1.3));
+        + P('M44 180h272l12 100H32z', '#1a0c10') + P('M52 186h256l-12 26H64z', 'url(#gVelvet)', 'filter="url(#fCloth)"') + P('M52 186h256l-12 26H64z', '#000', 'opacity=".55"') + P('M52 186l12 26-20 68h-8z', 'url(#gVelvet)') + P('M52 186l12 26-20 68h-8z', '#000', 'opacity=".3"') + P('M308 186l-12 26 20 68h8z', 'url(#gVelvet)') + P('M308 186l-12 26 20 68h8z', '#000', 'opacity=".62"') + P('M64 212h232l20 68H44z', 'url(#gVelvet)', 'filter="url(#fCloth)"') + P('M64 212h232l4 12H60z', '#000', 'opacity=".4"') + P('M44 180h272l1.6 7H43z', 'url(#gGold)') + R(36, 272, 288, 8, '#000', 'opacity=".4"') + E(180, 237, 42, 21, '#1a060c') + E(180, 241, 36, 15, '#4a1426') + P('M138 237a42 21 0 0 0 84 0', 'none', 'stroke="#ff9ab0" stroke-opacity=".4" stroke-width="1.6"')
+        + (done(st, 'knob') ? '' : item('knob', 180, 233, 1.3));
       else s += P('M44 180h272l12 100H32z', 'url(#gRosewood)') + P('M44 180h272l12 100H32z', '#000', 'filter="url(#fGrain)" opacity=".6"') + R(150, 270, 60, 10, 'url(#gGold)', 'rx="2"');
       s += shadow(180, 528, 160, 14, .7) + R(32, 280, 296, 240, 'url(#gRosewood)', 'rx="8"') + R(32, 280, 296, 240, '#000', 'rx="8" filter="url(#fGrain)" opacity=".6"') + shine(32, 280, 296, 8, 0, 5, '#fff', 'opacity=".12"')
         + [[32, 280], [308, 280], [32, 500], [308, 500]].map(([x, y]) => R(x, y, 20, 20, 'url(#gGold)', 'rx="2"')).join('');
@@ -2378,7 +2384,7 @@ const Scenes = (() => {
     right(st) {
       const slid = done(st, 'slide');
       let s = R(94, 250, 172, 6, 'url(#gGold)', 'rx="2"') + R(94, 342, 172, 6, 'url(#gGold)', 'rx="2"');
-      if (slid) s += R(98, 256, 150, 86, '#05040a') + R(104, 258, 140, 82, 'url(#bxDeep)') + (done(st, 'mbStem') ? '' : item('mbStem', 172, 300, 1.5, 35))
+      if (slid) s += hollow(98, 256, 150, 86, 74, { back: '#3a2012', side: '#5a3418', floor: '#7a4a24' }) + (done(st, 'mbStem') ? '' : shadow(180, 331, 34, 3, .55) + item('mbStem', 176, 308, 1.5, 35))
         + R(244, 256, 18, 86, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(244, 256, 18, 86, '#000', 'opacity=".3"');
       else s += '<g data-mv="panel">' + R(98, 256, 164, 86, 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + R(98, 256, 164, 86, '#000', 'opacity=".15"') + [130, 160, 190, 220].map(x => Ln(x, 266, x, 332, '#1a0c04', 1.2, 'stroke-opacity=".35"')).join('') + '</g>';
       s += R(262, 252, 4, 94, '#05040a');
@@ -2391,7 +2397,7 @@ const Scenes = (() => {
       let s = '<g fill="none" stroke="#e8d8b0" stroke-opacity=".7" stroke-width="2.2">' + // a lyre: a rounded sound box, two horns rising from it and curling out at their tips, a yoke across them, four strings
         P('M160 280q20 14 40 0', 'none') + P('M163 281c-16-8-18-26-6-34c6-4 2-12-8-9M197 281c16-8 18-26 6-34c6-4-2-12 8-9', 'none') + Ln(153, 251, 207, 251, '#e8d8b0', 2.6)
         + [172, 177.3, 182.7, 188].map(x => Ln(x, 252, x, 286, '#e8d8b0', 1)).join('') + '</g>';
-      if (open) s += R(116, 296, 128, 92, '#05040a', 'rx="4"') + R(122, 300, 116, 84, 'url(#bxDeep)') + (done(st, 'mbWings') ? '' : item('mbWings', 180, 340, 1.5))
+      if (open) s += hollow(116, 296, 128, 92, 74, { back: '#3a2012', side: '#5a3418', floor: '#7a4a24' }) + (done(st, 'mbWings') ? '' : shadow(186, 377, 34, 3, .55) + item('mbWings', 184, 356, 1.5))
         + '<g data-mv="flapOpen">' + P('M116 388h128l6 46H110z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M116 388h128l6 46H110z', '#000', 'opacity=".25"') + C(180, 428, 3.4, 'url(#gGold)') + '</g>';
       else s += '<g data-mv="flap">' + R(116, 296, 128, 92, 'url(#gWoodLt)', 'rx="4" filter="url(#fWoodV)"') + R(116, 296, 128, 92, 'none', 'rx="4" stroke="#1a0c04" stroke-opacity=".5" stroke-width="2"') + C(180, 304, 4, 'url(#gGold)') + '</g>'
         + R(124, 384, 14, 6, 'url(#gGold)') + R(222, 384, 14, 6, 'url(#gGold)');
@@ -2401,7 +2407,7 @@ const Scenes = (() => {
       const pz = lockOf(st, 'keys').pz, solved = done(st, 'keys'), v = st.run.pz.keys?.v || [];
       let s = R(56, 256, 248, 116, 'url(#gBrassBody)', 'rx="10"') + R(56, 256, 248, 116, 'none', 'rx="10" stroke="#5a3e10" stroke-width="2"');
       pz.keys.forEach((k, i) => { s += mbKey(84 + i * 48, 270, 1, i + 1, solved || v.includes(k)); });
-      if (solved) s += R(128, 392, 104, 60, '#05040a', 'rx="4"') + R(132, 396, 96, 52, 'url(#bxDeep)') + (done(st, 'noteKey') ? '' : item('noteKey', 180, 420, 1.1)) + P('M128 392l-18 -4v68l18-4z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"');
+      if (solved) s += hollow(128, 392, 104, 60, 56, { back: '#3a2012', side: '#5a3418', floor: '#7a4a24' }) + (done(st, 'noteKey') ? '' : shadow(184, 444, 24, 2.4, .55) + item('noteKey', 184, 424, 1.1)) + P('M128 392l-18 -4v68l18-4z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"');
       else s += R(128, 392, 104, 60, 'none', 'rx="4" stroke="#1a0c04" stroke-opacity=".55" stroke-width="2"');
       return mbScene(st, s);
     },

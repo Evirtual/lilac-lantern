@@ -867,7 +867,7 @@ const LevelData = [
       // the star chart, close
       { id: 'figures', view: 'chart', hit: [30, 150, 300, 340], say: 'Three figures in stars: a cup, a crown, a crescent' },
       // the instrument case, close
-      { id: 'knobSpot', view: 'case', hit: [130, 176, 100, 70], showAfter: 'case', glint: [180, 210] },
+      { id: 'knobSpot', view: 'case', hit: [130, 195, 100, 76], showAfter: 'case', glint: [180, 233] },
       // the door
       { id: 'coat', view: 'door', hit: [20, 140, 84, 140], say: 'A thick coat for cold nights on the hill' },
       { id: 'gripSpot', view: 'door', hit: [20, 300, 84, 62], glint: [62, 326] },
@@ -925,15 +925,15 @@ const LevelData = [
       { id: 'noteHole', view: 'front', hit: [150, 396, 60, 60] },
       // the right side: a panel that slides, and the winding hole
       { id: 'panel', view: 'right', hit: [98, 254, 164, 90], say: 'The panel, slid away into the box', moved: { after: 'slide', hit: [244, 250, 47, 98] } },
-      { id: 'stemSpot', view: 'right', hit: [110, 266, 128, 68], showAfter: 'slide', glint: [172, 300] },
+      { id: 'stemSpot', view: 'right', hit: [112, 274, 128, 68], showAfter: 'slide', glint: [176, 308] },
       { id: 'socket', view: 'right', hit: [146, 384, 68, 66], sayAfter: { wind: 'The winding key, left in its hole' } },
       // the back: a little hinged flap
       { id: 'flap', view: 'back', hit: [116, 296, 128, 92], say: 'The flap hangs open', moved: { after: 'flap', hit: [116, 392, 128, 50] } },
-      { id: 'wingsSpot', view: 'back', hit: [128, 304, 104, 76], showAfter: 'flap', glint: [180, 340] },
+      { id: 'wingsSpot', view: 'back', hit: [132, 318, 104, 76], showAfter: 'flap', glint: [184, 356] },
       { id: 'lyre', view: 'back', hit: [124, 238, 112, 50], say: 'A lyre, inlaid in pale wood' },
       // the left side: five little ivory keys, and a panel under them that springs open
       { id: 'keysSpot', view: 'left', hit: [56, 256, 248, 116], go: 'keys', goUntil: 'keys', sayAfter: { keys: 'The ivory keys, all pressed in' } },
-      { id: 'nkSpot', view: 'left', hit: [128, 392, 104, 60], showAfter: 'keys', glint: [180, 420] },
+      { id: 'nkSpot', view: 'left', hit: [132, 394, 104, 60], showAfter: 'keys', glint: [184, 424] },
     ],
     steps: [
       { id: 'flap', kind: 'open', spot: 'flap', say: 'The flap drops open. Something is clipped inside',
