@@ -67,6 +67,11 @@ body[data-screen=home],body[data-screen=levels]{--appw:100vw}   /* the rooms, an
 /* a short phone: the escaped label comes up close under the box; smaller and higher, its feet stay clear of it */
 @container (min-aspect-ratio:49/100) and (max-height:650px){.cardBox,.cardRoom{--bs:.71;--by:-122px}}
 @container (min-aspect-ratio:3/5){.cardBox,.cardRoom{--bs:.64;--by:-96px}}
+/* a phone on its side: smaller and lower, between the words over it and its label, with a status bar or without; the shorter the phone, the smaller */
+@container (min-aspect-ratio:49/100) and (max-height:480px){.cardBox,.cardRoom{--bs:.52;--by:-66px}}
+@container (min-aspect-ratio:49/100) and (max-height:400px){.cardBox,.cardRoom{--bs:.49;--by:-66px}}
+@container (min-aspect-ratio:49/100) and (max-height:370px){.cardBox,.cardRoom{--bs:.43;--by:-68px}}
+@container (min-aspect-ratio:49/100) and (max-height:330px){.cardBox,.cardRoom{--bs:.37;--by:-76px}}
 .arch:after{content:"";position:absolute;inset:0;background:linear-gradient(#120b1ae6,#120b1a00 calc(var(--top) + 110px)),linear-gradient(#120b1a00 42%,#120b1ae0 74%,#120b1a 92%)}
 .arch .shade{position:absolute;inset:0;z-index:3;background:#0a0612;opacity:calc(var(--k) * .55);pointer-events:none;will-change:opacity}   /* its own layer: as a swipe dims it frame by frame, only it changes, not the whole picture under it drawn again */
 .door b,.door p,.door .num{will-change:transform,opacity;opacity:calc(1 - var(--k) * .7);transform:translateY(calc(var(--k) * 10px))}

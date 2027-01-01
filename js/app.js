@@ -806,14 +806,12 @@ function onScreen(a) {
 // and it ends flat, as it came (a quarter on from where it started, as the room draws it)
 const ROLL = {
   unlock: { fly: .35, f: [[0, ''], [.3, ' scale(.8)'], [1, ' scale(.8)'], 860], path: [[0, 90], [.32, 90], [.88, 0], [1, 0]] },
-  // the star key's end is a star, as its hole is: it goes in face on, so that the two fit, then turns a quarter and back
-  star: { fly: 0, f: [[0, ''], [.3, ' scale(.8)'], [1, ' scale(.8)'], 860], path: [[0, 0], [.3, 0], [.62, 90], [.94, 0], [1, 0]] },
   turn: { fly: 0, f: [[0, ''], [.12, ' scale(.8)'], [1, ' scale(.8)'], 1700], path: [[0, 0], [.12, 0], [.3, 180], [.36, 180], [.54, 360], [.6, 360], [.78, 540], [.84, 540], [1, 720]] },
 };
 // half the width of each one's round shaft, in its 48-unit drawing, measured from the drawings just outside the hole (the hive
 // key's neck, the winders' stems): it is round, so it keeps its width all the way round
 const SHAFT = { doorKey: 1.8, shopKey: 1.8, drawerKey: 1.8, yardKey: 1.8, darkKey: 1.8, moonKey: 2, sunKey: 3, noteKey: 3, cupKey: 1.5, squareKey: 3, chestKey: 2.85,
-  boardKey: 1.5, hiveKey: 2, windKey: 2, starKey: 3.3, winder: 2.8, mbWinder: 3.1 };
+  boardKey: 1.5, hiveKey: 2, windKey: 2, winder: 2.8, mbWinder: 3.1 };
 // what lies across the shaft (bow, bit, wings) narrows as it turns towards edge on and widens again, never thinner than the
 // metal (EDGE of its width), a little darker as its edge and back come round; the axis is the shaft's own middle line, through
 // the point where it meets the hole, so that line stays put. The shaft itself is a strip of the drawing along that line that
@@ -843,6 +841,30 @@ function keyRoll(f, it, ins, R, fly0, filt) {
     end: () => { band?.remove(); solid?.remove(); wrap.getAnimations().forEach(x => x.cancel()); f.prepend(svg); wrap.remove(); },
   };
 }
+// the star key: its end is a star, as its hole is, so it is never cut off at the hole. It comes straight to the hole, lined up with
+// it as the box's side lies (its star on the hole's own star); then the room's own drawing of it (Scenes.starKeyIn) takes over, on
+// that side: in it goes, a quarter turn and back, and it stays as the room then draws it
+const STAR_TURN = [[0, 0, 0], [.3, 1, 0], [.62, 1, 90], [.94, 1, 0], [1, 1, 0]], STAR_MS = 860;   // when, how far in, degrees turned
+async function starTurn(f, x0, y0, w0) {
+  const L = LV(), [x, y] = Scenes.exitAt(L), s = Scenes.starScale(L), side = B3 && B3.host.style.display !== 'none' && B3.host.querySelector('[data-lock="starKey"]')?.closest('.bx-plane');
+  if (!side) return null;
+  // the flight's end as a matrix: the key's star (38.6, 24 before its tilt) on the hole, its shaft hanging, on the box's own slant
+  const at = (a, b) => onScreen(onBox(L, RUN().view, [a, b])), to = at(x, y), px = at(x + 20, y), py = at(x, y + 20);
+  const c = PT(new DOMMatrix().translate(24, 24).rotate(-30).translate(-24, -24), [38.6, 24]), ox = c.x * w0 / 48, oy = c.y * w0 / 48;
+  const M = new DOMMatrix([(px.x - to.x) / 20, (px.y - to.y) / 20, (py.x - to.x) / 20, (py.y - to.y) / 20, 0, 0]).rotate(-60).scale(s / .8 * 48 / w0), dx = to.x - x0 - ox, dy = to.y - y0 - oy;
+  f.style.transformOrigin = `${ox}px ${oy}px`;
+  await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) rotate(-30deg) scale(${(1 + Math.hypot(M.a, M.b)) / 2 * 1.06})`, offset: .55 }, { transform: `translate(${dx}px,${dy}px) matrix(${[M.a, M.b, M.c, M.d].map(v => v.toFixed(5)).join(',')},0,0)` }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+  // its own small layer on that side, under the side's shade: only it is drawn again each frame, not the whole side
+  const R = 44, vb = side.firstElementChild.viewBox.baseVal, k = side.offsetWidth / vb.width, on = document.createElement('div');
+  Object.assign(on.style, { position: 'absolute', left: (x - R - vb.x) * k + 'px', top: (y - R - vb.y) * k + 'px', width: 2 * R * k + 'px', height: 2 * R * k + 'px', willChange: 'transform' });
+  on.innerHTML = `<svg viewBox="${x - R} ${y - R} ${2 * R} ${2 * R}" style="display:block;width:100%;height:100%"></svg>`; side.firstElementChild.after(on);
+  const ease = t => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+  const show = p => { const i = Math.max(1, STAR_TURN.findIndex(q => q[0] >= p)), a = STAR_TURN[i - 1], b = STAR_TURN[i], e = ease((p - a[0]) / (b[0] - a[0])); on.firstElementChild.innerHTML = Scenes.starKeyIn(x, y, s, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e); };
+  show(0); f.style.visibility = 'hidden';
+  await new Promise(r => { const t0 = performance.now(), step = now => { const p = Math.max(0, Math.min(1, (now - t0) / STAR_MS)); show(p); if (p < 1) requestAnimationFrame(step); else r(); }; requestAnimationFrame(step); });
+  const done = async () => { f.remove(); on.remove(); const i = slotOf('starKey')?.querySelector('svg'); if (i) i.style.visibility = ''; };   // the room now draws it just so
+  done.stays = true; return done;
+}
 // fly from the shelf to the thing and act there; returns how to finish once the room has changed
 // to: where it comes to rest instead, on screen, {x, y, w} (its middle and size)
 async function useFx(it, sp, act, keep, to) {
@@ -859,9 +881,10 @@ async function useFx(it, sp, act, keep, to) {
   // a box's key or winder is one metal all the way, from the shelf into its gold plate (Scenes.KEY_TINT): only its edge and shadow come as it goes in
   const lit = f.classList.contains('red') ? 'url(#fRedLit) ' : '', tint = L.type === 'boxes' && ins ? Scenes.KEY_TINT : '';
   if (tint && f.firstElementChild) f.firstElementChild.style.filter = lit + tint + 'drop-shadow(0 6px 6px #0009)';
+  if (it === 'starKey') { const fin = await starTurn(f, x0, y0, w0); if (fin) return fin; }
   f.style.transformOrigin = `${ox * 100}% ${oy * 100}%`; if (ins) f.style.clipPath = tipAt;
   // a key or a winder turns round its own shaft (keyRoll), as real ones do: the table's flat swing gives way
-  const R = ins && ROLL[it === 'starKey' ? 'star' : how], roll = R && keyRoll(f, it, ins, R, lit + tint, lit + (tint ? tint + 'drop-shadow(0 0 .9px #170b00) drop-shadow(0 0 .9px #170b00)' : ''));
+  const R = ins && ROLL[how], roll = R && keyRoll(f, it, ins, R, lit + tint, lit + (tint ? tint + 'drop-shadow(0 0 .9px #170b00) drop-shadow(0 0 .9px #170b00)' : ''));
   if (roll) roll.fly(360);
   const at = `translate(${dx}px,${dy}px) scale(${k})` + ((r => r ? ` rotate(${r}deg)` : '')((to && to.r != null ? to.r : how === 'unlock' ? -90 - Art.tilt(it) : 0) + (R && how === 'turn' ? 90 : 0)));   // a key comes lined up with its slot, shaft up   // at the angle the room will draw it at, once turned
   await anim(f, [{ transform: 'none' }, { transform: `translate(${dx * .55}px,${dy * .55 - 46}px) scale(${(1 + k) / 2 * 1.06})`, offset: .55 }, { transform: at + back }], { duration: 360, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
@@ -1492,7 +1515,7 @@ function celebrate(L, run, before, isBest) {
     let alive = true, lastDraw = 0;
     // the keys that fall are the level's own way out, as on the shelf (the bee key, the star key, the ring), drawn once as a picture
     let keyPic = null;
-    if (wayOut) { const im = new Image(); im.onload = () => { keyPic = im; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96"><defs>${Art.DEFS}</defs>${Art.icon(wayOut).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`); }
+    if (wayOut) { const im = new Image(); im.onload = () => { keyPic = im; if (calm && N) draw(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96"><defs>${Art.DEFS}</defs>${Art.icon(wayOut).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`); }
     const drawKey = k => {
       if (keyPic) { ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a); const z = k.s * 5; ctx.drawImage(keyPic, -z / 2, -z / 2, z, z); ctx.restore(); return; }
       ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a);
@@ -1513,7 +1536,7 @@ function celebrate(L, run, before, isBest) {
       }
       if (!calm) requestAnimationFrame(draw);
     };
-    if (N) draw(); else ctx.clearRect(0, 0, W, H);
+    if (N && !(calm && wayOut)) draw(); else ctx.clearRect(0, 0, W, H);   // standing still they are drawn once, when their picture is ready
     // the time counts up to the escape time, ticking, then holds
     const tEl = $('celTime');
     let counting = !calm && t > 0, pos = 0, rate = 1 / Math.min(2600, 900 + t * 8), last = 0, lastTick = 0, shownAt = 0;

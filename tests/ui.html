@@ -573,6 +573,16 @@ async function otherEnd() {
     }
   });
 
+  await t('the main screen on a phone on its side: the box stands between the words over it and its label, with a status bar and without', async () => {
+    for (const [w, h] of [[568, 320], [640, 360], [740, 360], [800, 360], [844, 390], [918, 411], [932, 430], [960, 480]]) for (const bar of [0, 24]) {
+      await open(w, h); W.document.documentElement.style.setProperty('--safe-top', bar + 'px'); await sleep(20);
+      const d = q('.door[data-type=boxes]'), rs = [...d.querySelectorAll('.cardBox path,.cardBox rect')].map(rect).filter(r => r.width > 20 && r.height > 4);
+      const top = Math.min(...rs.map(r => r.top)), foot = Math.max(...rs.map(r => r.bottom)), words = rect(q('.lead')).bottom, label = rect(d.querySelector('.num')).top, at = `${w}x${h}, bar ${bar}`;
+      ok(rs.length > 5 && top >= words - 1.5, `${at}: the box is under the words (${top.toFixed(0)} against ${words.toFixed(0)})`);
+      ok(foot <= label + 1.5, `${at}: and its feet over its label (${foot.toFixed(0)} against ${label.toFixed(0)})`);
+    }
+  });
+
   await t('the main screen: the picture of the Rooms goes on up to the top of its card, with no edge', async () => {
     for (const [w, h] of [[918, 411], [640, 360], [851, 393], [320, 568], [768, 1024], [412, 915], [1280, 800]]) {
       await open(w, h); const a = rect(q('.door[data-type=rooms] .arch')), v = q('.door[data-type=rooms] .arch>svg');

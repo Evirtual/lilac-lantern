@@ -652,3 +652,16 @@ test('the note, anchor and sun keys are one piece of gold, and their teeth are h
   // the bee key's whole bit goes in, not only the teeth under it
   const k = Art.inset('hiveKey'); assert.ok((k.at[0] - 24) * k.u[0] + (k.at[1] - 24) * k.u[1] + 24 < 22.01, 'the bee key goes in up to its neck');
 });
+
+test('the star key: one point missing shows as an empty setting in a whole star; in its lock the star sits whole in its hole', () => {
+  const outline = id => Art.icon(id).match(/<path d="(M[^"]+z)" fill="none" stroke="#6a4a10" stroke-width="2" stroke-linejoin="round"\/>/)[1];
+  assert.equal(outline('body'), outline('starKey'), 'with its point missing, the star keeps its whole outline');
+  assert.ok(Art.icon('body').includes('fill="#1c1004"') && !Art.icon('starKey').includes('fill="#1c1004"'), 'the missing point is a dark, empty setting; with the point joined it is gone');
+  const L = E.level('starbox'), run = E.freshRun(L); for (const id of E.plan(L)) E.apply(L, run, E.step(L, id));
+  const svg = Scenes.box3full(L, { run, pz: null }).faces[Box3D.SIDES[L.walls.indexOf(E.spot(L, L.steps.find(s => s.escape).spot).view)]](), s = Scenes.starScale(L), [x, y] = Scenes.exitAt(L);
+  assert.ok(svg.includes(Scenes.starKeyIn(x, y, s)), 'the room draws it as the app leaves it: fully in, turned back');
+  assert.ok(!/rotate\(36 180 434\)/.test(svg), 'and no second star behind it');
+  const last = Scenes.starKeyIn(x, y, s).split('<g ').at(-2) + Scenes.starKeyIn(x, y, s).split('<g ').at(-1);
+  assert.ok(/clipPath/.test(last) && /stroke-linejoin="round"/.test(last), 'the star is drawn last, over the shaft, with its own edge all round');
+  for (const roll of [0, 45, 90]) { const h = Scenes.starKeyIn(x, y, s, 1, roll); assert.equal(/height="7.1"/.test(h), roll !== 0, `turned ${roll}: the round shaft is drawn at its full width`); }
+});

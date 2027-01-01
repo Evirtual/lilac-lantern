@@ -86,18 +86,19 @@ const Art = (() => {
   // shaft, so held shaft up at its socket it stands as the socket does (scenes.js: the socket is this star at the size the key
   // goes in). Drawn so the join never shows a seam: the outlines first, under everything; the shaft once under the star (so no
   // outline lies under the join); the star's dark sides as one solid star, its light sides over them; then the shaft's end over
-  // the star, cut along its back edges. short: one point short, a notch where the point's peg goes
+  // the star, cut along its back edges. short: one point missing. The star keeps its whole shape: where the
+  // point goes is an empty dark setting with a gold rim, and the hole for the point's peg
   const SK = { cx: 38.6, r1: 8.6, r2: 3.8, turn: 18 };
   const starKeyArt = short => {
     const { cx, r1, r2, turn } = SK, pts = [], LT = '#f4d27c', DK = '#b4862c', OL = '#6a4a10', q = v => f(v[0]) + ' ' + f(v[1]);
-    for (let i = 0; i < 10; i++) { const a = (turn - 90 + i * 36) * Math.PI / 180, r = i % 2 ? r2 : (short && i === 0 ? r2 : r1); pts.push([cx + r * Math.cos(a), 24 + r * Math.sin(a)]); }
+    for (let i = 0; i < 10; i++) { const a = (turn - 90 + i * 36) * Math.PI / 180, r = i % 2 ? r2 : r1; pts.push([cx + r * Math.cos(a), 24 + r * Math.sin(a)]); }
     const star = 'M' + pts.map(q).join('L') + 'z', shaft = 'M10.4 21.7H' + cx + 'V26.3H10.4z';
     // the shaft's end: along the star's back edges, from the notch (pts[7]) out to the back points
     const n = pts[7], edge = (o, y) => n[0] + (o[0] - n[0]) * (y - 24) / (o[1] - 24);
     const end = 'M10.4 21.7H' + f(edge(pts[8], 21.7)) + 'L' + q(n) + 'L' + f(edge(pts[6], 26.3)) + ' 26.3H10.4z';
     let fac = '<path d="' + star + '" fill="' + DK + '"/>';
     for (let i = 0; i < 5; i++) fac += '<path d="M' + f(cx) + ' 24L' + q(pts[(2 * i + 9) % 10]) + 'L' + q(pts[2 * i]) + 'z" fill="' + LT + '"/>';
-    const k = r1 / 7.6, notch = short ? '<g transform="translate(' + cx + ' 24) rotate(' + turn + ')"><path d="M' + f(-1.94 * k) + ' ' + f(-2.67 * k) + 'H' + f(1.94 * k) + '" stroke="' + OL + '" stroke-width=".9"/><rect x="' + f(-.8 * k) + '" y="' + f(-4.4 * k) + '" width="' + f(1.6 * k) + '" height="' + f(1.9 * k) + '" rx=".3" fill="#3a2408"/></g>' : '';
+    const notch = short ? '<g transform="translate(' + cx + ' 24) rotate(' + turn + ')"><path d="M0 -8.6L2.23 -3.07H-2.23Z" fill="#d9b05a"/><path d="M0 -7.5L1.72 -3.1H-1.72Z" fill="#1c1004" stroke="#6a4a10" stroke-width=".35" stroke-linejoin="round"/><rect x="-.8" y="-3.2" width="1.6" height="1.5" rx=".25" fill="#1c1004"/></g>' : '';
     return '<defs><linearGradient id="gSkSh" gradientUnits="userSpaceOnUse" x1="0" y1="21.7" x2="0" y2="26.3"><stop offset="0" stop-color="#f3d68a"/><stop offset=".55" stop-color="#d0a24a"/><stop offset="1" stop-color="#9a7228"/></linearGradient>'
       + '<linearGradient id="gSkHi" gradientUnits="userSpaceOnUse" x1="11" x2="30.5"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".55" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'
       + '<path d="' + shaft + '" fill="none" stroke="' + OL + '" stroke-width="2"/><path d="' + star + '" fill="none" stroke="' + OL + '" stroke-width="2" stroke-linejoin="round"/>'
@@ -209,7 +210,7 @@ const Art = (() => {
     cloth: () => '<path d="M8 18c6-6 14 0 20-4s12-2 12 4l-2 18c-6 6-12 0-20 4S6 40 8 34z" fill="#5a7ac8"/><path d="M12 22c6 2 12-2 18 0M11 30c7 2 14-2 20 0" stroke="#3a5aa8" stroke-width="1.6" fill="none"/><path d="M28 14c4 6 2 16 10 22" stroke="#7a9ae8" stroke-width="1.4" fill="none" opacity=".7"/>',
     tip: () => '<g transform="rotate(-28 24 26)"><rect x="22.4" y="36" width="3.2" height="5" rx="1.2" fill="#b68a3a" stroke="#6a4a10" stroke-width=".7"/><path d="M24 9L24 36L12 36z" fill="#f4d27c"/><path d="M24 9L36 36L24 36z" fill="#b4862c"/><path d="M24 9L36 36H12z" fill="none" stroke="#6a4a10" stroke-width="1.2" stroke-linejoin="round"/><path d="M24 10.5V35" stroke="#fff3c8" stroke-width=".7" opacity=".6"/></g>',   // one point of the star, the same shape as the others, with its peg
     // the star key (next) with one point of its star end missing, the top one: the star point you find clicks in there
-    body: () => '<g transform="rotate(-30 24 24)">' + starKeyArt(true) + '</g>',   // the star key, one point short: a notch where the point's peg goes
+    body: () => '<g transform="rotate(-30 24 24)">' + starKeyArt(true) + '</g>',   // the star key, one point missing: an empty dark setting for it
     // the star key: a T handle to turn it by, a shaft, and its working end a star in section, seen here from the side with its
     // star face towards you: it goes into the star socket end first, like a box spanner
     starKey: () => '<g transform="rotate(-30 24 24)">' + starKeyArt(false) + '</g>',

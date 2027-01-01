@@ -71,7 +71,21 @@ const Scenes = (() => {
   // does not change metal on the way)
   const KEY_TINT = "";
   const KEY_ON_PLATE = KEY_TINT + 'drop-shadow(0 0 .8px #170b00) drop-shadow(0 0 .8px #170b00) drop-shadow(2.2px 3.2px 1px rgba(8,4,0,.85))';
-  const keyIn = (L, x, y) => { const s = L.steps.find(s => s.id === 'out'), k = seatIn(s.item, [x, y], +keyScale(L, Engine.spot(L, s.spot)).toFixed(3), keyHang(s.item)); return L.type === 'boxes' ? `<g style="filter:${KEY_ON_PLATE}">${k}</g>` : k; };
+  // the star key's end is a star, as its hole is, so it is not cut off at the hole as a bit is: the star is seen whole in the hole,
+  // a little in and in its shadow, the shaft coming out from under it. s: as in the lock; f: from 0, as it lands (larger, in front of
+  // the hole), to 1, in; roll: degrees turned round its shaft. Only the star and its hole turn in front; the bow narrows, seen edge
+  // on, and the round shaft keeps its width
+  const starKeyIn = (x, y, s, f = 1, roll = 0) => {
+    const art = Art.icon('starKey').replace(/<\/?svg[^>]*>/g, '').replace(/^\s*<g transform="rotate\(-30 24 24\)">/, '').replace(/<\/g>\s*$/, ''), HX = 38.6, land = s / .8, z = land + (s - land) * f, id = 'sk' + Math.round(f * 100) + '-' + Math.round(roll * 10);
+    const at = (X, zz, c, inner, flt) => `<g transform="translate(${x} ${y}) rotate(-90) scale(${+zz.toFixed(4)} ${+(zz * c).toFixed(4)}) translate(${-X.toFixed(3)} -24)"${flt ? ` style="filter:${flt}"` : ''}>${inner}</g>`;
+    const pts = Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, r = i % 2 ? 3.8 : 8.6; return (HX + r * Math.cos(a)).toFixed(2) + ' ' + (24 + r * Math.sin(a)).toFixed(2); }), star = 'M' + pts.join('L') + 'z', turned = `transform="rotate(${+roll.toFixed(1)} ${HX} 24)"`;
+    const X = HX + (30.2 - HX) * f, end = X - 3.465, cut = (n, yy, h) => `<clipPath id="${id + n}"><rect x="-10" y="${yy}" width="${(end + 10).toFixed(2)}" height="${h}"/></clipPath>`, c = Math.max(.18, Math.abs(Math.cos(roll * Math.PI / 180)));
+    return (roll ? C(x, y, 12, 'url(#gGold)') + C(x, y, 12, '#2a1a04', 'opacity=".35"') + at(HX, land, 1, `<path ${turned} d="${star}" fill="#05060e"/>`) : '')
+      + `<g style="filter:${KEY_ON_PLATE}">` + at(X, z, c, cut('k', -20, 90) + `<g clip-path="url(#${id}k)">${art}</g>`) + (c < 1 ? at(X, z, 1, cut('s', 20.45, 7.1) + `<g clip-path="url(#${id}s)">${art}</g>`) : '') + '</g>'
+      + at(HX, land * (1 - .1 * f), 1, `<g ${turned}><clipPath id="${id}p"><path d="${star}"/></clipPath><g clip-path="url(#${id}p)">${art}</g><path d="${star}" fill="#05060e" opacity="${(.34 * f).toFixed(3)}"/><path d="${star}" fill="none" stroke="#2a1a04" stroke-width=".7" stroke-linejoin="round"/></g>`);
+  };
+  const starScale = L => +keyScale(L, Engine.spot(L, L.steps.find(s => s.id === 'out').spot)).toFixed(3);
+  const keyIn = (L, x, y) => { if (L.id === 'starbox') return starKeyIn(x, y, starScale(L)); const s = L.steps.find(s => s.id === 'out'), k = seatIn(s.item, [x, y], +keyScale(L, Engine.spot(L, s.spot)).toFixed(3), keyHang(s.item)); return L.type === 'boxes' ? `<g style="filter:${KEY_ON_PLATE}">${k}</g>` : k; };
   const rug = (y, col = '#5a2228', edge = '#d6a94a') => P(`M50 ${y}h260l40 ${H - y}H10z`, col, 'filter="url(#fCloth)"') + P(`M62 ${y + 10}h236l30 ${H - y - 14}H32z`, 'none', `stroke="${edge}" stroke-opacity=".45" stroke-width="2"`);
 
   // ------------------------------------------------------------------ THE LANTERN INN
@@ -810,7 +824,7 @@ const Scenes = (() => {
       else {
         s += R(122, 412, 116, 8, '#4a2c16') + R(122, 412, 116, 1.4, '#000', 'opacity=".35"') + R(122, 420, 116, 4, '#3a2414') + P('M120 356L94 348V466L120 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"') + P('M240 356L266 348V466L240 456z', 'url(#gWoodLt)', 'filter="url(#fWoodV)"')
           + P('M120 356L94 348V466L120 456zM240 356L266 348V466L240 456z', 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="1.5"');
-        s += P('M247.2 394.2L254.8 391.8V411.2L247.2 413.6z', 'url(#gGold)') + P('M247.2 394.2L254.8 391.8V411.2L247.2 413.6z', 'none', 'stroke="#6a4a10" stroke-width=".8"') + seatIn('cupKey', [251, 402.3], HOLE.train.cupboard.s, keyHang('cupKey'));   // the little key, left hanging in the lock on the open door (its hole, through the door's slant)
+        s += P('M247.2 394.2L254.8 391.8V411.2L247.2 413.6z', 'url(#gGold)') + P('M247.2 394.2L254.8 391.8V411.2L247.2 413.6z', 'none', 'stroke="#6a4a10" stroke-width=".8"') + E(251, 399.8, 1.9, 2.3, '#1a0c04') + P('M250.2 400.6L251.8 400.2V407L250.2 407.5z', '#1a0c04') + seatIn('cupKey', [251, 402.3], HOLE.train.cupboard.s, keyHang('cupKey'));   // the little key, left hanging in the lock on the open door (its hole, through the door's slant)
         if (!done(st, 'squareKey')) s += E(181, 417.4, 18, 2.6, '#000', 'opacity=".6" filter="url(#fSoft)"') + '<g transform="translate(0 420) scale(1 .3) translate(0 -420)">' + item('squareKey', 180, 408, .85, 25) + '</g>';   // lying flat along the shelf board, handle and shaft both on it, seen a little from above; its shadow right under it
       }
       // the reading lamp
@@ -1910,9 +1924,8 @@ const Scenes = (() => {
       s += R(72, 244, 216, 146, 'url(#gGlass)', 'rx="4"');
       // the star socket: a five-pointed hole the size of the star key's working end, which goes in end first and turns
       const sock = Art.starPath(180, 434, 8.6 * STAR_S, 3.8 * STAR_S, 5, 0).match(/d="([^"]+)"/)[1];
-      s += C(180, 434, 18, 'url(#gGold)') + C(180, 434, 18, 'none', 'stroke="#6a4a10" stroke-width="1.2"') + C(180, 434, 12, '#2a1a04', 'opacity=".35"') + P(sock, '#3a2608', 'transform="translate(0 -.8)"') + P(sock, '#05060e');
-      // once turned, the key's star end sits in the socket, seen end-on, and it glows
-      if (done(st, 'out')) s += P(sock, 'url(#gGold)', 'stroke="#6a4a10" stroke-width=".8" transform="rotate(36 180 434)"') + glow(180, 434, 60, 'Warm', .7);
+      if (done(st, 'out')) s += glow(180, 434, 60, 'Warm', .7);   // once turned it glows, behind the lock; the key's star sits whole in the hole (starKeyIn)
+      s += C(180, 434, 18, 'url(#gGold)') + C(180, 434, 18, 'none', 'stroke="#6a4a10" stroke-width="1.2"') + C(180, 434, 12, '#2a1a04', 'opacity=".35"') + P(sock, '#3a2608', 'transform="translate(0 -.8)"') + P(sock, '#05060e') + '<g data-lock="starKey"></g>';   // where the app draws the key going in and turning (js/app.js starTurn)
       return starScene(st, s, true);
     },
     left(st) {
@@ -1924,7 +1937,7 @@ const Scenes = (() => {
         s += awake ? moon('full', x, 310, r, '#f4ecd0', '#1a2238') : C(x, 310, r, '#3a4058') + C(x - r * .3, 310 - r * .3, r * .35, '#4a5068', 'opacity=".6"'); });
       s += roomDots(st, 'moons', 180, 382, .6);
       if (!open) s += R(124, 396, 112, 60, 'url(#gStarTop)', 'rx="4"') + R(124, 396, 112, 60, 'none', 'rx="4" stroke="#d6a94a" stroke-opacity=".6" stroke-width="2"') + R(126, 398, 108, 2, '#fff', 'opacity=".15"');
-      else s += bxDrawer(124, 396, 112, 60, { deep: 52, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: '', stand: done(st, 'body') ? '' : shadow(52, 88, 24, 3, .5) + item('body', 50, 42, 1.7, -48), inside: done(st, 'body') ? '' : item('body', 180, 424, 1) });
+      else s += bxDrawer(124, 396, 112, 60, { deep: 52, front: 'url(#gStarTop)', wall: '#0a0e24', floor: '#3a2244', knob: '', stand: done(st, 'body') ? '' : shadow(52, 88, 24, 3, .5) + item('body', 77, 47, 1.5, -20), inside: done(st, 'body') ? '' : item('body', 180, 424, 1) });
       return starScene(st, s);
     },
     stars(st) {
@@ -2718,6 +2731,6 @@ const Scenes = (() => {
     return `<clipPath id="bxTile"><rect x="0" y="-640" width="${W}" height="1920"/></clipPath>` + under.split(/<!--once-->([\s\S]*?)<!--\/once-->/).map((p, i) => i % 2 ? p : p.trim() ? tiles('bxRoom' + i, p) : '').join('');
   };
   const boxSplit = s => { const a = s.indexOf('<!--box-->'), b = s.indexOf('<!--/box-->'); return a < 0 || b < a ? null : { under: s.slice(0, a), box: s.slice(a, b), over: s.slice(b) }; };
-  return { KEY_TINT, view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit, orreryParts };
+  return { KEY_TINT, starKeyIn, starScale, view, ALL, exitDoor, exitKey, exitAt, useAt, leaf, box3d, box3full, boxSplit, orreryParts };
 })();
 globalThis.Scenes = Scenes;
