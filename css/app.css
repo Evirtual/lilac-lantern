@@ -189,6 +189,8 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 #view>.ghost{position:absolute;inset:0;isolation:isolate;pointer-events:none;z-index:1}
 #view>.ghost .over{position:absolute;inset:0;width:100%;height:100%;display:block}
 #view>.ghost>svg:first-child{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* a lock's control as it is pressed (js/app.js pressIn) */
+#stage .pressed{position:absolute;pointer-events:none;will-change:transform}#stage .pressed svg{display:block;width:100%;height:100%}
 #stage .over{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;will-change:transform}
 #warm{mix-blend-mode:screen}#tint{mix-blend-mode:multiply}#night,#warm,#tint{overflow:visible}
 #view:after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(#000c,transparent 130px),linear-gradient(transparent calc(100% - 150px),#000 100%)}

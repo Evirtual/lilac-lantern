@@ -19,6 +19,24 @@ Art.setInk((fam, wt, sl, of) => { const k = [fam, wt, sl, of].join('|'); let m =
   if (!m) { inkPen.font = `${sl} ${wt} 200px ${fam}`; const b = inkPen.measureText(of), w = Math.max(...[...'0123456789'].map(d => inkPen.measureText(d).width)); inkAt.set(k, m = { mid: (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 400, w: w / 200, sp: inkPen.measureText(' ').width / 200 }); }
   return m; });
 $('defsIn').innerHTML = Art.DEFS;
+// a picture put in place of the one shown: only what differs is changed in the page, so only that is drawn again (a digit
+// typed: its place on the display and the key pressed, not the whole room with its grain and shadows). Movements that ran on
+// the old picture let go of it, as if it had been replaced; they still end when they would
+function repaint(el, html) {
+  for (const a of el.getAnimations?.({ subtree: true }) || []) if (!a.animationName && !a.transitionProperty && a.effect && a.effect.target !== el) { try { a.effect.target = null; } catch { a.cancel(); } }
+  const next = el.cloneNode(false); next.innerHTML = html; same(el, next);
+}
+function same(a, b) {
+  const x = [...a.childNodes], y = [...b.childNodes]; let i = 0, n = x.length, m = y.length;
+  if (n !== m) { while (i < n && i < m && x[i].isEqualNode(y[i])) i++; while (n > i && m > i && x[n - 1].isEqualNode(y[m - 1])) { n--; m--; } }   // some came or went: those before and after them stay
+  if (n - i !== m - i) { const at = x[n] || null; for (let k = i; k < n; k++) x[k].remove(); for (let k = i; k < m; k++) a.insertBefore(y[k], at); return; }
+  for (; i < n; i++) { const p = x[i], q = y[i];
+    if (p.nodeName !== q.nodeName) { p.replaceWith(q); continue; }
+    if (p.nodeType !== 1) { if (p.data !== q.data) p.data = q.data; continue; }
+    const was = p.getAttributeNames(), now = q.getAttributeNames(); if (was.join() !== now.join()) for (const k of was) p.removeAttribute(k);   // another thing in its place: written as if drawn anew
+    for (const { name, value } of q.attributes) if (p.getAttribute(name) !== value) p.setAttribute(name, value);
+    if (p.firstChild || q.firstChild) same(p, q); }
+}
 
 // ---------- saved state ----------
 // v3: the game started over with new levels; saves from before are not carried over
@@ -176,6 +194,9 @@ let vb = [0, 0, VW, VH];
 // a box is framed round all four of its sides at rest, lid open: turning it moves nothing but the box, not the room or the shelf
 const boxAllB = {};   // each box's own: what lies by it on the table is in its frame (Scenes.box3d(L).reach)
 const boxAll = (L = LV()) => boxAllB[L.id] ||= [0, 1, 2, 3].map(i => Box3D.bounds(i, 1, Scenes.box3d(L)?.reach)).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+// written only when it changes: the same again would have the browser work the picture out anew
+const setIf = (el, a, v) => { if (el.getAttribute(a) !== String(v)) el.setAttribute(a, v); };
+let dkW = 22;   // how wide the dark fades in at the picture's sides
 function fitScene() {
   if (S.screen !== 'play') return;
   const v = $('view').getBoundingClientRect(), w = v.width, h = v.height; if (!w || !h) return;
@@ -244,17 +265,17 @@ function fitScene() {
   // behind it, or in the dark, into the dark beside it (over more of it than where the picture reaches the screen's sides).
   // The mask is on the stage, round the picture and its light: on the picture's own svg it changed where its shapes are measured
   { const up = !!LV().views[RUN().view]?.up, gap = up && (ox > 1 || ox + VW * s < w - 1), sc = $('stage'), dk = $('dkL'), soft = gap && !dk;
-    if (dk) for (const id of ['dkL', 'dkR']) $(id).setAttribute('width', gap ? 64 : 22);
+    if (dk) for (const id of ['dkL', 'dkR']) setIf($(id), 'width', dkW = gap ? 64 : 22);
     sc.classList.toggle('fades', soft);
     if (soft) { const f = Math.min(44, VW * .12) * s; [ox, ox + f, ox + VW * s - f, ox + VW * s].forEach((x, i) => sc.style.setProperty('--sx' + i, x.toFixed(1) + 'px')); } }
   const box = vb.map(n => +n.toFixed(2)).join(' ');
-  for (const id of ['scene', 'tint', 'leaf', 'night', 'warm']) $(id).setAttribute('viewBox', box);
+  for (const id of ['scene', 'tint', 'leaf', 'night', 'warm']) setIf($(id), 'viewBox', box);
   document.body.classList.toggle('bars', s < cover - .001);
   $('app').style.setProperty('--pw', pw.toFixed(1) + 'px');
   poseLeaf(1);
   boxFit();
   backRun();
-  if ($('nRect')) { const b = nightBox(); for (const id of ['nRect', 'nMask']) ['x', 'y', 'width', 'height'].forEach((a, i) => $(id).setAttribute(a, b[i])); }
+  if ($('nRect')) { const b = nightBox(); for (const id of ['nRect', 'nMask']) ['x', 'y', 'width', 'height'].forEach((a, i) => setIf($(id), a, b[i])); }
   placeBeam();
 }
 // in a close-up with a lock: what must be seen and tapped there (the lock's controls and the things to tap), in picture units, with a margin
@@ -464,7 +485,7 @@ function sceneMarkup(L, run, view, { thumb = false, tid = '', live = false } = {
   // would show as it is (bright bars at the sides)
   if (beamOn) s = `<rect x="-${VW * 4}" y="-${VH * 4}" width="${VW * 9}" height="${VH * 9}" fill="#030208" pointer-events="none"/>` + s
     + '<defs><linearGradient id="dkSide"><stop offset="0" stop-color="#030208"/><stop offset="1" stop-color="#030208" stop-opacity="0"/></linearGradient></defs>'
-    + `<rect id="dkL" width="22" height="${VH}" fill="url(#dkSide)" pointer-events="none"/><rect id="dkR" width="22" height="${VH}" fill="url(#dkSide)" transform="translate(${VW} 0) scale(-1 1)" pointer-events="none"/>`;
+    + `<rect id="dkL" width="${dkW}" height="${VH}" fill="url(#dkSide)" pointer-events="none"/><rect id="dkR" width="${dkW}" height="${VH}" fill="url(#dkSide)" transform="translate(${VW} 0) scale(-1 1)" pointer-events="none"/>`;
   // glints on things still to be picked up, now and then
   if (S.glint && !dark) for (const sp of E.spotsIn(L, run, view)) {
     if (!sp.glint) continue;
@@ -725,11 +746,13 @@ function roomNow(L, run) {
   if (live) { const sp = Scenes.boxSplit(m.s), hits = []; if (sp) { over = sp.over.replace(/<path class="hit"[^>]*\/>/g, h => { hits.push(h); return ''; }); m.s = sp.under + hits.join(''); } }
   return { m, over };
 }
+let drawnFor = null;
 function drawScene() {
   const L = LV(), run = RUN(); queueMicrotask(syncBack);
   const here = L.id + ':' + run.view; if (L.tune && run.view === 'comb' && tuneAt !== here) SND.tune(L.tune); tuneAt = here;
   const { m, over } = roomNow(L, run);
-  $('scene').innerHTML = m.s; $('leaf').innerHTML = m.leaf || ''; $('leaf').toggleAttribute('hidden', !m.leaf); $('night').innerHTML = m.night; $('warm').innerHTML = m.glow; $('tint').innerHTML = m.tint || ''; $('tint').toggleAttribute('hidden', !m.tint);
+  const put = drawnFor === here ? repaint : (el, h) => { el.innerHTML = h; }; drawnFor = here;   // the same view again: only what changed in it
+  put($('scene'), m.s); put($('leaf'), m.leaf || ''); $('leaf').toggleAttribute('hidden', !m.leaf); put($('night'), m.night); put($('warm'), m.glow); put($('tint'), m.tint || ''); $('tint').toggleAttribute('hidden', !m.tint);
   $('night').toggleAttribute('hidden', !m.night); $('warm').toggleAttribute('hidden', !m.glow);   // no layers, and no blending, in a lit room (an svg has no .hidden)
   $('scene').setAttribute('aria-label', L.views[run.view].name);
   // in the dark with a light, a finger drags the light: the browser must not take the drag as a scroll
@@ -1256,19 +1279,42 @@ async function tapSpot(id) {
   }
   save();
 }
+// a control goes in under the finger and comes back (a wheel: rolls round to its next symbol, by: how far). What moves is a
+// copy of it on a layer of its own over the room, the control itself out of sight meanwhile: moved inside the room's picture,
+// the browser split that whole picture into new layers at every press, and the phone showed it without its top until that was
+// drawn (seen on a Pixel 6: a quarter of the screen gone for a picture). One that lights up is moved where it is, as its
+// glow blends with the room under it: step by step, which splits nothing
+let pressed = null;
+function pressIn(el, by = 0) {
+  if (pressed) pressed();
+  if (!el) return;
+  const kf = k => [{ transform: 'none' }, { transform: `translateY(${2 * k}px) scale(.93)`, offset: .35 }, { transform: 'none' }], o = { duration: 260, easing: 'ease-out' };
+  if (!by && /blend/.test(el.outerHTML)) {
+    const t0 = performance.now(), out = x => 1 - (1 - x) ** 2, end = pressed = () => { if (pressed === end) pressed = null; el.style.transform = el.style.transformBox = el.style.transformOrigin = ''; if (!el.getAttribute('style')) el.removeAttribute('style'); };
+    const step = () => { if (pressed !== end) return; const p = (performance.now() - t0) / 260; if (p >= 1) return end(); const q = out(Math.max(0, p)), d = q < .35 ? q / .35 : (1 - q) / .65; el.style.transform = `translateY(${(2 * d).toFixed(2)}px) scale(${(1 - .07 * d).toFixed(4)})`; requestAnimationFrame(step); };
+    el.style.transformBox = 'fill-box'; el.style.transformOrigin = '50% 50%'; step(); return;
+  }
+  // its layer starts and ends on whole pixels, or the copy would stand a part of one beside the control
+  const M = $('scene').getScreenCTM(), sg = $('stage'), st = sg.getBoundingClientRect(), k = M.a, ox = M.e - st.left - sg.clientLeft, oy = M.f - st.top - sg.clientTop, b = el.getBBox(), m = 12;   // a unit in px, and where the picture starts on the stage
+  const l = Math.floor((b.x - m) * k + ox), t = Math.floor((b.y - m) * k + oy), w = Math.ceil((b.width + 2 * m) * k), h = Math.ceil((b.height + 2 * m) * k), up = document.createElement('div');
+  up.className = 'pressed'; up.setAttribute('aria-hidden', 'true');
+  Object.assign(up.style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px', transformOrigin: `${(b.x + b.width / 2) * k + ox - l}px ${(b.y + b.height / 2) * k + oy - t}px` });
+  up.innerHTML = `<svg viewBox="${(l - ox) / k} ${(t - oy) / k} ${w / k} ${h / k}">${el.outerHTML.replace(/ (data-pz|data-dir|role|aria-label)="[^"]*"/g, '').replace('class="pzk"', '')}</svg>`;
+  $('scene').after(up); el.style.opacity = 0;
+  const end = pressed = () => { if (pressed === end) pressed = null; if (el.style.opacity) el.removeAttribute('style'); up.remove(); };
+  (by ? anim(up.querySelector('.wroll'), [{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.6,.3,1)' }) : anim(up, kf(k), o)).then(end);
+}
 // a press on a lock in a close-up
 async function pressLock(key, dir = 1) {
   const L = LV(), run = RUN(), s = L.steps.find(x => x.kind === 'solve' && x.view === run.view);
   if (!s || busy || paused || run.done[s.id]) return;
   const r = E.press(L, run, s.id, s.pz.type === 'dial' || s.pz.type === 'switches' || s.pz.type === 'grid' ? +key : key, dir);
-  SND.click();
+  SND.click(); if (pressed) pressed();
   const A0 = r.solved && !still() && Actions.of(L.id, s.id), pre = A0 && A0.ghost ? ghostsOf(A0) : null;   // what the lock held shut, as it was
   drawScene();
   // the control pressed goes in under the finger and comes back to how the lock now draws it (a button that stays down, stays down)
   // a wheel rolls round to its next symbol (the one that was below the window comes up into it), not a jump
-  if (!still() && s.pz.type === 'dial') { const ro = document.querySelector(`#scene .pzk[data-pz="${key}"] .wroll`); if (ro) anim(ro, [{ transform: `translateY(${44 * dir}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,.6,.3,1)' }); }
-  if (!still() && s.pz.type !== 'dial') { const el = document.querySelector(`#scene .pzk[data-pz="${key}"]`); if (el) { el.style.transformBox = "fill-box"; el.style.transformOrigin = "50% 50%";
-    anim(el, [{ transform: "none" }, { transform: "translateY(2px) scale(.93)", offset: .35 }, { transform: "none" }], { duration: 260, easing: "ease-out" }).then(() => { el.style.transformBox = el.style.transformOrigin = ""; }); } }
+  if (!still()) { const el = document.querySelector(`#scene .pzk[data-pz="${key}"]`), roll = s.pz.type === 'dial'; if (!roll || el?.querySelector('.wroll')) pressIn(el, roll ? 44 * dir : 0); }
   if (r.wrong) { SND.wrong(); shake(); cap(s.pz.type === 'keypad' ? 'Not that number' : 'Wrong order. From the start', 1800); }
   // the answer is set before its clue is found: the lock waits for the clue (the player chose this over lucky guesses)
   if (r.early) { SND.wrong(); cap(s.pz.type === 'keypad' || s.pz.type === 'order' ? 'It won\u2019t open yet. Find its clue first' : 'Nothing gives yet. Find its clue first', 2200); }
