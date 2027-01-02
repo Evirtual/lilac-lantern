@@ -635,6 +635,15 @@ async function otherEnd() {
     W.__ll.fast = true;
   });
 
+  await t('a keypad\'s display is seen whole: Step back and the clock lie on no part of its plate', async () => {
+    let n = 0; await open(411, 914);
+    for (const [w, h] of [[411, 914], [390, 844], [360, 640]]) for (const L of W.Engine.LEVELS) for (const s of L.steps) { if (!s.pz || s.pz.type !== 'keypad') continue; await open(w, h); W.__ll.goPlay(L.id); for (const x of L.steps) { if (x.id === s.id) break; W.__ll.run.done[x.id] = true; } W.__ll.run.view = s.view; W.__ll.redraw(); await sleep(30);
+      const tx = [...$('scene').querySelectorAll('text')].find(x => / _$/.test(x.textContent)); if (!tx) continue; n++;
+      let p = tx.previousElementSibling; while (p && !(p.nodeName === 'rect' && +p.getAttribute('height') < 100)) p = p.previousElementSibling;
+      const r = rect(p); for (const id of ['zoomOut', 'pauseBtn']) { const b = rect($(id)); ok(b.bottom <= r.top + .5 || b.right <= r.left || b.left >= r.right, `${w}x${h} ${L.id}: ${id} ends at ${b.bottom.toFixed(0)}, the display starts at ${r.top.toFixed(0)}`); } }
+    ok(n >= 15, `${n} displays looked at`);
+  });
+
   await t('no lock moves anything inside the room\'s picture when pressed: that split it into layers, and a phone showed it with its top gone', async () => {
     await open(390, 844); const seen = {};
     for (const L of W.Engine.LEVELS) for (const s of L.steps) { if (!s.pz) continue; W.__ll.fast = true; W.__ll.goPlay(L.id); for (const x of L.steps) { if (x.id === s.id) break; W.__ll.run.done[x.id] = true; } W.__ll.run.view = s.view; W.__ll.redraw(); W.__ll.fast = false; await sleep(10);

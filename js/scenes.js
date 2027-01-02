@@ -292,7 +292,7 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(40, 40, 280, 560, 'url(#gWoodLt)', 'filter="url(#fWoodV)" opacity=".5"') + R(40, 40, 280, 560, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="3"');
       s += dkHung(64, 100, 232, 450, 22, .45) + R(64, 100, 232, 450, 'url(#gBrassBody)', 'rx="22"') + R(64, 100, 232, 450, '#000', 'rx="22" filter="url(#fGrain)"')
         + R(64, 100, 232, 450, 'none', 'rx="22" stroke="#5a3e10" stroke-width="2"') + [[84, 120], [276, 120], [84, 530], [276, 530]].map(([x, y]) => C(x, y, 6, 'url(#gBrassRim)') + Ln(x - 4, y, x + 4, y, '#5a3e10', 1.5)).join('');
-      s += R(96, 136, 168, 60, '#1a1208', 'rx="8"') + readout(180, 166, 34, '#f4e8c8', st.pz.v, lockOf(st, 'latch').pz.answer, 'font-family="Georgia,serif"', 2);
+      s += R(96, 136, 168, 60, '#1a1208', 'rx="8" data-read') + readout(180, 166, 34, '#f4e8c8', st.pz.v, lockOf(st, 'latch').pz.answer, 'font-family="Georgia,serif"', 2);
       s += pad(118, 250, { face: 'url(#gEnamel)', rim: '#6a4a14', ink: '#3a2410', ok: '#2a6a2a', clear: '#8a2a1a', round: true });
       s += R(120, 496, 120, 18, '#1a1208', 'rx="9"') + R(solved ? 124 : 180, 499, 56, 12, solved ? '#5ab46a' : '#b84a3a', 'rx="6"');
       return s + glow(-20, 80, 420, 'Warm', .55) + vignette(.85);
@@ -664,7 +664,7 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, '#1a120c') + R(0, 560, W, 80, 'url(#gWoodLt)', 'filter="url(#fWood)"');
       s += shadow(180, 566, 160, 16, .7) + P('M30 560l14-110h272l14 110z', 'url(#gBrassBody)') + R(40, 70, 280, 390, 'url(#gBrassBody)', 'rx="20"') + R(40, 70, 280, 390, '#000', 'rx="20" filter="url(#fGrain)"')
         + R(40, 70, 280, 390, 'none', 'rx="20" stroke="#5a3e10" stroke-width="2"') + P('M60 90c40-30 200-30 240 0', 'none', 'stroke="#f6dc90" stroke-width="3" opacity=".6"');
-      s += R(80, 116, 200, 74, '#1a1208', 'rx="10"') + readout(180, 153, 40, '#f4e8c8', st.pz.v, lockOf(st, 'till').pz.answer, 'font-family="Georgia,serif"', 2);
+      s += R(80, 116, 200, 74, '#1a1208', 'rx="10" data-read') + readout(180, 153, 40, '#f4e8c8', st.pz.v, lockOf(st, 'till').pz.answer, 'font-family="Georgia,serif"', 2);
       s += pad(118, 236, { gap: 62, size: 48, face: 'url(#gEnamel)', rim: '#6a4a14', ink: '#3a2410', ok: '#2a6a2a', clear: '#8a2a1a', round: true });
       // the drawer, shut or out with the coins in it
       if (!open) s += R(56, 476, 248, 52, '#5a3e10', 'rx="6"') + R(62, 482, 236, 40, 'url(#gBrassBody)', 'rx="4"') + R(160, 496, 40, 10, '#3a2410', 'rx="5"');
@@ -1140,7 +1140,7 @@ const Scenes = (() => {
       const solved = done(st, 'door');
       let s = brickWall() + R(0, 0, W, H, '#000', 'opacity=".25"');
       s += dkHung(64, 100, 232, 450, 22, .45) + R(64, 100, 232, 450, 'url(#gGrey)', 'rx="22"') + R(64, 100, 232, 450, '#000', 'rx="22" filter="url(#fGrain)"') + R(64, 100, 232, 450, 'none', 'rx="22" stroke="#3a3e44" stroke-width="2"');
-      s += R(96, 136, 168, 60, '#0a1410', 'rx="8"') + readout(180, 166, 34, '#7dffa0', st.pz.v, st.L.steps.find(s => s.view === 'pad').pz.answer, '', 2);
+      s += R(96, 136, 168, 60, '#0a1410', 'rx="8" data-read') + readout(180, 166, 34, '#7dffa0', st.pz.v, st.L.steps.find(s => s.view === 'pad').pz.answer, '', 2);
       s += pad(118, 250, { face: 'url(#gSteel)', rim: '#3a3e44', ink: '#1a1e22', ok: '#2a6a2a', clear: '#8a2a1a', round: false });
       s += R(120, 496, 120, 18, '#0a1410', 'rx="9"') + R(solved ? 124 : 180, 499, 56, 12, solved ? '#5ab46a' : '#b84a3a', 'rx="6"');
       return s + theatreLight(st) + vignette(.85);
@@ -1652,7 +1652,7 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, '#1a1410') + R(0, 560, W, 80, 'url(#gWoodLt)', 'filter="url(#fWood)"');
       s += shadow(180, 566, 160, 16, .7) + R(30, 70, 300, 490, 'url(#gIron)', 'rx="16"') + R(30, 70, 300, 490, '#000', 'rx="16" filter="url(#fGrain)"') + R(30, 70, 300, 490, 'none', 'rx="16" stroke="#1a1c1e" stroke-width="3"')
         + [[48, 88], [312, 88], [48, 542], [312, 542]].map(([x, y]) => C(x, y, 6, 'url(#gSteel)')).join('');
-      s += R(80, 116, 200, 74, '#0a1410', 'rx="10"') + readout(180, 153, 40, '#7dffa0', st.pz.v, lockOf(st, 'safe').pz.answer, '', 2);
+      s += R(80, 116, 200, 74, '#0a1410', 'rx="10" data-read') + readout(180, 153, 40, '#7dffa0', st.pz.v, lockOf(st, 'safe').pz.answer, '', 2);
       s += pad(118, 236, { gap: 62, size: 48, face: 'url(#gSteel)', rim: '#3a3e44', ink: '#1a1e22', ok: '#2a6a2a', clear: '#8a2a1a' });
       if (!open) s += '<g data-mv="safeShut">' + R(52, 464, 256, 84, '#2a2e32', 'rx="6"') + R(60, 472, 240, 68, 'none', 'stroke="#4a5058" stroke-width="2" rx="4"') + R(160, 500, 40, 12, '#8a929c', 'rx="6"') + '</g>';
       else {
@@ -2485,7 +2485,7 @@ const Scenes = (() => {
       const open = done(st, 'cabinet');
       let s = R(0, 0, W, H, 'url(#gDarkWall)') + R(0, 0, W, H, '#000', 'opacity=".3"');
       s += dkHung(40, 84, 280, 476, 14, .45) + R(40, 84, 280, 476, 'url(#gGrey)', 'rx="14"') + R(40, 84, 280, 476, '#000', 'rx="14" filter="url(#fGrain)"');
-      s += R(80, 116, 200, 74, '#140a08', 'rx="10"') + readout(180, 153, 40, '#ff6a4a', open ? st.L.code : st.pz.v, st.L.code, '', 2);
+      s += R(80, 116, 200, 74, '#140a08', 'rx="10" data-read') + readout(180, 153, 40, '#ff6a4a', open ? st.L.code : st.pz.v, st.L.code, '', 2);
       s += pad(118, 236, { gap: 62, size: 48, face: 'url(#gSteel)', rim: '#3a3e44', ink: '#1a1e22', ok: '#0a2a0a', clear: '#000' }) + C(180, 516, 6, open ? '#4dff88' : '#5a1a1a') + (open ? glow(180, 516, 24, 'Green', .9) : '');
       return s + drRed(st) + vignette(.9);
     },
