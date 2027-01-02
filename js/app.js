@@ -311,7 +311,7 @@ function capInfo(L) {
 // measured ahead: while a kind's list is open and nothing moves, one level in each idle moment, the levels you can open first,
 // so a level starts with its answer ready. Only when the caption's width is known here (on its side, or at another text size,
 // the room sets its own: the key differs, and the level measures as before). A touch or a scroll puts it off for a while
-let capIdle = 0, capTouch = 0, capWait = 0;   // capWait: how often no gap was long enough. While anything glints or a screen draws 120 pictures a second, none ever is: then any gap will do
+let capIdle = 0, capSoon = 0, capTouch = 0, capWait = 0;   // capWait: how often no gap was long enough. While anything glints or a screen draws 120 pictures a second, none ever is: then any gap will do
 for (const ev of ['pointerdown', 'scroll', 'wheel']) addEventListener(ev, () => { capTouch = performance.now(); }, { capture: true, passive: true });
 function capAhead() {
   if (capIdle || S.screen === 'home') return;
@@ -320,7 +320,10 @@ function capAhead() {
     capIdle = 0; if (S.screen === 'home' || document.hidden) return;
     if (performance.now() - capTouch < 600 || dl.timeRemaining() < 15 && ++capWait < 5) { setTimeout(capAhead, 250); return; }
     capWait = 0;
-    if (S.screen === 'play') { if (busy) setTimeout(capAhead, 250); else { capInfo(LV()); document.body.classList.add('bdset'); } return; }   // in a level: its own, and the blurred room laid out unseen (css/fit.css), before the first close-up asks for them
+    if (S.screen === 'play') {   // in a level: its own, and in the next such moment the blurred room laid out unseen (css/fit.css), before the first close-up asks for them
+      const c = $('cap'), cs = getComputedStyle(c);
+      if (busy) setTimeout(capAhead, 250); else if (!(capKey(LV(), cs, capFree(c)) in capAt)) { capInfo(LV()); setTimeout(capAhead, 250); } else document.body.classList.add('bdset');
+      return; }
     const cs = getComputedStyle($('cap')); if (!/px$/.test(cs.maxWidth)) return;
     const ls = E.levelsOf(S.type), L = [...ls.filter(unlocked), ...ls.filter(x => !unlocked(x))].find(x => !(capKey(x, cs) in capAt));
     if (!L) return;
@@ -672,7 +675,7 @@ function goPlay(id) {
   drawAll();
   if (!run.elapsed && !Object.keys(run.done).length) cap(L.intro, 3400);
   startClock();
-  capAhead();
+  clearTimeout(capSoon); capSoon = setTimeout(capAhead, 1000);   // not while the room comes up
 }
 
 // ---------- playing ----------
