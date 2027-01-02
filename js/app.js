@@ -311,14 +311,16 @@ function capInfo(L) {
 // measured ahead: while a kind's list is open and nothing moves, one level in each idle moment, the levels you can open first,
 // so a level starts with its answer ready. Only when the caption's width is known here (on its side, or at another text size,
 // the room sets its own: the key differs, and the level measures as before). A touch or a scroll puts it off for a while
-let capIdle = 0, capTouch = 0;
+let capIdle = 0, capTouch = 0, capWait = 0;   // capWait: how often no gap was long enough. While anything glints or a screen draws 120 pictures a second, none ever is: then any gap will do
 for (const ev of ['pointerdown', 'scroll', 'wheel']) addEventListener(ev, () => { capTouch = performance.now(); }, { capture: true, passive: true });
 function capAhead() {
-  if (capIdle || S.screen !== 'levels') return;
+  if (capIdle || S.screen === 'home') return;
   const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 20 }), 300));
   capIdle = ric(dl => {
-    capIdle = 0; if (S.screen !== 'levels' || document.hidden) return;
-    if (performance.now() - capTouch < 600 || dl.timeRemaining() < 15) { setTimeout(capAhead, 250); return; }
+    capIdle = 0; if (S.screen === 'home' || document.hidden) return;
+    if (performance.now() - capTouch < 600 || dl.timeRemaining() < 15 && ++capWait < 5) { setTimeout(capAhead, 250); return; }
+    capWait = 0;
+    if (S.screen === 'play') { if (busy) setTimeout(capAhead, 250); else { capInfo(LV()); document.body.classList.add('bdset'); } return; }   // in a level: its own, and the blurred room laid out unseen (css/fit.css), before the first close-up asks for them
     const cs = getComputedStyle($('cap')); if (!/px$/.test(cs.maxWidth)) return;
     const ls = E.levelsOf(S.type), L = [...ls.filter(unlocked), ...ls.filter(x => !unlocked(x))].find(x => !(capKey(x, cs) in capAt));
     if (!L) return;
@@ -663,12 +665,14 @@ function goPlay(id) {
   const run = RUN();
   // the blurred room without its filters (grain, wood, cloth, soft shadows): under a 28px blur at 38% light they cannot be
   // seen, and drawing them at the phone's full resolution made the first close-up's long frame (raster)
+  document.body.classList.remove('bdset');
   { const bd = bdLayers(); bd._t.innerHTML = ownIds(thumbSvg(L, 'bd').replace(/\sfilter="url\(#[^"]+\)"/g, ''), 'bdT'); bdRunDrop(bd); bdShow(false); }
   show('play');
   beam = { x: 180, y: 300 };
   drawAll();
   if (!run.elapsed && !Object.keys(run.done).length) cap(L.intro, 3400);
   startClock();
+  capAhead();
 }
 
 // ---------- playing ----------
@@ -726,14 +730,15 @@ function bdRoom(bd, L, run, view) {
 // the walls a turn comes to, built ahead while nothing moves (one in each quiet moment), and drawn unseen at opacity 0,
 // so they are styled, laid out and drawn already: a turn then only shows another (before, the end of each turn built and styled the next
 // wall's room in its last frame, a long frame on a phone)
-let bdIdle = 0;
+let bdIdle = 0, bdWait = 0;   // bdWait: as capWait
 function bdAhead() {
   if (bdIdle) return;
   const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 20 }), 300));
   bdIdle = ric(dl => {
     bdIdle = 0; const bd = $('backdrop');
     if (document.body.dataset.screen !== 'play' || !bd.classList.contains('run') || document.hidden || !S.cur) return;
-    if (busy || bxDrag || performance.now() - capTouch < 600 || dl.timeRemaining() < 15) { setTimeout(bdAhead, 250); return; }
+    if (busy || bxDrag || performance.now() - capTouch < 600 || dl.timeRemaining() < 15 && ++bdWait < 5) { setTimeout(bdAhead, 250); return; }
+    bdWait = 0;
     const L = LV(), run = RUN(), i = L.walls.indexOf(run.view); if (i < 0) return;
     const w = [L.walls[(i + 1) % 4], L.walls[(i + 3) % 4], L.walls[(i + 2) % 4]].find(v => !bd._rs.has(bdKey(L, run, v)));
     if (!w) return;

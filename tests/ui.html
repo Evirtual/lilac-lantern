@@ -644,6 +644,12 @@ async function otherEnd() {
     W.__ll.fast = true; ok(['keypad', 'dial', 'order', 'switches'].every(x => seen[x]), 'every kind of lock: ' + JSON.stringify(seen));
   });
 
+  await t('in a level, what the first close-up needs is made ready in a quiet moment', async () => {
+    await open(390, 844); W.__ll.goPlay('inn'); for (let i = 0; i < 60 && !W.document.body.classList.contains('bdset'); i++) await sleep(50);
+    ok(W.document.body.classList.contains('bdset'), 'the quiet moment came'); ok(Object.keys(W.__ll.capAt()).some(k => k.startsWith('inn|')), 'the caption is measured'); const bd = getComputedStyle($('backdrop')); eq(bd.display, 'block', 'the blurred room is laid out'); eq(bd.opacity, '0', 'and not seen');
+    const n = Object.keys(W.__ll.capAt()).length; W.__ll.run.view = 'latch'; W.__ll.redraw(); eq(Object.keys(W.__ll.capAt()).length, n, 'the close-up measures nothing more'); eq(getComputedStyle($('backdrop')).opacity, '1', 'there it is seen');
+  });
+
   await t('with reduced motion a level\'s name is the size it is without it', async () => {
     for (const [w, h] of [[360, 640], [411, 918], [918, 411]]) { const size = {};
       for (const calm of [false, true]) { await open(w, h);

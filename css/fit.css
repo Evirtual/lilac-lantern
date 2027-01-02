@@ -6,14 +6,16 @@
 .title h1.two{white-space:normal;font-size:13px;line-height:1.12;text-wrap:balance}
 .title h1.two+small{margin-top:3px}
 
+/* the blurred room, laid out in a quiet moment before it is needed and not painted: shown by the rules after this one (js/app.js capAhead) */
+@media (max-width:480px){body.bdset[data-screen=play] #backdrop{display:block;position:fixed;inset:-60px;overflow:hidden;pointer-events:none;opacity:0}}
 /* the picture shrunk to fit: the blurred room shows round it instead of black */
-body.bars[data-screen=play] #backdrop{display:block;position:fixed;inset:-60px;overflow:hidden;filter:blur(28px) brightness(.38) saturate(.9);pointer-events:none}
+body.bars[data-screen=play] #backdrop{display:block;position:fixed;inset:-60px;overflow:hidden;opacity:1;filter:blur(28px) brightness(.38) saturate(.9);pointer-events:none}
 body.bars[data-screen=play] #app,body.bars[data-screen=play] #play{background:transparent}
 #backdrop svg{width:100%;height:100%}
 #backdrop .bdl{position:absolute;inset:0}   /* its drawings, one over another: one shown (js/app.js bdShow). Each keeps its size */
 #backdrop .bdl.rn{will-change:opacity}   /* each wall's room on a layer of its own, drawn ahead at opacity 0: a box's turn shows another, nothing drawn anew (js/app.js bdAhead) */
 #backdrop:not(.run) .bdl.rn{inset:60px}#backdrop.run .bdl.bt{inset:-60px}   /* whether the backdrop runs on (inset 0) or not (-60px), so neither is laid out again */
-body.runon[data-screen=play] #backdrop.run{display:block;position:fixed;inset:0;overflow:hidden;filter:none;pointer-events:none}
+body.runon[data-screen=play] #backdrop.run{display:block;position:fixed;inset:0;overflow:hidden;opacity:1;filter:none;pointer-events:none}
 body.runon[data-screen=play] #backdrop.run:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent var(--vt),#000c var(--vt),transparent calc(var(--vt) + 130px)),linear-gradient(transparent calc(var(--vb) - 150px),#000 var(--vb))}
 body.runon[data-screen=play] #app,body.runon[data-screen=play] #play{background:transparent;box-shadow:none}   /* a box's room, run on round the picture: sharp, lined up */
 
