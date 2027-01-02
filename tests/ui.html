@@ -605,9 +605,10 @@ async function otherEnd() {
       if (!show()) continue;   // (the lighthouse's bolts show theirs in windows)
       const at = () => show().getAttribute('x'), x0 = at();
       for (const d of wrong) { press(d); await sleep(20); ok(show().textContent.includes(d), `${id}: ${d} is on the display`); eq(at(), x0, `${id}: the places after ${d}`); ok(at().split(' ').length > 6, 'each has its own'); }
-      // the middle of the digits' drawn height, in this browser's own font, on the middle of the plate under them
-      const tx = show(), cs = getComputedStyle(tx), pen = document.createElement('canvas').getContext('2d'), fs = parseFloat(cs.fontSize); pen.font = `${cs.fontWeight} 200px ${cs.fontFamily}`; const m = pen.measureText(s.pz.answer), mid = +tx.getAttribute('y') - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 400 * fs;
-      let p = tx.previousElementSibling; while (p && !(p.nodeName === 'rect' && +p.getAttribute('height') < 100)) p = p.previousElementSibling; const c = +p.getAttribute('y') + +p.getAttribute('height') / 2; ok(!tx.hasAttribute('dominant-baseline') && Math.abs(mid - c) < .15, `${id}: the digits' middle at ${mid.toFixed(2)}, the display's at ${c}`); }
+      // the middle of the digits' drawn height, in the font the game shows them in (measured in the game's page: this one has no
+      // Rubik, and measured what stands in for it here), on the middle of the plate under them
+      const tx = show(), cs = getComputedStyle(tx), pen = W.document.createElement('canvas').getContext('2d'), fs = parseFloat(cs.fontSize); pen.font = `${cs.fontWeight} 200px ${cs.fontFamily}`; await W.document.fonts.load(pen.font); const m = pen.measureText(s.pz.answer), mid = +tx.getAttribute('y') - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 400 * fs;
+      let p = tx.previousElementSibling; while (p && !(p.nodeName === 'rect' && +p.getAttribute('height') < 100)) p = p.previousElementSibling; const c = +p.getAttribute('y') + +p.getAttribute('height') / 2; ok(!/Rubik/.test(cs.fontFamily) || W.document.fonts.check(pen.font), `${id}: the display's font is here`); ok(!tx.hasAttribute('dominant-baseline') && Math.abs(mid - c) < .15, `${id}: the digits' middle at ${mid.toFixed(2)}, the display's at ${c}`); }
   });
 
   await t('a close-up\'s picture has no frame round it', async () => {
