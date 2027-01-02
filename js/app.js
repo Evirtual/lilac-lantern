@@ -1486,9 +1486,11 @@ $('scene').addEventListener('click', e => {
 });
 // the room covers all of #view, so a finger never lands on #view itself, unless the browser has lost the room under it: seen now
 // and then after something moved and the Menu was opened, the room drawn as always but no tap reaching it, until a style of
-// it changed. Then one is changed (0 and none stand the same here), and the tap goes to what is under the finger
-$('view').addEventListener('pointerdown', e => { if (e.target === $('view')) $('stage').style.zIndex = $('stage').style.zIndex ? '' : 0; });
-$('view').addEventListener('click', e => { if (e.target !== $('view')) return; const u = document.elementFromPoint(e.clientX, e.clientY);
+// it changed. Then one is changed (0 and none stand the same here), and the tap goes to what is under the finger, if it is
+// lifted where it came down
+let lostAt = null;
+$('view').addEventListener('pointerdown', e => { lostAt = e.target === $('view') ? [e.clientX, e.clientY] : null; if (lostAt) $('stage').style.zIndex = $('stage').style.zIndex ? '' : 0; });
+$('view').addEventListener('click', e => { if (e.target !== $('view')) return; const at = lostAt; lostAt = null; if (!at || Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 14) return; const u = document.elementFromPoint(e.clientX, e.clientY);
   if (u && u.closest('#stage')) u.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY })); });
 $('inv').addEventListener('click', e => { const b = e.target.closest('[data-item]'); if (b) tapItem(b.dataset.item); });
 $('turnL').onclick = () => turn(-1);
