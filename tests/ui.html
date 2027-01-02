@@ -610,6 +610,11 @@ async function otherEnd() {
       let p = tx.previousElementSibling; while (p && !(p.nodeName === 'rect' && +p.getAttribute('height') < 100)) p = p.previousElementSibling; const c = +p.getAttribute('y') + +p.getAttribute('height') / 2; ok(!tx.hasAttribute('dominant-baseline') && Math.abs(mid - c) < .15, `${id}: the digits' middle at ${mid.toFixed(2)}, the display's at ${c}`); }
   });
 
+  await t('a close-up\'s picture has no frame round it', async () => {
+    await open(390, 844); W.__ll.goPlay('inn'); W.__ll.run.view = 'latch'; W.__ll.redraw(); await sleep(60);
+    const s = $('stage'), st = getComputedStyle(s); ok(/gradient/.test(st.maskImage || st.webkitMaskImage), 'a close-up narrower than the screen, its sides fading'); eq(st.borderTopWidth, '0px', 'no border'); eq(st.paddingLeft, '0px', 'no padding'); eq(st.backgroundColor, 'rgba(0, 0, 0, 0)', 'no colour'); eq(rect($('scene')).width, rect(s).width, 'the picture is as wide as its place');
+  });
+
   await t('with reduced motion a level\'s name is the size it is without it', async () => {
     for (const [w, h] of [[360, 640], [411, 918], [918, 411]]) { const size = {};
       for (const calm of [false, true]) { await open(w, h);

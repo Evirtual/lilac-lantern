@@ -245,7 +245,7 @@ function fitScene() {
   // The mask is on the stage, round the picture and its light: on the picture's own svg it changed where its shapes are measured
   { const up = !!LV().views[RUN().view]?.up, gap = up && (ox > 1 || ox + VW * s < w - 1), sc = $('stage'), dk = $('dkL'), soft = gap && !dk;
     if (dk) for (const id of ['dkL', 'dkR']) $(id).setAttribute('width', gap ? 64 : 22);
-    sc.classList.toggle('soft', soft);
+    sc.classList.toggle('fades', soft);
     if (soft) { const f = Math.min(44, VW * .12) * s; [ox, ox + f, ox + VW * s - f, ox + VW * s].forEach((x, i) => sc.style.setProperty('--sx' + i, x.toFixed(1) + 'px')); } }
   const box = vb.map(n => +n.toFixed(2)).join(' ');
   for (const id of ['scene', 'tint', 'leaf', 'night', 'warm']) $(id).setAttribute('viewBox', box);

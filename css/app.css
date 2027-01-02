@@ -178,7 +178,7 @@ button.node:not(:disabled):active .win,button.node.now:active:before{transform:s
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
 /* the win screen only: the attic ring's hook, dark iron on the shelf's light wood, lighter against the dark */
 #cel .cart[data-item=ring] path[stroke="#3a3e44"]{stroke:#9aa3ad}
-#stage.soft{-webkit-mask-image:linear-gradient(90deg,#0000 var(--sx0),#000 var(--sx1),#000 var(--sx2),#0000 var(--sx3));mask-image:linear-gradient(90deg,#0000 var(--sx0),#000 var(--sx1),#000 var(--sx2),#0000 var(--sx3))}
+#stage.fades{-webkit-mask-image:linear-gradient(90deg,#0000 var(--sx0),#000 var(--sx1),#000 var(--sx2),#0000 var(--sx3));mask-image:linear-gradient(90deg,#0000 var(--sx0),#000 var(--sx1),#000 var(--sx2),#0000 var(--sx3))}
 /* a lock with wheels: a swipe turns a wheel, so the phone must not take it as a scroll */
 #scene:has(.pzk[aria-label^="Wheel"]){touch-action:none}
 /* in the dark, a finger drags the light */
