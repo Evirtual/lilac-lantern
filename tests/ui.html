@@ -653,6 +653,13 @@ async function otherEnd() {
     W.__ll.fast = true; ok(['keypad', 'dial', 'order', 'switches'].every(x => seen[x]), 'every kind of lock: ' + JSON.stringify(seen));
   });
 
+  await t('a tap the browser gives to the layer behind the room still reaches what is under the finger', async () => {
+    await open(390, 844); W.__ll.goPlay('inn'); W.__ll.fast = true; await sleep(50); const L = W.__ll.L, sp = L.spots.find(p => p.go && p.view === W.__ll.run.view) || L.spots.find(p => p.go); W.__ll.run.view = sp.view; W.__ll.redraw(); await sleep(30);
+    const r = rect(q(`#scene [data-spot="${sp.id}"]`)), at = { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }, v = $('view'), z = $('stage').style.zIndex;
+    v.dispatchEvent(new W.PointerEvent('pointerdown', at)); ok($('stage').style.zIndex !== z, 'the room is woken'); v.dispatchEvent(new W.MouseEvent('click', at)); await sleep(50); eq(W.__ll.run.view, sp.go, 'the tap went through');
+    const z2 = $('stage').style.zIndex; $('scene').dispatchEvent(new W.PointerEvent('pointerdown', at)); eq($('stage').style.zIndex, z2, 'a tap on the room itself changes nothing');
+  });
+
   await t('in a level, what the first close-up needs is made ready in a quiet moment', async () => {
     await open(390, 844); W.__ll.goPlay('inn'); for (let i = 0; i < 120 && !W.document.body.classList.contains('bdset'); i++) await sleep(50);
     ok(W.document.body.classList.contains('bdset'), 'the quiet moment came'); ok(Object.keys(W.__ll.capAt()).some(k => k.startsWith('inn|')), 'the caption is measured'); const bd = getComputedStyle($('backdrop')); eq(bd.display, 'block', 'the blurred room is laid out'); eq(bd.opacity, '0', 'and not seen');

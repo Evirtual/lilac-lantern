@@ -1484,6 +1484,12 @@ $('scene').addEventListener('click', e => {
   if (bxSwiped) { bxSwiped = false; return; }   // a box turned by a swipe: not a tap
   sceneTap(e.target);
 });
+// the room covers all of #view, so a finger never lands on #view itself, unless the browser has lost the room under it: seen now
+// and then after something moved and the Menu was opened, the room drawn as always but no tap reaching it, until a style of
+// it changed. Then one is changed (0 and none stand the same here), and the tap goes to what is under the finger
+$('view').addEventListener('pointerdown', e => { if (e.target === $('view')) $('stage').style.zIndex = $('stage').style.zIndex ? '' : 0; });
+$('view').addEventListener('click', e => { if (e.target !== $('view')) return; const u = document.elementFromPoint(e.clientX, e.clientY);
+  if (u && u.closest('#stage')) u.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY })); });
 $('inv').addEventListener('click', e => { const b = e.target.closest('[data-item]'); if (b) tapItem(b.dataset.item); });
 $('turnL').onclick = () => turn(-1);
 $('turnR').onclick = () => turn(1);
