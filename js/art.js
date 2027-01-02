@@ -3,7 +3,7 @@
 // light is drawn in layers on top: glows blended with "screen", darkness, then a vignette.
 const Art = (() => {
   const W = 360, H = 640;
-  const f = n => +(+n).toFixed(1);
+  const f = n => +(+n).toFixed(1), f2 = n => +(+n).toFixed(2);
   const R = (x, y, w, h, fill, ex = '') => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${fill}" ${ex}/>`;
   const P = (d, fill, ex = '') => `<path d="${d}" fill="${fill}" ${ex}/>`;
   const C = (x, y, r, fill, ex = '') => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" ${ex}/>`;
@@ -11,7 +11,16 @@ const Art = (() => {
   const L = (x1, y1, x2, y2, st, w = 1, ex = '') => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${st}" stroke-width="${w}" stroke-linecap="round" ${ex}/>`;
   // text; ex may set its own font-family or font-weight (an attribute written twice keeps only the first, so the
   // defaults are left out when ex has its own)
-  const T = (x, y, s, fill, txt, ex = '') => `<text x="${f(x)}" y="${f(y)}" font-size="${f(s)}" fill="${fill}" text-anchor="middle" dominant-baseline="central"${/font-family=/.test(ex) ? '' : ' font-family="Rubik,system-ui,sans-serif"'}${/font-weight=/.test(ex) ? '' : ' font-weight="700"'} ${ex}>${txt}</text>`;
+  // it stands with the middle of its drawn height on y, whatever font the phone has: digits by their own height (those of the
+  // code, on a keypad's display: of), words by their capitals. Measured in the page (js/app.js: ink); without one, a usual font's
+  let ink = null;
+  const setInk = fn => { ink = fn; }, MET = { mid: .35, w: .6, sp: .25 }, FONT = 'Rubik,system-ui,sans-serif', own = (ex, a, d) => (new RegExp(a + '="([^"]+)"').exec(ex) || [0, d])[1];
+  const met = (ex, of) => { const s = String(of); return ink ? ink(own(ex, 'font-family', FONT), own(ex, 'font-weight', '700'), own(ex, 'font-style', 'normal'), /[a-z]/i.test(s) ? 'H' : s.replace(/[^0-9]/g, '') || s) : MET; };
+  const T = (x, y, s, fill, txt, ex = '', of = txt) => `<text x="${Array.isArray(x) ? x.map(f2).join(' ') : f(x)}" y="${f2(y + s * met(ex, of).mid)}" font-size="${f(s)}" fill="${fill}" text-anchor="middle"${/font-family=/.test(ex) ? '' : ` font-family="${FONT}"`}${/font-weight=/.test(ex) ? '' : ' font-weight="700"'} ${ex}>${txt}</text>`;
+  // a keypad's display, n places: what is typed, then a dash for each still to come. Every place keeps its spot, so a digit
+  // typed changes that place only (a dash is not as wide as a digit: written as one line, the whole row moved at every press)
+  const readout = (x, y, s, fill, v, code, ex = '', gap = 0) => { const n = code.length, m = met(ex, code), st = m.w * s + m.sp * s + 2 * gap;
+    return T(Array.from({ length: 2 * n - 1 }, (_, i) => x + (i - n + 1) * st / 2), y, s, fill, (v + '_'.repeat(n)).slice(0, n).split('').join(' '), ex, code); };
   const G = (inner, ex = '') => `<g ${ex}>${inner}</g>`;
   // the light along the top of a rounded shape (a rect x, y, w with corners of radius r): a band b0..b1 down from its top,
   // its ends following the corners, so the shine never shows past the rounded edge
@@ -151,7 +160,7 @@ const Art = (() => {
     lantern: () => lanternIcon(false, false),
     filled: () => lanternIcon(true, false),
     lamp: () => lanternIcon(true, true),
-    tags: () => [[4, 10, -10, '2'], [15, 6, 6, '6'], [26, 10, -4, '0'], [36, 7, 9, '4']].map(([x, y, a, d]) => `<g transform="rotate(${a} ${x + 5} ${y + 14})"><path d="M${x} ${y + 6}l5-5 5 5v20H${x}z" fill="#efe2c4"/><circle cx="${x + 5}" cy="${y + 6}" r="1.4" fill="#6a5a40"/><text x="${x + 5}" y="${y + 17}" font-size="10" text-anchor="middle" dominant-baseline="central" font-family="Georgia,serif" font-style="italic" fill="#5e5868">${d}</text></g>`).join(''),
+    tags: () => [[4, 10, -10, '2'], [15, 6, 6, '6'], [26, 10, -4, '0'], [36, 7, 9, '4']].map(([x, y, a, d]) => `<g transform="rotate(${a} ${x + 5} ${y + 14})"><path d="M${x} ${y + 6}l5-5 5 5v20H${x}z" fill="#efe2c4"/><circle cx="${x + 5}" cy="${y + 6}" r="1.4" fill="#6a5a40"/>${T(x + 5, y + 17, 10, '#5e5868', d, 'font-family="Georgia,serif" font-style="italic" font-weight="400"')}</g>`).join(''),
     shopKey: () => `<g transform="rotate(-25 24 24)">${keyShape('#e0b04a', '#6a4a10')}</g>`,
     // the night train
     ticket: () => '<g transform="rotate(-10 24 24)"><path d="M6 14h36v6a4 4 0 0 0 0 8v6H6v-6a4 4 0 0 0 0-8z" fill="#efe2c4"/><path d="M14 14v20" stroke="#b8a888" stroke-dasharray="2 2"/><rect x="18" y="18" width="18" height="3" fill="#8a3a2a"/><rect x="18" y="24" width="14" height="2" fill="#6a5a40"/><rect x="18" y="28" width="10" height="2" fill="#6a5a40"/></g>',
@@ -162,7 +171,7 @@ const Art = (() => {
     // a railway guard's carriage key: a T handle to turn it by, a round shaft, and a hollow square end that fits over the lock's square
     squareKey: () => '<g transform="rotate(-25 24 24)"><rect x="5" y="8" width="7" height="32" rx="3" fill="url(#gSteel)" stroke="#3a4048" stroke-width="1"/><path d="M7 12v24" stroke="#fff" stroke-width="1" opacity=".4"/><rect x="12" y="21" width="26" height="6" fill="#8a929c"/><rect x="36" y="19" width="7" height="10" rx="1" fill="#6a727c"/><path d="M37.4 20.4h4" stroke="#fff" stroke-width=".7" opacity=".4"/><ellipse cx="43" cy="24" rx="1.8" ry="5" fill="#8a929c" stroke="#3a4048" stroke-width=".6"/><rect x="42.2" y="22.2" width="1.6" height="3.6" fill="#1a1e24"/></g>',
     // the compass box
-    coin: () => '<circle cx="24" cy="24" r="14" fill="url(#gGold)"/><circle cx="24" cy="24" r="11" fill="none" stroke="#8a6420" stroke-width="1.2"/><text x="24" y="29.5" text-anchor="middle" font-family="Georgia,serif" font-size="15" font-weight="700" fill="#8a6420">1</text><path d="M17 15a10 10 0 0 1 8-4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6"/>',
+    coin: () => '<circle cx="24" cy="24" r="14" fill="url(#gGold)"/><circle cx="24" cy="24" r="11" fill="none" stroke="#8a6420" stroke-width="1.2"/>' + T(24, 24, 15, '#8a6420', '1', 'font-family="Georgia,serif" font-weight="700"') + '<path d="M17 15a10 10 0 0 1 8-4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6"/>',
     spyglass: () => '<g transform="rotate(-30 24 24)"><rect x="4" y="19" width="14" height="10" rx="2" fill="url(#gGold)"/><rect x="17" y="20.5" width="12" height="7" fill="#8a5a2a"/><rect x="28" y="21.5" width="14" height="5" rx="1" fill="url(#gGold)"/><rect x="16" y="18.5" width="3" height="11" fill="#6a4a10"/><rect x="27" y="20" width="2.4" height="8" fill="#6a4a10"/><ellipse cx="4.5" cy="24" rx="1.6" ry="5" fill="#9ad0ff" opacity=".8"/></g>',
     corkscrew: () => '<rect x="10" y="8" width="28" height="7" rx="3.5" fill="#6a3a1a"/><rect x="22" y="15" width="4" height="6" fill="#9aa4ae"/><path d="M24 21c-6 1-6 4 0 5s6 4 0 5-6 4 0 5 4 3 0 4" fill="none" stroke="#9aa4ae" stroke-width="2.4" stroke-linecap="round"/>',
     bottle: () => '<g transform="rotate(-25 24 24)"><path d="M18 18h12v20c0 3-2 5-6 5s-6-2-6-5z" fill="#2a6a4a" opacity=".85"/><rect x="21" y="8" width="6" height="11" fill="#2a6a4a" opacity=".85"/><rect x="20.5" y="4" width="7" height="6" rx="1" fill="#c89a6a"/><rect x="21" y="26" width="6" height="12" rx="1" fill="#efe2c4" opacity=".8"/><path d="M20 20v14" stroke="#fff" stroke-width="1.4" opacity=".45"/></g>',
@@ -266,11 +275,9 @@ const Art = (() => {
       return `<g data-pz="${k}" class="pzk" role="button" aria-label="Key ${k === 'C' ? 'clear' : k}">` + shadow(x, y + 5, size / 2, size / 3, .5)
         + R(x - size / 2 - 2, y - size / 2 - 2, size + 4, size + 4, rim, `rx="${r + 2}"`) + R(x - size / 2, y - size / 2, size, size, face, `rx="${r}"`)
         + R(x - size / 2 + 4, y - size / 2 + 3, size - 8, size / 3, '#fff', `rx="${r}" opacity=".18"`)
-        + T(x, y + 1, k === 'OK' ? size * .3 : size * .42, k === 'OK' ? ok : k === 'C' ? clear : ink, k) + '</g>';
+        + T(x, y, k === 'OK' ? size * .3 : size * .42, k === 'OK' ? ok : k === 'C' ? clear : ink, k) + '</g>';
     }).join('');
   }
-  // what is typed so far: digits, then blanks
-  const typed = (st, n) => (st.v + '_'.repeat(n)).slice(0, n).split('').join(' ');
   // lamps showing how many presses of an order lock are in
   function progress(n, got, solved, cx, y) {
     let s = '';
@@ -415,6 +422,6 @@ const Art = (() => {
   // a key is drawn bow to the left, its shaft to the right, tilted by this much (degrees, clockwise): its drawing's own turn
   const tilt = id => { const m = /^<g transform="rotate\((-?[\d.]+) 24 24\)">/.exec(ICON[id] ? ICON[id]() : ''); return m ? +m[1] : 0; };
 
-  return { W, H, f, R, P, C, E, L, T, G, shine, starPath, shadow, glow, vignette, grain, boards, room, icon, tip, tilt, inset, wheels, pad, typed, progress, moon, clockFace, flame, DEFS };
+  return { W, H, f, R, P, C, E, L, T, G, shine, starPath, shadow, glow, vignette, grain, boards, room, icon, tip, tilt, inset, wheels, pad, readout, setInk, progress, moon, clockFace, flame, DEFS };
 })();
 globalThis.Art = Art;

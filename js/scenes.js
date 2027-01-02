@@ -3,7 +3,7 @@
 // Tall on purpose: a phone shows all of it; a short or wide screen crops ceiling and floor, never what you tap.
 // st: { run, L, beam: a light is on screen in the dark, thumb, pz: lock state }
 const Scenes = (() => {
-  const { W, H, R, P, C, E, L: Ln, T, shine, shadow, glow, vignette, grain, room, wheels, pad, typed, progress, moon, clockFace, flame, boards } = Art;   // flame: the inn's candles
+  const { W, H, R, P, C, E, L: Ln, T, shine, shadow, glow, vignette, grain, room, wheels, pad, readout, progress, moon, clockFace, flame, boards } = Art;   // flame: the inn's candles
   const done = (st, id) => !!st.run.done[id];
   const lockOf = (st, id) => st.L.steps.find(s => s.id === id);
   // a wheel lock's windows drawn small, as its room shows it: each window shows what its wheel is set to, as close up
@@ -92,7 +92,7 @@ const Scenes = (() => {
   // the brass push-button lock, and the keyhole plate under it; the bolt shows until it is drawn back
   // twelve buttons as in its close-up; once it lets you in, its little window shows green
   const innLock = (bolt, st) => { let s = R(198, 224, 44, 56, 'url(#gBrassBody)', 'rx="6"') + R(204, 230, 32, 10, '#1a1208', 'rx="2"') + (bolt ? R(206, 232, 28, 6, '#4dff88', 'rx="1" opacity=".8"') : '')
-      + T(220, 234.4, 6.4, bolt ? '#0a2a14' : '#c8f0d0', bolt ? '0 9 1 5' : typed(st.run.pz.latch || { v: '' }, 4), 'font-family="Georgia,serif"');   // as close up: what is typed, then the code
+      + readout(220, 235, 6.4, bolt ? '#0a2a14' : '#c8f0d0', bolt ? lockOf(st, 'latch').pz.answer : st.run.pz.latch?.v || '', lockOf(st, 'latch').pz.answer, 'font-family="Georgia,serif"');   // as close up: what is typed, then the code
     for (let i = 0; i < 12; i++) s += C(209 + (i % 3) * 11, 246 + Math.floor(i / 3) * 8.6, 2.7, '#efe6d0');
     if (!bolt) s += R(240, 238, 12, 6, '#8a9098');
     return s + R(208, 294, 36, 52, 'url(#gGold)', 'rx="6"') + E(226, 310, 9, 9, 'url(#gBrassRim)') + C(226, 330, 3.4, '#1a0c04') + P('M224 330h4l1.4 9h-6.8z', '#1a0c04'); };
@@ -292,7 +292,7 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, 'url(#gWood)', 'filter="url(#fWoodV)"') + R(40, 40, 280, 560, 'url(#gWoodLt)', 'filter="url(#fWoodV)" opacity=".5"') + R(40, 40, 280, 560, 'none', 'stroke="#1a0c04" stroke-opacity=".5" stroke-width="3"');
       s += dkHung(64, 100, 232, 450, 22, .45) + R(64, 100, 232, 450, 'url(#gBrassBody)', 'rx="22"') + R(64, 100, 232, 450, '#000', 'rx="22" filter="url(#fGrain)"')
         + R(64, 100, 232, 450, 'none', 'rx="22" stroke="#5a3e10" stroke-width="2"') + [[84, 120], [276, 120], [84, 530], [276, 530]].map(([x, y]) => C(x, y, 6, 'url(#gBrassRim)') + Ln(x - 4, y, x + 4, y, '#5a3e10', 1.5)).join('');
-      s += R(96, 136, 168, 60, '#1a1208', 'rx="8"') + T(180, 167, 34, '#f4e8c8', typed(st.pz, 4), 'font-family="Georgia,serif" letter-spacing="2"');
+      s += R(96, 136, 168, 60, '#1a1208', 'rx="8"') + readout(180, 166, 34, '#f4e8c8', st.pz.v, lockOf(st, 'latch').pz.answer, 'font-family="Georgia,serif"', 2);
       s += pad(118, 250, { face: 'url(#gEnamel)', rim: '#6a4a14', ink: '#3a2410', ok: '#2a6a2a', clear: '#8a2a1a', round: true });
       s += R(120, 496, 120, 18, '#1a1208', 'rx="9"') + R(solved ? 124 : 180, 499, 56, 12, solved ? '#5ab46a' : '#b84a3a', 'rx="6"');
       return s + glow(-20, 80, 420, 'Warm', .55) + vignette(.85);
@@ -653,7 +653,7 @@ const Scenes = (() => {
 
       s += shadow(152, 330, 20, 4) + E(152, 328, 18, 4, '#3a2a18') + P('M138 328c0-14 6-20 14-20s14 6 14 20z', 'url(#gGold)') + C(152, 306, 3, 'url(#gGold)') + P('M142 322c0-7 3-11 7-12', 'none', 'stroke="#fff" stroke-opacity=".5" stroke-width="1.6"');
       s += shadow(254, 332, 56, 6) + P('M208 330l6-58h80l6 58z', 'url(#gBrassBody)') + R(214, 236, 80, 38, 'url(#gBrassBody)', 'rx="6"') + R(222, 244, 64, 22, '#1a1208', 'rx="3"')
-        + T(254, 255, 14, '#f4e8c8', done(st, 'till') ? '2 6 0 4' : typed(st.run.pz.till || { v: '' }, 4), 'font-family="Georgia,serif"')
+        + readout(254, 255, 14, '#f4e8c8', done(st, 'till') ? lockOf(st, 'till').pz.answer : st.run.pz.till?.v || '', lockOf(st, 'till').pz.answer, 'font-family="Georgia,serif"')
         + [...Array(12)].map((_, i) => C(236 + (i % 3) * 18, 279 + Math.floor(i / 3) * 9, 3.6, '#efe6d0')).join('')   // 1 to 9, C, 0, OK: as in its close-up + R(206, 326, 96, 8, '#5a3e10', 'rx="2"');
       // the till's drawer, shot out over the edge of the counter
       if (done(st, 'till')) s += shadow(254, 338, 54, 3) + R(208, 314, 92, 10, '#1a0e06') + E(232, 319, 6, 2, 'url(#gGold)') + E(270, 320, 6, 2, 'url(#gGold)') + [0, 1, 2, 3].map(i => R(211 + i * 22, 315, 20, 8, 'none', 'stroke="#5a3e10" stroke-width="1"')).join('') + R(204, 322, 100, 15, 'url(#gBrassBody)', 'rx="3"') + R(206, 323, 96, 1.4, '#fff3c8', 'opacity=".45"') + R(244, 327, 20, 5, '#5a3e10', 'rx="2"');   // its four compartments
@@ -664,7 +664,7 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, '#1a120c') + R(0, 560, W, 80, 'url(#gWoodLt)', 'filter="url(#fWood)"');
       s += shadow(180, 566, 160, 16, .7) + P('M30 560l14-110h272l14 110z', 'url(#gBrassBody)') + R(40, 70, 280, 390, 'url(#gBrassBody)', 'rx="20"') + R(40, 70, 280, 390, '#000', 'rx="20" filter="url(#fGrain)"')
         + R(40, 70, 280, 390, 'none', 'rx="20" stroke="#5a3e10" stroke-width="2"') + P('M60 90c40-30 200-30 240 0', 'none', 'stroke="#f6dc90" stroke-width="3" opacity=".6"');
-      s += R(80, 116, 200, 74, '#1a1208', 'rx="10"') + T(180, 154, 40, '#f4e8c8', typed(st.pz, 4), 'font-family="Georgia,serif" letter-spacing="2"');
+      s += R(80, 116, 200, 74, '#1a1208', 'rx="10"') + readout(180, 153, 40, '#f4e8c8', st.pz.v, lockOf(st, 'till').pz.answer, 'font-family="Georgia,serif"', 2);
       s += pad(118, 236, { gap: 62, size: 48, face: 'url(#gEnamel)', rim: '#6a4a14', ink: '#3a2410', ok: '#2a6a2a', clear: '#8a2a1a', round: true });
       // the drawer, shut or out with the coins in it
       if (!open) s += R(56, 476, 248, 52, '#5a3e10', 'rx="6"') + R(62, 482, 236, 40, 'url(#gBrassBody)', 'rx="4"') + R(160, 496, 40, 10, '#3a2410', 'rx="5"');
@@ -1036,7 +1036,7 @@ const Scenes = (() => {
       s += P('M0 0h360v380h-30V130c0-30-40-50-150-50S30 100 30 130v250H0z', '#5a1a24') + P('M30 380V130c0-30 40-50 150-50s150 20 150 50v250', 'none', 'stroke="url(#gGold)" stroke-width="8"');
       s += P('M40 196h280v184H40z', 'url(#gCurt)', 'filter="url(#fCloth)"') + [70, 110, 150, 190, 230, 270, 300].map(x => P(`M${x} 196v184`, 'none', 'stroke="#000" stroke-opacity=".3" stroke-width="6"')).join('') + P('M40 196h280v16H40z', '#3a0a14') + P('M40 140h280v56H40z', '#2a0a12')
         + P('M40 374c40 6 240 6 280 0v8H40z', '#000', 'opacity=".35"');
-      s += R(104, 150, 152, 38, '#2a1008', 'rx="6"') + R(104, 150, 152, 38, 'none', 'rx="6" stroke="url(#gGold)" stroke-width="3"') + T(180, 170, 17, '#e8c86a', 'EST. 1887', 'letter-spacing="3" font-family="Georgia,serif"');
+      s += R(104, 150, 152, 38, '#2a1008', 'rx="6"') + R(104, 150, 152, 38, 'none', 'rx="6" stroke="url(#gGold)" stroke-width="3"') + T(180, 169, 17, '#e8c86a', 'EST. 1887', 'letter-spacing="3" font-family="Georgia,serif"');
       // the prompter's desk at the side of the stage: a sloped top, the prompt book, the scissors left on it
       s += shadow(56, 400, 40, 5, .6) + R(26, 350, 60, 48, 'url(#gWoodDk)', 'filter="url(#fWoodV)"') + R(26, 350, 60, 48, 'none', 'stroke="#1a0a06" stroke-width="2"')
         + P('M20 352l4-18h64l4 18z', 'url(#gWood)', 'filter="url(#fWood)"') + P('M20 352h72v4H20z', '#1a0a06') + R(46, 360, 20, 4, 'url(#gGold)', 'rx="1" opacity=".7"')
@@ -1140,7 +1140,7 @@ const Scenes = (() => {
       const solved = done(st, 'door');
       let s = brickWall() + R(0, 0, W, H, '#000', 'opacity=".25"');
       s += dkHung(64, 100, 232, 450, 22, .45) + R(64, 100, 232, 450, 'url(#gGrey)', 'rx="22"') + R(64, 100, 232, 450, '#000', 'rx="22" filter="url(#fGrain)"') + R(64, 100, 232, 450, 'none', 'rx="22" stroke="#3a3e44" stroke-width="2"');
-      s += R(96, 136, 168, 60, '#0a1410', 'rx="8"') + T(180, 167, 34, '#7dffa0', typed(st.pz, 4), 'letter-spacing="2"');
+      s += R(96, 136, 168, 60, '#0a1410', 'rx="8"') + readout(180, 166, 34, '#7dffa0', st.pz.v, st.L.steps.find(s => s.view === 'pad').pz.answer, '', 2);
       s += pad(118, 250, { face: 'url(#gSteel)', rim: '#3a3e44', ink: '#1a1e22', ok: '#2a6a2a', clear: '#8a2a1a', round: false });
       s += R(120, 496, 120, 18, '#0a1410', 'rx="9"') + R(solved ? 124 : 180, 499, 56, 12, solved ? '#5ab46a' : '#b84a3a', 'rx="6"');
       return s + theatreLight(st) + vignette(.85);
@@ -1221,7 +1221,7 @@ const Scenes = (() => {
   const shutter = (o, x, i) => R(x, 236, 44, 84, '#140a04', 'rx="3"')
     + (o ? R(x + 4, 240, 36, 76, '#ffd36a', 'opacity=".85"') + glow(x + 22, 278, 40, 'Candle', .7) + R(x - 9, 238, 9, 80, 'url(#gWoodLt)') + R(x + 44, 238, 9, 80, 'url(#gWoodLt)') + C(x - 5, 278, 1.6, '#2a1608') + C(x + 49, 278, 1.6, '#2a1608')
       : R(x, 236, 44, 84, 'url(#gWoodLt)', 'rx="3" filter="url(#fWoodV)"') + [250, 264, 278, 292, 306].map(y => Ln(x + 4, y, x + 40, y, '#3a2010', 1.4, 'stroke-opacity=".7"')).join('') + Ln(x + 22, 238, x + 22, 318, '#3a2010', 1.4))
-    + R(x + 10, 324, 24, 20, 'url(#gGold)', 'rx="3"') + T(x + 22, 334.5, 15, '#3a2208', i + 1, 'font-family="Georgia,serif" font-weight="700"');
+    + R(x + 10, 324, 24, 20, 'url(#gGold)', 'rx="3"') + T(x + 22, 334, 15, '#3a2208', i + 1, 'font-family="Georgia,serif" font-weight="700"');
   // the lower door: shut, or swung open toward you on its left hinges, the tin and the knife inside
   function cabDoor(open, st) {
     let s = '';
@@ -1550,7 +1550,7 @@ const Scenes = (() => {
       + [[6, 6], [94, 6], [6, 157], [94, 157]].map(([dx, dy]) => C(x + dx, y + dy, 2, 'url(#gSteel)')).join('') + R(x + 17, y + 15, 66, 25, '#0a1410', 'rx="3"');
     // the display, as in the close-up: the digits typed so far (the code, once open), a dash for each still to come
     const code = String(st.L.steps.find(t => t.id === 'safe').pz.answer), typed = done(st, 'safe') ? code : String(st.run.pz.safe?.v || '');
-    s += [0, 1, 2, 3].map(i => typed[i] ? T(x + 30 + i * 13, y + 28, 12, '#4dff88', typed[i], 'font-family="ui-monospace,monospace"') : R(x + 26 + i * 13, y + 27, 8, 2, '#2a6a3a')).join('');
+    s += [0, 1, 2, 3].map(i => typed[i] ? T(x + 30 + i * 13, y + 27.5, 12, '#4dff88', typed[i], 'font-family="ui-monospace,monospace"') : R(x + 26 + i * 13, y + 27, 8, 2, '#2a6a3a')).join('');
     for (let i = 0; i < 12; i++) s += R(x + 21 + (i % 3) * 20.7, y + 47 + Math.floor(i / 3) * 20.7, 16, 16, 'url(#gSteel)', 'rx="3"') + R(x + 21 + (i % 3) * 20.7, y + 47 + Math.floor(i / 3) * 20.7, 16, 16, 'none', 'rx="3" stroke="#3a3e44"');
     if (!done(st, 'safe')) s += R(x + 7, y + 131, 86, 28, '#2a2e32', 'rx="2"') + R(x + 10, y + 134, 80, 22, 'none', 'stroke="#4a5058" rx="2"') + R(x + 43, y + 143, 14, 4, '#8a929c', 'rx="2"');
     else {
@@ -1652,7 +1652,7 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, '#1a1410') + R(0, 560, W, 80, 'url(#gWoodLt)', 'filter="url(#fWood)"');
       s += shadow(180, 566, 160, 16, .7) + R(30, 70, 300, 490, 'url(#gIron)', 'rx="16"') + R(30, 70, 300, 490, '#000', 'rx="16" filter="url(#fGrain)"') + R(30, 70, 300, 490, 'none', 'rx="16" stroke="#1a1c1e" stroke-width="3"')
         + [[48, 88], [312, 88], [48, 542], [312, 542]].map(([x, y]) => C(x, y, 6, 'url(#gSteel)')).join('');
-      s += R(80, 116, 200, 74, '#0a1410', 'rx="10"') + T(180, 154, 40, '#7dffa0', typed(st.pz, 4), 'letter-spacing="2"');
+      s += R(80, 116, 200, 74, '#0a1410', 'rx="10"') + readout(180, 153, 40, '#7dffa0', st.pz.v, lockOf(st, 'safe').pz.answer, '', 2);
       s += pad(118, 236, { gap: 62, size: 48, face: 'url(#gSteel)', rim: '#3a3e44', ink: '#1a1e22', ok: '#2a6a2a', clear: '#8a2a1a' });
       if (!open) s += '<g data-mv="safeShut">' + R(52, 464, 256, 84, '#2a2e32', 'rx="6"') + R(60, 472, 240, 68, 'none', 'stroke="#4a5058" stroke-width="2" rx="4"') + R(160, 500, 40, 12, '#8a929c', 'rx="6"') + '</g>';
       else {
@@ -1686,7 +1686,7 @@ const Scenes = (() => {
         const x = 60 + i * 60, ky = v[i] ? 286 : 356;
         s += `<g data-pz="${i}" class="pzk" role="button" aria-label="Switch ${i + 1}: ${v[i] ? 'up' : 'down'}">` + T(x, 238, 10, '#1a1e22', 'ON', 'font-weight="700"') + T(x, 404, 10, '#1a1e22', 'OFF', 'font-weight="700"')
           + R(x - 9, 252, 18, 138, '#1a1c20', 'rx="9"') + shadow(x, ky + 18, 18, 5, .5) + R(x - 17, ky - 16, 34, 32, v[i] ? '#c8302a' : '#7a2a24', 'rx="7"') + R(x - 13, ky - 13, 26, 8, '#fff', 'rx="4" opacity=".2"')
-          + R(x - 28, 420, 56, 20, '#1a1e22', 'rx="4"') + T(x, 430.5, 10.5, '#f4ecd8', lab, 'font-weight="700" letter-spacing=".3"')   // a name plate, light on dark: read by a lighter's light
+          + R(x - 28, 420, 56, 20, '#1a1e22', 'rx="4"') + T(x, 430, 10.5, '#f4ecd8', lab, 'font-weight="700" letter-spacing=".3"')   // a name plate, light on dark: read by a lighter's light
           + R(x - 26, 228, 52, 214, 'transparent') + '</g>';
       });
       return s + postLight(st) + vignette(.9);
@@ -2094,7 +2094,7 @@ const Scenes = (() => {
       // round as each button goes in (blank until pressed)
       const v = (st.pz.v || '').padEnd(4, ' ');
       s += R(70, 112, 220, 84, 'url(#gBrassBody)', 'rx="8"') + R(70, 112, 220, 84, 'none', 'rx="8" stroke="#5a3e10" stroke-width="2"') + '<g data-read="">';   // its windows: read whole (data-read), so a close-up keeps them clear of the controls
-      for (let i = 0; i < 4; i++) { const x = 84 + i * 52; s += R(x - 2, 124, 40, 60, '#3a2a10', 'rx="3"') + R(x, 126, 36, 56, '#14120e', 'rx="2"') + R(x, 126, 36, 14, '#000', 'opacity=".5"') + R(x, 168, 36, 14, '#000', 'opacity=".5"') + T(x + 18, 155, 32, '#efe4c8', v[i].trim() || '\u00b7') + R(x, 126, 36, 6, '#fff', 'opacity=".08"'); } s += '</g>';
+      for (let i = 0; i < 4; i++) { const x = 84 + i * 52; s += R(x - 2, 124, 40, 60, '#3a2a10', 'rx="3"') + R(x, 126, 36, 56, '#14120e', 'rx="2"') + R(x, 126, 36, 14, '#000', 'opacity=".5"') + R(x, 168, 36, 14, '#000', 'opacity=".5"') + T(x + 18, 154, 32, '#efe4c8', v[i].trim() || '\u00b7') + R(x, 126, 36, 6, '#fff', 'opacity=".08"'); } s += '</g>';
       s += pad(118, 236, { gap: 62, size: 48, face: 'url(#gBrassBody)', rim: '#5a3e10', ink: '#2a1a08', ok: '#2a1a08', clear: '#2a1a08', round: true });
       // the bolt's tongue in its keeper: shot out while locked, drawn back once open
       s += R(120, 506, 120, 22, '#1a1c1e', 'rx="3"') + R(open ? 124 : 176, 510, 60, 14, 'url(#gSteel)', 'rx="2"') + T(180, 544, 9, '#c8ccd0', open ? 'BOLT DRAWN' : 'BOLT SHOT', 'font-weight="700" letter-spacing="1.5"');
@@ -2456,7 +2456,7 @@ const Scenes = (() => {
     + '<g transform="translate(' + f(x + w * .74) + ' ' + f(y + h * .115) + ') rotate(-8)">' + C(-w * .05, 0, w * .025, 'none', 'stroke="#1a1816" stroke-width="2.4"') + R(-w * .025, -w * .008, w * .07, w * .016, '#1a1816') + '</g>'
     + C(x + w * .74, y + h * .14, w * .09, 'none', 'stroke="#fff" stroke-width="2" stroke-dasharray="3 3" opacity=".7"');
   const drTray = (x, y, w, lab, fill) => P('M' + (x + 6) + ' ' + y + 'h' + (w - 12) + 'l6 34H' + x + 'z', '#e8e4dc') + P('M' + (x + 12) + ' ' + (y + 4) + 'h' + (w - 24) + 'l4 24H' + (x + 8) + 'z', fill || '#bab6ae')
-    + R(x, y + 34, w, 8, '#c8c4bc') + R(x + w / 2 - 19, y + 33, 38, 11, '#fff', 'rx="2"') + T(x + w / 2, y + 38.8, 9, '#000', lab, 'font-weight="800" letter-spacing="1"');
+    + R(x, y + 34, w, 8, '#c8c4bc') + R(x + w / 2 - 19, y + 33, 38, 11, '#fff', 'rx="2"') + T(x + w / 2, y + 38.5, 9, '#000', lab, 'font-weight="800" letter-spacing="1"');
   const drOutside = () => '<clipPath id="litDrDoor"><rect x="116" y="124" width="128" height="380"/></clipPath><g clip-path="url(#litDrDoor)">'
     + R(116, 124, 128, 380, '#d8cfb8') + R(116, 124, 128, 380, '#000', 'filter="url(#fGrain)" opacity=".3"') + P('M116 420h128v84H116z', '#8a7050') + R(150, 170, 60, 80, '#3a3028') + R(154, 174, 52, 72, '#f4ecd8') + glow(180, 130, 160, 'Warm', .9) + '</g>'
     + R(110, 496, 140, 10, '#5a5650') + P('M116 504H244L272 600H88z', '#ffe8a8', 'opacity=".08" style="mix-blend-mode:screen" pointer-events="none"');
@@ -2485,7 +2485,7 @@ const Scenes = (() => {
       const open = done(st, 'cabinet');
       let s = R(0, 0, W, H, 'url(#gDarkWall)') + R(0, 0, W, H, '#000', 'opacity=".3"');
       s += dkHung(40, 84, 280, 476, 14, .45) + R(40, 84, 280, 476, 'url(#gGrey)', 'rx="14"') + R(40, 84, 280, 476, '#000', 'rx="14" filter="url(#fGrain)"');
-      s += R(80, 116, 200, 74, '#140a08', 'rx="10"') + T(180, 154, 40, '#ff6a4a', open ? st.L.code : typed(st.pz, 4), 'letter-spacing="2"');
+      s += R(80, 116, 200, 74, '#140a08', 'rx="10"') + readout(180, 153, 40, '#ff6a4a', open ? st.L.code : st.pz.v, st.L.code, '', 2);
       s += pad(118, 236, { gap: 62, size: 48, face: 'url(#gSteel)', rim: '#3a3e44', ink: '#1a1e22', ok: '#0a2a0a', clear: '#000' }) + C(180, 516, 6, open ? '#4dff88' : '#5a1a1a') + (open ? glow(180, 516, 24, 'Green', .9) : '');
       return s + drRed(st) + vignette(.9);
     },
@@ -2493,7 +2493,7 @@ const Scenes = (() => {
       let s = R(0, 0, W, H, '#3a3e44') + R(0, 0, W, H, '#000', 'opacity=".3" filter="url(#fGrain)"');
       s += shadow(180, 520, 170, 14, .6) + R(24, 150, 312, 360, '#e8e4dc', 'rx="10"') + R(40, 166, 280, 328, '#b89a58', 'rx="6"') + R(40, 166, 280, 328, '#fff', 'rx="6" opacity=".08"');
       s += R(70, 200, 220, 260, '#f4f0e6') + '<g class="develop">' + drPhoto(70, 200, 220, 260) + '</g>' + R(70, 200, 220, 260, 'none', 'stroke="#fff" stroke-opacity=".5" stroke-width="1.5"');
-      s += [[100, 180], [260, 480], [60, 470]].map(([x, y]) => E(x, y, 24, 5, 'none', 'stroke="#fff" stroke-opacity=".15" stroke-width="1.5"')).join('') + R(150, 490, 60, 20, '#fff', 'rx="3"') + T(180, 500.5, 14, '#000', 'DEV', 'font-weight="800" letter-spacing="2"');
+      s += [[100, 180], [260, 480], [60, 470]].map(([x, y]) => E(x, y, 24, 5, 'none', 'stroke="#fff" stroke-opacity=".15" stroke-width="1.5"')).join('') + R(150, 490, 60, 20, '#fff', 'rx="3"') + T(180, 500, 14, '#000', 'DEV', 'font-weight="800" letter-spacing="2"');
       return s + drRed(st) + vignette(.85);
     },
     bench(st) {

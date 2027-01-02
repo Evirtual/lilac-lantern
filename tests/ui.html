@@ -596,6 +596,20 @@ async function otherEnd() {
     }
   });
 
+  await t('a keypad\'s display: every digit keeps its place while the rest are typed, and stands in the middle of the display', async () => {
+    const pads = []; await open(390, 844); for (const L of W.Engine.LEVELS) for (const s of L.steps) if (s.pz && s.pz.type === 'keypad') pads.push([L.id, s]);
+    ok(pads.length >= 5, `${pads.length} keypads`);
+    for (const [id, s] of pads) { await open(390, 844); await W.document.fonts.ready; W.__ll.goPlay(id); W.__ll.run.view = s.view; for (const x of W.__ll.L.steps) { if (x.id === s.id) break; W.__ll.run.done[x.id] = true; }
+      W.__ll.redraw(); await sleep(40);
+      const sc = $('scene'), show = () => [...sc.querySelectorAll('text')].find(x => / _$/.test(x.textContent)), key = d => sc.querySelector(`.pzk[data-pz="${d}"]`), press = d => key(d).dispatchEvent(new W.MouseEvent('click', { bubbles: true })), wrong = [...'0123456789'].filter(d => d !== s.pz.answer[0]).slice(0, 2);
+      if (!show()) continue;   // (the lighthouse's bolts show theirs in windows)
+      const at = () => show().getAttribute('x'), x0 = at();
+      for (const d of wrong) { press(d); await sleep(20); ok(show().textContent.includes(d), `${id}: ${d} is on the display`); eq(at(), x0, `${id}: the places after ${d}`); ok(at().split(' ').length > 6, 'each has its own'); }
+      // the middle of the digits' drawn height, in this browser's own font, on the middle of the plate under them
+      const tx = show(), cs = getComputedStyle(tx), pen = document.createElement('canvas').getContext('2d'), fs = parseFloat(cs.fontSize); pen.font = `${cs.fontWeight} 200px ${cs.fontFamily}`; const m = pen.measureText(s.pz.answer), mid = +tx.getAttribute('y') - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 400 * fs;
+      let p = tx.previousElementSibling; while (p && !(p.nodeName === 'rect' && +p.getAttribute('height') < 100)) p = p.previousElementSibling; const c = +p.getAttribute('y') + +p.getAttribute('height') / 2; ok(!tx.hasAttribute('dominant-baseline') && Math.abs(mid - c) < .15, `${id}: the digits' middle at ${mid.toFixed(2)}, the display's at ${c}`); }
+  });
+
   await t('with reduced motion a level\'s name is the size it is without it', async () => {
     for (const [w, h] of [[360, 640], [411, 918], [918, 411]]) { const size = {};
       for (const calm of [false, true]) { await open(w, h);

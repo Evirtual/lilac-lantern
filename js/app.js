@@ -12,6 +12,12 @@ const wait = ms => (fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms
 // waits, or less if the player taps or presses a key first
 const waitOrTap = ms => fast ? Promise.resolve() : new Promise(r => { const done = () => { clearTimeout(t); removeEventListener('pointerdown', done, true); removeEventListener('keydown', done, true); r(); };
   const t = setTimeout(done, ms); addEventListener('pointerdown', done, true); addEventListener('keydown', done, true); });
+// how tall, and how wide, this phone's own fonts draw (Georgia is another font on Android): the middle of the drawn height over
+// the line the letters stand on, a digit's width and a space's, as parts of the size. Measured once for each
+const inkAt = new Map(), inkPen = document.createElement('canvas').getContext('2d');
+Art.setInk((fam, wt, sl, of) => { const k = [fam, wt, sl, of].join('|'); let m = inkAt.get(k);
+  if (!m) { inkPen.font = `${sl} ${wt} 200px ${fam}`; const b = inkPen.measureText(of), w = Math.max(...[...'0123456789'].map(d => inkPen.measureText(d).width)); inkAt.set(k, m = { mid: (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 400, w: w / 200, sp: inkPen.measureText(' ').width / 200 }); }
+  return m; });
 $('defsIn').innerHTML = Art.DEFS;
 
 // ---------- saved state ----------
@@ -1732,7 +1738,7 @@ drawSound();
 if (S.screen === 'play' && S.cur) { goPlay(S.cur); const run = RUN(); if (run.elapsed || Object.keys(run.done).length) cap(`Carrying on where you left off, at ${E.fmtTime(run.elapsed)}`, 2600); }
 else if (S.screen === 'levels') goLevels(S.type);
 else goHome();
-document.fonts?.ready.then(() => { fitTitle(); fitScene(); });
+document.fonts?.ready.then(() => { inkAt.clear(); for (const of of ['0', 'H']) for (const fam of ['Georgia,serif', 'Rubik,system-ui,sans-serif']) Art.T(0, 0, 1, '', of, `font-family="${fam}"`); if (S.screen === 'play' && !busy) drawScene(); fitTitle(); fitScene(); });   // what is written in the room stands by its own font's height, once that is here
 
 if (TEST) window.__ll = {
   pw: () => parseFloat($('app').style.getPropertyValue('--pw')) || 0,

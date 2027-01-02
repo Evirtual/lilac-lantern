@@ -429,6 +429,13 @@ test('in the dark, a light held up to a lock lights all of it; no clue to search
   }
 });
 
+test('a keypad\'s display: every place keeps its spot whatever is typed, and its digits stand by the phone\'s own font', () => {
+  const at = v => /x="([^"]+)" y="([^"]+)"[^>]*>([^<]*)</.exec(Art.readout(180, 153, 40, '#fff', v, '2604', 'font-family="Georgia,serif"', 2));
+  const want = at('2604'); assert.equal(want[1].split(' ').length, 7, 'four digits and the spaces between, each with its place'); assert.equal(want[3], '2 6 0 4');
+  for (const v of ['', '2', '26', '260', '1111']) { const g = at(v); assert.equal(g[1], want[1], `"${v}": the same places`); assert.equal(g[2], want[2], `"${v}": the same line`); }
+  try { Art.setInk(() => ({ mid: .2, w: .5, sp: .2 })); assert.equal(at('')[2], '161', 'the line is set from the height the font draws'); } finally { Art.setInk(null); }
+});
+
 test('a lock seen in the room shows what you have entered, as its close-up does', () => {
   const at = (id, view, step, v, want) => { const L = E.level(id), run = E.freshRun(L); run.pz[step] = { v };
     const s = Scenes.view(L, view, { run, pz: null }); for (const w of want) assert.ok(s.includes('>' + w + '<'), `${id}: the ${step} in the ${view} view shows ${w}`); };
